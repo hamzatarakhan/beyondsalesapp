@@ -3644,7 +3644,9 @@
       },
       "offerTag": "{{pct}}% off for {{months}} months",
       "offerPct": "{{pct}}% off",
-      "offerFor": "for {{months}} months"
+      "offerPeriod": "a month for {{months}} months",
+      "thenPrice": "Then",
+      "perMonth": "a month"
     },
     "checkout": {
       "title": "Checkout",

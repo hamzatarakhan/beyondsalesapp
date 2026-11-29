@@ -3582,7 +3582,9 @@
       },
       "offerTag": "خصم {{pct}}% لمدة {{months}} أشهر",
       "offerPct": "خصم {{pct}}%",
-      "offerFor": "لمدة {{months}} أشهر"
+      "offerPeriod": "شهريًا لمدة {{months}} أشهر",
+      "thenPrice": "بعدها",
+      "perMonth": "شهريًا"
     },
     "checkout": {
       "title": "الدفع",

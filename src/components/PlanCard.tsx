@@ -106,6 +106,55 @@ const PriceDisplay = ({ plan, showVatLabel = true }: { plan: PlanCardData; showV
   );
 };
 
+/** A tile per offer showing what the customer pays and for how long, then the price afterwards.
+ * The card keeps its own radio, so the tiles show the chosen one by tint alone. */
+const OfferPriceChoice = ({ plan, disabled, validity }: { plan: PlanCardData; disabled: boolean; validity?: React.ReactNode }) => {
+  const { t } = useTranslation();
+  const offer = plan.offer!;
+  const options = offer.options ?? [{ id: offer.id ?? "", pct: offer.pct, months: offer.months }];
+  return (
+    <div className="mb-4">
+      <div role="radiogroup" aria-label={t("subscriptionMigration.offersChip")} className="grid grid-flow-col auto-cols-fr gap-2">
+        {options.map((o) => {
+          const on = options.length === 1 || o.id === offer.id;
+          return (
+            <button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              disabled={disabled}
+              // Picking an offer picks its plan too, so the card's own tap must not also run.
+              onClick={(e) => { if (!offer.onPick) return; e.stopPropagation(); offer.onPick(o.id); }}
+              onKeyDown={(e) => e.stopPropagation()}
+              className={cn("rounded-xl bg-card overflow-hidden text-center transition-colors", on ? "border border-primary/40" : "border border-border/60")}
+            >
+              <span className={cn("block h-full px-2 py-2.5", on && "bg-primary/10")}>
+                <span className={cn("block text-lg font-bold leading-tight", on ? "text-foreground" : "text-muted-foreground")}>
+                  <RiyalSymbol /> {discounted(plan.price, o.pct).toFixed(2)}
+                </span>
+                <span className="block text-[10px] text-muted-foreground leading-tight mt-0.5">{t("activation.plan.offerPeriod", { months: o.months })}</span>
+                <span className={cn("block text-[11px] font-semibold mt-1.5", on ? "text-primary" : "text-muted-foreground")}>{t("activation.plan.offerPct", { pct: o.pct })}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-2 text-[10px]">
+        <span className="text-muted-foreground">
+          {t("activation.plan.thenPrice")} <RiyalSymbol /> {plan.price.toFixed(2)} {t("activation.plan.perMonth")}
+        </span>
+        {validity && (
+          <span className="flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-300">
+            <CalendarClock className="w-3 h-3 shrink-0" />
+            {validity}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+};
+
 const FeatureRow = ({
   icon: Icon,
   label,
@@ -571,10 +620,10 @@ const PlanCard = ({
   const isDataOnly = !plan.mins || plan.mins === "-";
   // Red tags on one row: the customer's plan offer first, then any "Bonus" tags (e.g. a Customer
   // Offers upgrade: "Bonus +10 GB data") — same look in every layout.
-  // A plan with more than one offer lists them as choices instead of a single tag.
-  const offerOptions = (plan.offer?.options?.length ?? 0) > 1 ? plan.offer!.options! : null;
+  // A postpaid plan with offers is chosen by price: the tiles replace the price and the offer tag.
+  const priceChoice = layout === "postpaid" && !!plan.offer && !hideTitleRow;
   const tags = [
-    ...(plan.offer && !offerOptions ? [t("activation.plan.offerTag", { pct: plan.offer.pct, months: plan.offer.months })] : []),
+    ...(plan.offer && !priceChoice ? [t("activation.plan.offerTag", { pct: plan.offer.pct, months: plan.offer.months })] : []),
     ...(plan.bonuses ?? []).map((bonus) => `${t("activation.plan.bonusPrefix")} ${bonus}`),
   ];
   const tagRow = tags.length > 0 ? (
@@ -590,33 +639,6 @@ const PlanCard = ({
     <>
       {/* A full-width strip in a see-through green, above the red tags. */}
       {subtitle && <ValidityChip className="mb-2">{subtitle}</ValidityChip>}
-      {/* One switch with a half per offer; the card keeps its own radio, so the halves have none. */}
-      {offerOptions && (
-        <div role="radiogroup" aria-label={t("subscriptionMigration.offersChip")} className="grid grid-flow-col auto-cols-fr gap-1 mb-2 p-1 rounded-xl bg-card border border-border/60">
-          {offerOptions.map((o) => {
-            const on = o.id === plan.offer!.id;
-            return (
-              <button
-                key={o.id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                disabled={disabled}
-                // Picking an offer picks its plan too, so the card's own tap must not also run.
-                onClick={(e) => { e.stopPropagation(); plan.offer!.onPick?.(o.id); }}
-                onKeyDown={(e) => e.stopPropagation()}
-                className={cn(
-                  "rounded-lg px-2 py-1.5 text-center border-[0.5px] transition-colors",
-                  on ? "bg-primary/10 border-primary/20 text-primary" : "border-transparent text-muted-foreground",
-                )}
-              >
-                <span className="block text-sm font-bold leading-tight">{t("activation.plan.offerPct", { pct: o.pct })}</span>
-                <span className="block text-[10px] font-medium leading-tight mt-0.5">{t("activation.plan.offerFor", { months: o.months })}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
       {tagRow}
     </>
   );
@@ -805,11 +827,23 @@ const PlanCard = ({
           ) : layout === "postpaid" ? (
             <>
               <PlanTitleRow title={plan.title} validity={validity} selected={selected} onSelect={handleSelect} onMoreDetails={onMoreDetails} hideRadio={hideRadio} hidden={hideTitleRow} />
-              {bonusTags}
-              <div className="flex items-end justify-between mb-4">
-                <p className="text-3xl font-bold leading-none text-primary">{plan.internet}</p>
-                {!hideTitleRow && <PriceDisplay plan={plan} showVatLabel={false} />}
-              </div>
+              {priceChoice ? (
+                <>
+                  <div className="flex items-end justify-between gap-2 mt-1 mb-3">
+                    <p className="text-3xl font-bold leading-none text-primary shrink-0">{plan.internet}</p>
+                    {tagRow && <div className="min-w-0 [&>div]:mb-0">{tagRow}</div>}
+                  </div>
+                  <OfferPriceChoice plan={plan} disabled={disabled} validity={subtitle} />
+                </>
+              ) : (
+                <>
+                  {bonusTags}
+                  <div className="flex items-end justify-between mb-4">
+                    <p className="text-3xl font-bold leading-none text-primary">{plan.internet}</p>
+                    {!hideTitleRow && <PriceDisplay plan={plan} showVatLabel={false} />}
+                  </div>
+                </>
+              )}
               <div className="space-y-2.5 mb-4">
                 <FeatureRow icon={Signal} label={<><span className="font-semibold">{plan.internet}</span> {t("activation.plan.coreData")}</>} />
                 {plan.social && plan.social !== "-" && (
