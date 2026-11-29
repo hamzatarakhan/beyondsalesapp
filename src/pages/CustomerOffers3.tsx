@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AppHeader from "@/components/AppHeader";
@@ -28,7 +28,7 @@ import { CANCEL_REASONS } from "@/lib/cancelReasons";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { primeKeyboard, releaseKeyboard } from "@/lib/keyboard";
-import { CVM_CUSTOMERS, cvmRechargeBounds, cvmBillRequired, type CvmCustomer, type CvmOffer, type CvmOfferKind } from "@/lib/cvmOffers";
+import { CVM_CUSTOMERS, cvmRechargeBounds, cvmBillRequired, discounted, migrationOfferFor, withMigrationOffers, type CvmCustomer, type CvmOffer, type CvmOfferKind } from "@/lib/cvmOffers";
 import { AlertCircle, ArrowLeftRight, Check, ChevronRight, ClipboardList, CreditCard, Gift, Phone, Receipt, ReceiptText, Repeat, RotateCcw, Search, Send, Wallet, X, XCircle } from "lucide-react";
 
 // Customer Offers (CVM, from Pelatro): MSISDN → OTP → every offer Pelatro has for the customer.
@@ -41,6 +41,7 @@ const SECTIONS: { key: string; kinds: CvmOfferKind[] }[] = [
   { key: "direct", kinds: ["direct"] },
   { key: "recharge", kinds: ["recharge"] },
   { key: "plans", kinds: ["changePlan", "postpaidPlan", "btl"] },
+  { key: "retention", kinds: ["retention"] },
   { key: "bill", kinds: ["billFull", "billWaiver", "billWaiverDiscount"] },
   { key: "migration", kinds: ["migration"] },
 ];
@@ -55,6 +56,7 @@ const CTA_KEY: Record<CvmOfferKind, string> = {
   billWaiver: "ctaPayBill",
   billWaiverDiscount: "ctaPayBill",
   migration: "ctaMigrate",
+  retention: "ctaOptIn",
 };
 
 // Used offers stay hidden while navigating, but a page refresh starts clean (this runs once per page load).
@@ -302,7 +304,8 @@ const CustomerOffers3 = () => {
   const openOffer = (o: CvmOffer) => {
     if (o.goneOnAccept) return setGoneOffer(o);
     setSelected(o);
-    setMigPlan(null);
+    // A migration offer belongs to one plan, so it starts selected (the dealer can change it).
+    setMigPlan(o.kind === "migration" ? o.planTitle : null);
     setPayMethod("wallet");
     setAmountText(o.kind === "recharge" && o.rule === "exact" ? String(o.minAmount) : "");
     setStep(2);
@@ -323,7 +326,15 @@ const CustomerOffers3 = () => {
     setPinOpen(true);
   };
   const finishOffer = () => {
-    if (selected) setClaimed((c) => [...c, selected.id]);
+    const applied = selected ? reviewInfo(selected).applied : undefined;
+    // A customer takes one retention offer only, so they all go.
+    const used = !applied ? [] : applied.kind === "retention" ? offers.filter((o) => o.kind === "retention").map((o) => o.id) : [applied.id];
+    if (customer && used.length) {
+      const all = [...claimed, ...used];
+      setClaimed(all);
+      // Saved here too: this page closes before the effect above could save it.
+      try { sessionStorage.setItem(`cvmClaimed:${customer.msisdn}`, JSON.stringify(all)); } catch { /* storage unavailable */ }
+    }
     setPick(null);
     setDoneRef("");
     setSelected(null);
@@ -332,6 +343,11 @@ const CustomerOffers3 = () => {
 
   const offers = (customer?.offers ?? []).filter((o) => !claimed.includes(o.id));
   const pickedOffer = offers.find((o) => o.id === pick) ?? null;
+
+  const migPlans = useMemo(
+    () => withMigrationOffers(SWITCH_POSTPAID, customer?.offers.filter((o) => !claimed.includes(o.id))),
+    [customer, claimed],
+  );
 
   // Everything the Review stage needs for the selected offer: amount check, plan price, total to pay.
   const reviewInfo = (o: CvmOffer) => {
@@ -346,10 +362,12 @@ const CustomerOffers3 = () => {
     // Postpaid upgrade: the customer pays the plan price difference (deposit fee), nothing on a same-price move.
     const curPrice = customer ? planOf(customer.planName)?.price ?? 0 : 0;
     const postpaidDiff = o.kind === "postpaidPlan" && plan ? Math.max(0, Math.round((plan.price - curPrice) * 100) / 100) : null;
-    const total = o.kind === "recharge" ? (amountOk ? amount : 0) : o.kind === "direct" ? 0 : isBill ? pay : postpaidDiff ?? planPrice ?? 0;
+    // On a migration the discount follows the plan the dealer picked, which may have none.
+    const applied = o.kind === "migration" ? migrationOfferFor(offers, migPlan) : o;
+    const total = o.kind === "recharge" ? (amountOk ? amount : 0) : o.kind === "direct" || o.kind === "retention" ? 0 : isBill ? pay : postpaidDiff ?? planPrice ?? 0;
     const walletShort = total > walletBalance;
     const canConfirm = amountOk && (o.kind !== "migration" || !!migPlanObj) && (total === 0 || payMethod === "pos" || !walletShort);
-    return { amount, amountOk, plan, migPlanObj, planPrice, postpaidDiff, isBill, pay, total, walletShort, canConfirm };
+    return { applied, amount, amountOk, plan, migPlanObj, planPrice, postpaidDiff, isBill, pay, total, walletShort, canConfirm };
   };
   const sections = SECTIONS.map((s) => ({ ...s, offers: offers.filter((o) => s.kinds.includes(o.kind)) })).filter((s) => s.offers.length);
   const q = search.trim().toLowerCase();
@@ -549,12 +567,12 @@ const CustomerOffers3 = () => {
                     <OfferRail rail={rail}>
                     {s.offers.map((o) => {
                       const { benefits } = offerText(o);
-                      const plan = PLAN_KINDS.includes(o.kind) && "planTitle" in o ? planOf(o.planTitle) : undefined;
+                      const plan = "planTitle" in o ? planOf(o.planTitle) : undefined;
                       if (plan) {
                         return (
                           <PlanCard
                             key={o.id}
-                            plan={{ ...plan, badge: undefined, bonuses: o.kind === "btl" || !benefits ? [] : benefits.split(" · ") }}
+                            plan={{ ...plan, badge: undefined, bonuses: o.kind === "btl" || !benefits ? [] : benefits.split(" · "), offer: o.kind === "migration" ? { pct: o.discountPct, months: o.months } : undefined }}
                             selected={pick === o.id}
                             onSelect={() => setPick(o.id)}
                             layout={layoutOf(plan.categories ?? [])}
@@ -608,9 +626,9 @@ const CustomerOffers3 = () => {
               </button>
             </div>
             <PlanSelector
-              plans={SWITCH_POSTPAID}
-              selectedPlan={(() => { const i = SWITCH_POSTPAID.findIndex((p) => p.title === migPlan); return i >= 0 ? i : null; })()}
-              onSelect={(idx) => setMigPlan(SWITCH_POSTPAID[idx].title)}
+              plans={migPlans}
+              selectedPlan={(() => { const i = migPlans.findIndex((p) => p.title === migPlan); return i >= 0 ? i : null; })()}
+              onSelect={(idx) => setMigPlan(migPlans[idx].title)}
               searchQuery={planSearch}
             />
           </>
@@ -628,7 +646,7 @@ const CustomerOffers3 = () => {
                 className="h-11 bg-card rounded-xl ps-9"
               />
             </div>
-            {SWITCH_POSTPAID.filter((p) => !allSearch.trim() || p.title.toLowerCase().includes(allSearch.trim().toLowerCase())).map((pl) => (
+            {migPlans.filter((p) => !allSearch.trim() || p.title.toLowerCase().includes(allSearch.trim().toLowerCase())).map((pl) => (
               <PlanCard
                 key={pl.title}
                 plan={{ ...pl, badge: undefined }}
@@ -645,10 +663,11 @@ const CustomerOffers3 = () => {
         {step === 2 && customer && selected && !planPickerOpen && !allPlansOpen && (() => {
           const o = selected;
           const k = "customerOffers.review";
-          const { title, benefits, nextBill } = offerText(o);
-          const { amountOk, plan, migPlanObj, planPrice, postpaidDiff, isBill, pay, total, walletShort } = reviewInfo(o);
+          const { applied, amountOk, plan, migPlanObj, planPrice, postpaidDiff, isBill, pay, total, walletShort } = reviewInfo(o);
+          const { title, benefits, nextBill } = offerText(applied ?? o);
           const money = (n: number) => <><RiyalSymbol /> {n.toFixed(2)}</>;
           const decisionDone = o.kind === "migration" ? !!migPlanObj : o.kind === "recharge" && o.rule !== "exact" ? amountOk : true;
+          const migOffer = applied?.kind === "migration" ? applied : undefined;
           const sectionKey = SECTIONS.find((x) => x.kinds.includes(o.kind))?.key ?? "plans";
           const newPlanName = o.kind === "migration" ? migPlanObj?.title : "planTitle" in o ? o.planTitle : undefined;
           const presets = o.kind === "recharge" && o.rule === "range" && o.maxAmount != null
@@ -657,19 +676,23 @@ const CustomerOffers3 = () => {
           return (
             <>
               {/* The offer being applied — same card for every type, so nothing here depends on the kind. */}
+              {!applied ? (
+                <p className="rounded-2xl bg-card shadow-sm p-4 text-sm text-muted-foreground">{t(`${k}.noOfferOnPlan`)}</p>
+              ) : (
               <div className="rounded-2xl border-[0.5px] bg-primary/10 border-primary/20 p-4 flex items-start gap-3">
                 <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
                   <Gift className="w-4 h-4 text-primary" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-[11px] text-muted-foreground">
-                    {t(`customerOffers.section.${sectionKey}`)} <span className="mx-1">•</span> {t("customerOffers.validUntil", { date: o.validUntil })}
+                    {t(`customerOffers.section.${sectionKey}`)} <span className="mx-1">•</span> {t("customerOffers.validUntil", { date: applied.validUntil })}
                   </p>
                   <p className="text-base font-bold text-foreground leading-snug mt-0.5">{title}</p>
                   {benefits && o.kind !== "btl" && <p className="text-sm font-semibold text-primary mt-1">{benefits}</p>}
                   {nextBill && <p className="text-[11px] text-muted-foreground mt-1">{t(`customerOffers.tile.nextBills`)} {nextBill}</p>}
                 </div>
               </div>
+              )}
 
               {/* The one decision comes first, right under the offer. Payment details show once it is made. */}
               {o.kind === "migration" && (
@@ -678,7 +701,10 @@ const CustomerOffers3 = () => {
                     <div className="flex items-center gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold text-foreground truncate">{migPlanObj.title}</p>
-                        <p className="text-[11px] text-muted-foreground truncate">{migPlanObj.internet} · <RiyalSymbol /> {migPlanObj.price.toFixed(2)}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">
+                          {migPlanObj.internet} · {migOffer && <s className="me-1">{migPlanObj.price.toFixed(2)}</s>}
+                          <RiyalSymbol /> {(migOffer ? discounted(migPlanObj.price, migOffer.discountPct) : migPlanObj.price).toFixed(2)}
+                        </p>
                       </div>
                       <button
                         type="button"
@@ -742,7 +768,7 @@ const CustomerOffers3 = () => {
               )}
 
               <CardSection
-                title={t(`${k}.section.${o.kind === "recharge" ? "topUp" : o.kind === "migration" ? "migration" : o.kind === "direct" ? "gift" : isBill ? "bill" : "plan"}`)}
+                title={t(`${k}.section.${o.kind === "retention" ? "retention" : o.kind === "recharge" ? "topUp" : o.kind === "migration" ? "migration" : o.kind === "direct" ? "gift" : isBill ? "bill" : "plan"}`)}
                 icon={o.kind === "recharge" ? Send : o.kind === "migration" ? ArrowLeftRight : o.kind === "direct" ? Gift : isBill ? ReceiptText : Repeat}
               >
                 <OfferRow label={t(`${k}.number`)} value={customer.msisdn} />
@@ -751,7 +777,9 @@ const CustomerOffers3 = () => {
                 {isBill && <OfferRow label={t(`${k}.billCycle`)} value={CVM_BILL.cycle} />}
                 {isBill && <OfferRow label={t(`${k}.afterPayment`)} value={t(`${k}.reconnected`)} />}
                 {o.kind === "migration" && <OfferRow label={t(`${k}.migrationType`)} value={t(`${k}.preToPost`)} />}
-                {o.kind === "migration" && <OfferRow label={t(`${k}.discount`)} value={t(`${k}.discountFor`, { pct: o.discountPct, months: o.months })} />}
+                {(applied?.kind === "migration" || applied?.kind === "retention") && <OfferRow label={t(`${k}.discount`)} value={t(`${k}.discountFor`, { pct: applied.discountPct, months: applied.months })} />}
+                {migOffer && migPlanObj && <OfferRow label={t(`${k}.nextBills`)} value={t("customerOffers.nextBillValue", { price: discounted(migPlanObj.price, migOffer.discountPct).toFixed(2), was: migPlanObj.price.toFixed(2), months: migOffer.months })} />}
+                {o.kind === "retention" && <OfferRow label={t(`${k}.nextBills`)} value={nextBill} />}
                 {(PLAN_KINDS.includes(o.kind) || o.kind === "migration") && newPlanName && <OfferRow label={t(`${k}.newPlan`)} value={newPlanName} />}
                 {PLAN_KINDS.includes(o.kind) && (
                   <OfferRow
@@ -762,10 +790,11 @@ const CustomerOffers3 = () => {
                 {PLAN_KINDS.includes(o.kind) && plan?.validityLabel && <OfferRow label={t("subscriptionMigration.planValidity")} value={plan.validityLabel} />}
               </CardSection>
 
-              {o.kind !== "direct" && decisionDone && (
+              {o.kind !== "direct" && o.kind !== "retention" && decisionDone && (
                 <CardSection title={t("changePostpaidPlan.paymentSummary")} icon={Receipt}>
                   {o.kind === "recharge" && <OfferRow label={t(`${k}.amount`)} value={money(total)} />}
-                  {(o.kind === "changePlan" || o.kind === "btl" || o.kind === "migration") && (
+                  {o.kind === "migration" && <OfferRow label={t("changePostpaidPlan.depositFee")} value={money(total)} />}
+                  {(o.kind === "changePlan" || o.kind === "btl") && (
                     <OfferRow label={t(`${k}.price`)} value={planPrice != null ? money(planPrice) : t("changePostpaidPlan.dash")} />
                   )}
                   {o.kind === "postpaidPlan" && <OfferRow label={t("changePostpaidPlan.depositFee")} value={money(postpaidDiff ?? 0)} />}
@@ -775,6 +804,7 @@ const CustomerOffers3 = () => {
                     <span className="text-sm font-semibold text-foreground">{t("changePostpaidPlan.total")}</span>
                     <span className="text-base font-bold text-primary">{money(total)}</span>
                   </div>
+                  {migOffer && <p className="text-[11px] text-muted-foreground leading-snug pt-2">{t(`${k}.depositNote`)}</p>}
                 </CardSection>
               )}
 
@@ -892,10 +922,10 @@ const CustomerOffers3 = () => {
         open={!!doneRef}
         onClose={finishOffer}
         orderId={doneRef}
-        title={t("customerOffers.review.successTitle")}
-        message={t("customerOffers.review.successMessage", { msisdn })}
+        title={t(selected && !reviewInfo(selected).applied ? "subscriptionMigration.migrationSuccessful" : "customerOffers.review.successTitle")}
+        message={selected && !reviewInfo(selected).applied ? t("subscriptionMigration.migratedToPostpaid") : t("customerOffers.review.successMessage", { msisdn })}
       >
-        <CvmOfferSuccessNote offer={selected ? { ...selected, msisdn } : null} />
+        <CvmOfferSuccessNote offer={(() => { const a = selected ? reviewInfo(selected).applied : undefined; return a ? { ...a, msisdn } : null; })()} />
       </SuccessBottomSheet>
 
       {/* OTP drawer */}

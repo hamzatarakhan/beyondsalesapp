@@ -880,7 +880,8 @@
       "plans": "Plan offers",
       "direct": "Free gifts",
       "bill": "Bill payment offers",
-      "migration": "Migration offers"
+      "migration": "Migration offers",
+      "retention": "Retention offers"
     },
     "benefit": {
       "minutes": "+{{amount}} minutes",
@@ -894,14 +895,15 @@
       "bonus": "Bonus is added after a successful transaction and shows in the Selfcare app.",
       "billFull": "Line reconnects after payment. The discount shows on the next bills.",
       "billWaiver": "Line reconnects after payment. The rest is waived and not added to future bills.",
-      "migration": "Discount is applied to the customer's bills automatically after migration."
+      "migration": "Discount is applied to the customer's bills automatically after migration.",
+      "retention": "The line stays active. No payment is needed."
     },
     "testHeading": "test numbers",
     "testDescription": "Tap a number to fill the field. OTP: any code = Verified · 1111 = Not verified · 1111 three times = Blocked.",
     "testGroupOffers": "With offers",
     "testGroupOther": "Other cases",
     "testPrepaid": "Virgin prepaid, all prepaid offer types (on FRiENDi: switch-brand message)",
-    "testPostpaid": "Postpaid, plan and bill payment offers",
+    "testPostpaid": "Postpaid, retention, plan and bill payment offers",
     "testNoOffers": "No offers",
     "testTerminated": "Terminated line",
     "testNotFound": "Not an FM/VM KSA number",
@@ -922,10 +924,11 @@
       "billFull": "Pay the full bill, get {{pct}}% off the plan for {{months}} months",
       "billWaiver": "Pay {{pct}}% of the bill, the rest is waived",
       "billWaiverDiscount": "Pay {{pct}}% of the bill, the rest is waived + {{discount}}% off for {{months}} months",
-      "migration": "Move to postpaid, get {{pct}}% off for {{months}} months",
+      "migration": "Move to {{plan}}, get {{pct}}% off for {{months}} months",
       "rechargeExact": "Recharge SAR {{amount}}",
       "rechargeRange": "Recharge SAR {{min}} to {{max}}",
-      "rechargeAny": "Recharge any amount"
+      "rechargeAny": "Recharge any amount",
+      "retention": "Stay and get {{pct}}% off for {{months}} months"
     },
     "stepNumber": "Number",
     "stepOffers": "Offers",
@@ -969,7 +972,8 @@
       "btl": "The special plan is active and shows in the Selfcare app.",
       "billDiscount": "Line reconnects shortly. Next bills: {{nextBill}}. The billing system applies it automatically.",
       "waiver": "Line reconnects shortly. The rest of the bill is waived and won't be added to future bills.",
-      "migration": "{{pct}}% off the plan for {{months}} months is applied automatically and shows on the customer's bills."
+      "migration": "{{plan}}: {{pct}}% off for {{months}} months is applied automatically and shows on the customer's bills.",
+      "retention": "The line stays active. Next bills: {{nextBill}}. The billing system applies it automatically."
     },
     "tile": {
       "kickerRecharge": "Recharge offer",
@@ -998,7 +1002,10 @@
       "exactTopUp": "exact top-up",
       "rangeTopUp": "top-up range",
       "topUpCaption": "top-up",
-      "anyAmount": "Any amount"
+      "anyAmount": "Any amount",
+      "kickerRetention": "Retention offer",
+      "stays": "Line stays active",
+      "noPayment": "No payment needed"
     },
     "validUntil": "Valid until {{date}}",
     "rechargeExactHint": "This offer needs a recharge of exactly SAR {{amount}}.",
@@ -1024,13 +1031,14 @@
       "hintRange": "Enter an amount from SAR {{min}} to SAR {{max}}.",
       "hintAny": "Any amount earns this bonus.",
       "choosePlan": "Choose the postpaid plan",
-      "choosePlanHint": "The customer moves to this plan and gets the discount.",
+      "choosePlanHint": "Plans with an offer show the discount.",
       "section": {
         "topUp": "Top-up details",
         "plan": "Plan change",
         "bill": "Bill details",
         "migration": "Migration details",
-        "gift": "Gift details"
+        "gift": "Gift details",
+        "retention": "Retention details"
       },
       "selectPlan": "Select plan",
       "chooseCta": "Choose a plan",
@@ -1039,7 +1047,9 @@
       "billNumber": "Bill number",
       "billCycle": "Billing cycle",
       "afterPayment": "After payment",
-      "reconnected": "Line is reconnected"
+      "reconnected": "Line is reconnected",
+      "noOfferOnPlan": "No offer on this plan. The migration continues at the normal price.",
+      "depositNote": "Deposit is the full plan price, with no waiver. The discount applies on the bills."
     },
     "stepReview": "Review",
     "stepPlan": "Plan",
@@ -1439,7 +1449,8 @@
     "migrationFailedTitle": "Migration Couldn't Be Completed",
     "migrationFailedDesc": "Something went wrong while processing this request. No charge was made.",
     "tryAgain": "Try Again",
-    "close": "Close"
+    "close": "Close",
+    "offersChip": "Offers"
   },
   "changePrepaidBundle": {
     "title": "Change Prepaid Bundle",
@@ -3633,7 +3644,8 @@
         "uz": "Uzbekistan",
         "ye": "Yemen",
         "om": "Oman"
-      }
+      },
+      "offerTag": "{{pct}}% off for {{months}} months"
     },
     "checkout": {
       "title": "Checkout",

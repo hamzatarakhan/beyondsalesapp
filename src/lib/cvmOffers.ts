@@ -27,7 +27,10 @@ export type CvmOffer = {
   | { kind: "billFull"; discountPct: number; months: number; planPrice: number }
   | { kind: "billWaiver"; payPct: number }
   | { kind: "billWaiverDiscount"; payPct: number; discountPct: number; months: number; planPrice: number }
-  | { kind: "migration"; discountPct: number; months: number }
+  // Prepaid to Postpaid: a "plan offer" — one discount on one postpaid plan.
+  | { kind: "migration"; planTitle: string; discountPct: number; months: number }
+  // For a postpaid customer who wants to leave: a plan discount to stay, with no payment.
+  | { kind: "retention"; planPrice: number; discountPct: number; months: number }
 );
 export type CvmOfferKind = CvmOffer["kind"];
 
@@ -62,8 +65,9 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
       { id: "C-2", kind: "changePlan", planTitle: "Baqah 100", renew: true, validUntil: "30 Nov 2026", benefits: [{ kind: "minutes", amount: "500" }] },
       { id: "D-1", kind: "direct", validUntil: "25 Nov 2026", benefits: [{ kind: "social", amount: "2 GB" }] },
       { id: "D-2", kind: "direct", failsOptIn: true, validUntil: "25 Nov 2026", benefits: [{ kind: "idd", amount: "30" }] },
-      { id: "M-1", kind: "migration", discountPct: 10, months: 6, validUntil: "31 Dec 2026" },
-      { id: "M-2", kind: "migration", discountPct: 20, months: 3, validUntil: "31 Dec 2026" },
+      { id: "M-1", kind: "migration", planTitle: "Switch Postpaid 120", discountPct: 10, months: 6, validUntil: "31 Dec 2026" },
+      { id: "M-2", kind: "migration", planTitle: "Switch Postpaid 180", discountPct: 20, months: 3, validUntil: "31 Dec 2026" },
+      { id: "M-3", kind: "migration", planTitle: "Switch Postpaid 200", discountPct: 10, months: 6, validUntil: "31 Dec 2026" },
     ],
   },
   {
@@ -73,6 +77,9 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
     status: "active",
     planName: "Switch Postpaid 120",
     offers: [
+      { id: "RT-1", kind: "retention", planPrice: 120, discountPct: 20, months: 3, validUntil: "31 Dec 2026" },
+      { id: "RT-2", kind: "retention", planPrice: 120, discountPct: 50, months: 4, validUntil: "31 Dec 2026" },
+      { id: "RT-3", kind: "retention", planPrice: 120, discountPct: 70, months: 6, validUntil: "31 Dec 2026" },
       { id: "P-1", kind: "postpaidPlan", planTitle: "Switch Postpaid 150", validUntil: "31 Dec 2026", benefits: [{ kind: "data", amount: "10 GB" }, { kind: "discount", amount: "15" }] },
       { id: "BP-1", kind: "billFull", discountPct: 20, months: 3, planPrice: 120, validUntil: "30 Nov 2026" },
       { id: "BP-2", kind: "billWaiver", payPct: 70, validUntil: "30 Nov 2026" },
@@ -111,6 +118,22 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
   { msisdn: "0501234533", brand: "virgin", type: "prepaid", status: "terminated", planName: "Baqah 150", offers: [] },
 ];
 
+/** Monthly price after a percentage discount, to 2 decimals. */
+export const discounted = (price: number, pct: number) => Math.round(price * (100 - pct)) / 100;
+
+export const offersOf = (msisdn: string) => CVM_CUSTOMERS.find((c) => c.msisdn === msisdn && c.status === "active")?.offers;
+
+/** The Prepaid to Postpaid offer on a plan, if the customer has one. */
+export const migrationOfferFor = (offers: CvmOffer[] | undefined, planTitle: string | null | undefined) =>
+  offers?.find((o): o is Extract<CvmOffer, { kind: "migration" }> => o.kind === "migration" && o.planTitle === planTitle);
+
+/** Plans with the customer's migration offer attached, so their plan cards show the discount. */
+export const withMigrationOffers = <P extends { title: string }>(plans: P[], offers: CvmOffer[] | undefined): (P & { offer?: { pct: number; months: number } })[] =>
+  plans.map((p) => {
+    const o = migrationOfferFor(offers, p.title);
+    return o ? { ...p, offer: { pct: o.discountPct, months: o.months } } : p;
+  });
+
 /** The flow an offer opens, or null when it is opted into straight from the offers page. */
 export const cvmOfferTarget = (o: CvmOffer, msisdn: string): { path: string; state: Record<string, unknown> } | null => {
   const cvmOffer = { ...o, msisdn };
@@ -129,6 +152,7 @@ export const cvmOfferTarget = (o: CvmOffer, msisdn: string): { path: string; sta
     case "migration":
       return { path: "/subscription-migration?direction=pre-to-post", state: { cvmOffer, msisdn } };
     case "direct":
+    case "retention":
       return null;
   }
 };

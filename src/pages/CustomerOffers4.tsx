@@ -54,6 +54,7 @@ const CTA_KEY: Record<CvmOfferKind, string> = {
   billWaiver: "ctaPayBill",
   billWaiverDiscount: "ctaPayBill",
   migration: "ctaMigrate",
+  retention: "ctaOptIn",
 };
 
 // Used offers stay hidden while navigating, but a page refresh starts clean (this runs once per page load).

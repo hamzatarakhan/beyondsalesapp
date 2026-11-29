@@ -8,6 +8,7 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/u
 import { useBrand } from "@/contexts/BrandContext";
 import { cn } from "@/lib/utils";
 import { PREPAID_PLANS, POSTPAID_PLANS, FRIENDI_PLANS } from "@/pages/NewActivation";
+import { offersOf, withMigrationOffers } from "@/lib/cvmOffers";
 
 type Direction = "pre-to-post" | "post-to-pre";
 
@@ -43,15 +44,21 @@ const SubscriptionMigrationAllPlans = () => {
   const [cancelOpen, setCancelOpen] = useState(false);
 
   const planList = direction === "pre-to-post"
-    ? POSTPAID_PLANS.filter((p) => p.categories.includes("switch-postpaid"))
+    ? withMigrationOffers(POSTPAID_PLANS.filter((p) => p.categories.includes("switch-postpaid")), offersOf(initial.msisdn))
     : isFriendi
     ? FRIENDI_PLANS.filter((p) => p.categories.some((c) => FM_MIGRATION_CATEGORIES.includes(c)))
     : PREPAID_PLANS.filter((p) => p.categories.some((c) => ELIGIBLE_PREPAID_CATEGORIES.includes(c)));
 
-  // Category chips only apply to Postpaid → Prepaid (the eligible prepaid catalog spans
-  // several categories); Prepaid → Postpaid is a single "switch-postpaid" category.
-  const showChips = direction === "post-to-pre";
-  const chips = isFriendi
+  const offerCount = planList.filter((p) => "offer" in p).length;
+  // The filter beside the search, as on the other All Plans pages: plan types on Postpaid → Prepaid,
+  // and the customer's offer plans on Prepaid → Postpaid (a single plan category).
+  const showChips = direction === "post-to-pre" || offerCount > 0;
+  const chips = direction === "pre-to-post"
+    ? [
+        { value: "all", label: t("subscriptionMigration.chipAll") },
+        { value: "offers", label: t("subscriptionMigration.offersChip") },
+      ]
+    : isFriendi
     ? [
         { value: "all", label: t("subscriptionMigration.chipAll") },
         { value: "combo", label: t("subscriptionMigration.categoryCombo") },
@@ -69,7 +76,7 @@ const SubscriptionMigrationAllPlans = () => {
 
   const normalizedSearch = search.trim().toLowerCase();
   const visiblePlans = planList
-    .filter((p) => !showChips || chip === "all" || p.categories.includes(chip as any))
+    .filter((p) => !showChips || chip === "all" || (chip === "offers" ? "offer" in p : p.categories.includes(chip as any)))
     .filter((p) => !normalizedSearch || p.title.toLowerCase().includes(normalizedSearch));
 
   // Back restores the Plan step exactly as it was before this page opened — original chip
@@ -162,9 +169,9 @@ const SubscriptionMigrationAllPlans = () => {
         )}
       </div>
 
-      {/* Filters bottom sheet — only reachable when there's something to filter (Post to
-          Pre's several plan categories); Pre to Post's catalog is a single category, so
-          neither the trigger button above nor this sheet render for it. */}
+      {/* Filters bottom sheet — only reachable when there's something to filter: Post to
+          Pre's plan categories, or a Pre to Post customer's offer plans. Otherwise neither
+          the trigger button above nor this sheet renders. */}
       {showChips && (
         <Drawer open={filterOpen} onOpenChange={setFilterOpen}>
           <DrawerContent className="bg-card rounded-t-3xl max-h-[85vh] overflow-hidden">

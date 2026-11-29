@@ -18,7 +18,8 @@ export const useCvmOfferText = () => {
         case "billFull": return t(`${k}.title.billFull`, { pct: o.discountPct, months: o.months });
         case "billWaiver": return t(`${k}.title.billWaiver`, { pct: o.payPct });
         case "billWaiverDiscount": return t(`${k}.title.billWaiverDiscount`, { pct: o.payPct, discount: o.discountPct, months: o.months });
-        case "migration": return t(`${k}.title.migration`, { pct: o.discountPct, months: o.months });
+        case "migration": return t(`${k}.title.migration`, { plan: o.planTitle, pct: o.discountPct, months: o.months });
+        case "retention": return t(`${k}.title.retention`, { pct: o.discountPct, months: o.months });
       }
     })();
     const benefits =
@@ -31,11 +32,12 @@ export const useCvmOfferText = () => {
       o.kind === "billFull" ? t(`${k}.note.billFull`)
       : o.kind === "billWaiver" || o.kind === "billWaiverDiscount" ? t(`${k}.note.billWaiver`)
       : o.kind === "migration" ? t(`${k}.note.migration`)
+      : o.kind === "retention" ? t(`${k}.note.retention`)
       : o.kind === "btl" ? null
       : t(`${k}.note.bonus`);
-    // Bill Offer 1 / 3 example: what the customer's next bills will be with the plan discount.
+    // What the customer's next bills will be with the plan discount.
     const nextBill =
-      o.kind === "billFull" || o.kind === "billWaiverDiscount"
+      o.kind === "billFull" || o.kind === "billWaiverDiscount" || o.kind === "retention"
         ? t(`${k}.nextBillValue`, {
             price: (o.planPrice * (1 - o.discountPct / 100)).toFixed(2),
             was: o.planPrice.toFixed(2),
@@ -109,7 +111,8 @@ export const CvmOfferSuccessNote = ({ offer }: { offer: CarriedCvmOffer | null }
   const msg =
     offer.kind === "billWaiver" ? t(`${k}.waiver`)
     : offer.kind === "billFull" || offer.kind === "billWaiverDiscount" ? t(`${k}.billDiscount`, { nextBill })
-    : offer.kind === "migration" ? t(`${k}.migration`, { pct: offer.discountPct, months: offer.months })
+    : offer.kind === "migration" ? t(`${k}.migration`, { plan: offer.planTitle, pct: offer.discountPct, months: offer.months })
+    : offer.kind === "retention" ? t(`${k}.retention`, { nextBill })
     : offer.kind === "btl" ? t(`${k}.btl`)
     : t(`${k}.bonus`, { benefits, msisdn: offer.msisdn });
   return (

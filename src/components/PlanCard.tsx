@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import freeSubsIcons from "@/assets/free-subs-icons.svg.asset.json";
 import { POSTPAID_ROAMING_COUNTRIES } from "@/lib/postpaidRoamingCountries";
 import RiyalSymbol from "@/components/RiyalSymbol";
+import { discounted } from "@/lib/cvmOffers";
 
 export interface PlanCardData {
   title: string;
@@ -15,6 +16,8 @@ export interface PlanCardData {
   social: string;
   price: number;
   discount?: string | null;
+  /** Customer-specific offer on this plan: `price` stays the full price, the card shows both. */
+  offer?: { pct: number; months: number };
   validityLabel?: string;
   validity?: string[];
   priceSuffix?: string;
@@ -78,7 +81,8 @@ interface Props {
 const PriceDisplay = ({ plan, showVatLabel = true }: { plan: PlanCardData; showVatLabel?: boolean }) => {
   const { t } = useTranslation();
   const discountPercent = plan.discount ? Number(plan.discount.match(/(\d+)/)?.[0]) : null;
-  const originalPrice = discountPercent ? plan.price / (1 - discountPercent / 100) : null;
+  const price = plan.offer ? discounted(plan.price, plan.offer.pct) : plan.price;
+  const originalPrice = plan.offer ? plan.price : discountPercent ? plan.price / (1 - discountPercent / 100) : null;
   return (
     <div className="text-right">
       {(showVatLabel || originalPrice != null) && (
@@ -93,7 +97,7 @@ const PriceDisplay = ({ plan, showVatLabel = true }: { plan: PlanCardData; showV
       )}
       <p className="text-xl font-bold text-foreground">
         <span className="text-muted-foreground font-normal text-sm"><RiyalSymbol /></span>{" "}
-        {Number(plan.price).toFixed(2)}
+        {Number(price).toFixed(2)}
       </p>
     </div>
   );
@@ -553,12 +557,17 @@ const PlanCard = ({
   const unlimited = t("activation.plan.unlimited");
   const validity = formatValidity(plan.validityLabel);
   const isDataOnly = !plan.mins || plan.mins === "-";
-  // Red "Bonus" tags (e.g. a Customer Offers upgrade: "Bonus +10 GB data") — same look in every layout.
-  const bonusTags = plan.bonuses && plan.bonuses.length > 0 ? (
+  // Red tags on one row: the customer's plan offer first, then any "Bonus" tags (e.g. a Customer
+  // Offers upgrade: "Bonus +10 GB data") — same look in every layout.
+  const tags = [
+    ...(plan.offer ? [t("activation.plan.offerTag", { pct: plan.offer.pct, months: plan.offer.months })] : []),
+    ...(plan.bonuses ?? []).map((bonus) => `${t("activation.plan.bonusPrefix")} ${bonus}`),
+  ];
+  const bonusTags = tags.length > 0 ? (
     <div className="flex flex-nowrap gap-1.5 mb-2 overflow-x-auto scrollbar-hide">
-      {plan.bonuses.map((bonus, i) => (
-        <span key={i} className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-semibold border border-red-200 dark:border-red-500/20 whitespace-nowrap shrink-0">
-          <Gift className="w-3 h-3" /> {t("activation.plan.bonusPrefix")} {bonus}
+      {tags.map((tag) => (
+        <span key={tag} className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-semibold border border-red-200 dark:border-red-500/20 whitespace-nowrap shrink-0">
+          <Gift className="w-3 h-3" /> {tag}
         </span>
       ))}
     </div>

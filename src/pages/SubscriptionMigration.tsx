@@ -1,6 +1,6 @@
 import { withErrorCode } from "@/lib/errorCode";
 import { CvmOfferSuccessNote } from "@/components/CvmOfferBanner";
-import { cvmExit, useCvmOffer } from "@/lib/cvmOffers";
+import { cvmExit, useCvmOffer, discounted, migrationOfferFor, offersOf, withMigrationOffers } from "@/lib/cvmOffers";
 import { useEffect, useState } from "react";
 import { CANCEL_REASONS } from "@/lib/cancelReasons";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -10,6 +10,7 @@ import FlowStepper from "@/components/FlowStepper";
 import PlanSelector, { Plan } from "@/components/activation/PlanSelector";
 import PayOption from "@/components/activation/PayOption";
 import PlanCard from "@/components/PlanCard";
+import OfferPlanChips from "@/components/OfferPlanChips";
 import PrototypeTestBox from "@/components/PrototypeTestBox";
 import { PREPAID_PLANS, POSTPAID_PLANS, FRIENDI_PLANS, ID_TYPE_ORDER, ID_TYPE_RULES, ID_TYPE_VERIFICATION_METHODS, VerifiedBanner, type IdTypeRule } from "@/pages/NewActivation";
 import { useWalletBalance } from "@/contexts/WalletBalanceContext";
@@ -259,6 +260,7 @@ const SubscriptionMigration = () => {
   // on pre-to-post since that's the only destination type in that direction.
   const [targetSubType, setTargetSubType] = useState<"prepaid" | "basic-postpaid">("prepaid");
   const [planSearch, setPlanSearch] = useState("");
+  const [offersOnly, setOffersOnly] = useState(true);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [termsChain, setTermsChain] = useState(false);
@@ -363,9 +365,11 @@ const SubscriptionMigration = () => {
   const eligible = !!customer && !lookupError;
 
   // ---------- Plan catalogue per direction ----------
+  // Prepaid to Postpaid shows the customer's plan offers on the plan cards.
+  const cvmOffers = direction === "pre-to-post" && customer ? offersOf(customer.msisdn) : undefined;
   const planList: Plan[] =
     direction === "pre-to-post"
-      ? POSTPAID_PLANS.filter((p) => p.categories.includes("switch-postpaid"))
+      ? withMigrationOffers(POSTPAID_PLANS.filter((p) => p.categories.includes("switch-postpaid")), cvmOffers)
       : isFriendi
       ? FRIENDI_PLANS.filter((p) => p.categories.some((c) => FM_MIGRATION_CATEGORIES.includes(c)))
       : PREPAID_PLANS.filter((p) => p.categories.some((c) => ELIGIBLE_PREPAID_CATEGORIES.includes(c)));
@@ -402,7 +406,13 @@ const SubscriptionMigration = () => {
   const planPrice = selectedPlanObj?.price ?? 0;
   // Whitelisted postpaid migration: no VAT, customer pays the deposit fee (= plan price) —
   // unless the specific customer also has a 100% deposit waiver, in which case it's free.
-  const deposit = depositWaiver ? 0 : planPrice;
+  const offerCount = planList.filter((p) => p.offer).length;
+  // Searching, or holding a plan without an offer, shows every plan so nothing gets hidden.
+  const showOffers = offerCount > 0 && offersOnly && !planSearch.trim() && (!selectedPlanObj || !!selectedPlanObj.offer);
+  // An offer on the plan means the full deposit: no waiver.
+  const planOffer = migrationOfferFor(cvmOffers, selectedPlanObj?.title);
+  const waived = depositWaiver && !planOffer;
+  const deposit = waived ? 0 : planPrice;
   const creditLimit = Math.round(planPrice * 0.2 * 100) / 100;
   const outstandingBills = customer?.outstandingBills ?? [];
   const outstandingBalance = outstandingBills.reduce((sum, b) => sum + oldBillTotal(b), 0);
@@ -758,6 +768,20 @@ const SubscriptionMigration = () => {
               </div>
             )}
 
+            {/* A customer with offers starts on just those plans — same chips as Customer Offers. */}
+            {offerCount > 0 && (
+              <OfferPlanChips
+                offersOnly={showOffers}
+                offerCount={offerCount}
+                total={planList.length}
+                onChange={(only) => {
+                  setOffersOnly(only);
+                  setPlanSearch("");
+                  if (only && selectedPlanObj && !selectedPlanObj.offer) setSelectedPlan(null);
+                }}
+              />
+            )}
+
             {/* Search + View all plans, side by side — same pattern as SIM Activation's
                 Subscription step: search narrows the plan cards below (PlanSelector shows
                 its own "no plans match" state); View all plans opens the full vertical
@@ -797,6 +821,7 @@ const SubscriptionMigration = () => {
               onSelect={(idx) => setSelectedPlan(idx)}
               categoryFilter={direction === "post-to-pre" ? planTypeChip : undefined}
               searchQuery={planSearch}
+              offersOnly={showOffers}
             />
           </>
         )}
@@ -827,6 +852,12 @@ const SubscriptionMigration = () => {
               <SummaryRow label={t("subscriptionMigration.planName")} value={selectedPlanObj?.title ?? t("subscriptionMigration.dash")} />
               <SummaryRow label={t("subscriptionMigration.planValidity")} value={selectedPlanObj?.validityLabel ? formatValidity(selectedPlanObj.validityLabel) : t("subscriptionMigration.dash")} />
               <SummaryRow label={t("subscriptionMigration.idNumber")} value={idNumber || t("subscriptionMigration.dash")} />
+              {planOffer && (
+                <>
+                  <SummaryRow label={t("customerOffers.review.discount")} value={t("customerOffers.review.discountFor", { pct: planOffer.discountPct, months: planOffer.months })} />
+                  <SummaryRow label={t("customerOffers.review.nextBills")} value={t("customerOffers.nextBillValue", { price: discounted(planPrice, planOffer.discountPct).toFixed(2), was: planPrice.toFixed(2), months: planOffer.months })} />
+                </>
+              )}
             </CardSection>
 
             {direction === "pre-to-post" && (
@@ -886,7 +917,7 @@ const SubscriptionMigration = () => {
                     <div className="space-y-2 pb-3">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] text-muted-foreground">{t("subscriptionMigration.depositFee")}</span>
-                        <span className="text-xs font-semibold text-foreground">{depositWaiver ? t("subscriptionMigration.waived") : t("subscriptionMigration.amountSar", { amount: deposit.toFixed(2) })}</span>
+                        <span className="text-xs font-semibold text-foreground">{waived ? t("subscriptionMigration.waived") : t("subscriptionMigration.amountSar", { amount: deposit.toFixed(2) })}</span>
                       </div>
                     </div>
                     <div className="border-t border-border/60 space-y-2 py-3">
@@ -899,6 +930,7 @@ const SubscriptionMigration = () => {
                       <span className="text-sm font-semibold text-foreground">{t("subscriptionMigration.total")}</span>
                       <span className="text-base font-bold text-primary"><RiyalSymbol /> {grand.toFixed(2)}</span>
                     </div>
+                    {planOffer && <p className="text-[11px] text-muted-foreground leading-snug pt-2">{t("customerOffers.review.depositNote")}</p>}
                   </>
                 );
               })() : (() => {
@@ -1338,7 +1370,8 @@ const SubscriptionMigration = () => {
             <p className="text-xs text-muted-foreground mt-1">
               {t("subscriptionMigration.reference")} <span className="font-semibold text-foreground">{orderId}</span>
             </p>
-            <CvmOfferSuccessNote offer={offer} />
+            {/* The discount follows the plan actually migrated to, not the offer the flow was opened with. */}
+            <CvmOfferSuccessNote offer={planOffer && customer ? { ...planOffer, msisdn: customer.msisdn } : offer?.kind === "migration" ? null : offer} />
             <p className="text-[11px] text-muted-foreground mt-2 text-center">{t("subscriptionMigration.smsConfirmation")}</p>
           </div>
           <Button

@@ -49,6 +49,7 @@ const CvmOfferTile = ({ offer: o, action, selected, onSelect }: { offer: CvmOffe
     o.kind === "recharge" ? t(`${k}.kickerRecharge`)
     : o.kind === "direct" ? t(`${k}.kickerGift`)
     : o.kind === "migration" ? t(`${k}.kickerMigration`)
+    : o.kind === "retention" ? t(`${k}.kickerRetention`)
     : t(`${k}.kickerBill`);
 
   // Headline (big, primary) + small caption beside it, like a plan's data amount and price.
@@ -62,7 +63,8 @@ const CvmOfferTile = ({ offer: o, action, selected, onSelect }: { offer: CvmOffe
       case "billFull": return [`${o.discountPct}%`, t(`${k}.offFor`, { months: o.months })];
       case "billWaiver":
       case "billWaiverDiscount": return [`${o.payPct}%`, t(`${k}.ofTheBill`)];
-      case "migration": return [`${o.discountPct}%`, t(`${k}.offFor`, { months: o.months })];
+      case "migration":
+      case "retention": return [`${o.discountPct}%`, t(`${k}.offFor`, { months: o.months })];
       default: return [null, null];
     }
   })();
@@ -100,6 +102,12 @@ const CvmOfferTile = ({ offer: o, action, selected, onSelect }: { offer: CvmOffe
           <Row icon={ArrowLeftRight}>{t(`${k}.migrate`)}</Row>
           <Row icon={Percent}><B>{o.discountPct}%</B> {t(`${k}.planDiscount`, { months: o.months })}</Row>
           <Row icon={Receipt}>{t(`${k}.autoApplied`)}</Row>
+        </>;
+      case "retention":
+        return <>
+          {nextBill && <Row icon={CalendarClock}>{t(`${k}.nextBills`)} <B>{nextBill}</B></Row>}
+          <Row icon={BadgeCheck}>{t(`${k}.stays`)}</Row>
+          <Row icon={Receipt}>{t(`${k}.noPayment`)}</Row>
         </>;
       default:
         return benefitRows;
