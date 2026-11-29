@@ -10,12 +10,18 @@ interface SplashScreenProps {
   onFinish: () => void;
 }
 
+// The artwork is 9:16, so its own background would leave bands on a taller screen. It is dropped
+// and the page paints one gradient over the whole screen instead.
+const withoutBackdrop = <T extends { layers: { nm?: string }[] }>(data: T): T => ({ ...data, layers: data.layers.filter((l) => l.nm !== "bg") });
+
+// `top` is one flat colour along the top edge, so a phone's status bar can continue it.
+const backdrop = (top: string, diagonal: string) => ({ top, background: `linear-gradient(180deg, ${top} 0%, transparent 25%), linear-gradient(135deg, ${diagonal})` });
+
 // Both splashes are the same 150-frame @ 60fps (2.5s) animation; only the artwork differs.
-// The page backdrop repeats each file's own diagonal gradient so a wide window has no seam.
 const SPLASH = {
-  light: { data: splashLight, background: "linear-gradient(135deg, #BCD6F7 0%, #ECE5F1 50%, #FAD0BE 100%)" },
-  dark: { data: splashDark, background: "linear-gradient(135deg, #13243A 0%, #15131B 50%, #2C1620 100%)" },
-} as const;
+  light: { data: withoutBackdrop(splashLight), ...backdrop("#CCDCF5", "#BCD6F7 0%, #ECE5F1 50%, #FAD0BE 100%") },
+  dark: { data: withoutBackdrop(splashDark), ...backdrop("#141E2E", "#13243A 0%, #15131B 50%, #2C1620 100%") },
+};
 
 // lottie-react can arrive as a CJS namespace object under some bundlers; unwrap its default.
 const Lottie = ((LottieImport as unknown as { default?: typeof LottieImport }).default ?? LottieImport) as typeof LottieImport;
@@ -37,6 +43,21 @@ const SplashScreen = ({ onFinish }: SplashScreenProps) => {
       clearTimeout(doneTimer);
     };
   }, [onFinish]);
+
+  // On a phone the status bar takes the page background, so it follows the splash while it shows.
+  // Wider screens keep their backdrop: there the splash sits inside the device frame.
+  useEffect(() => {
+    if (fadingOut || window.matchMedia("(min-width: 640px)").matches) return;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const previousColor = meta?.getAttribute("content") ?? "";
+    const previousBackground = document.body.style.background;
+    meta?.setAttribute("content", splash.top);
+    document.body.style.background = splash.top;
+    return () => {
+      meta?.setAttribute("content", previousColor);
+      document.body.style.background = previousBackground;
+    };
+  }, [fadingOut, splash.top]);
 
   return (
     <div
