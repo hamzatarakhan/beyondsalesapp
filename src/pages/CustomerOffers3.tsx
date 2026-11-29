@@ -577,18 +577,12 @@ const CustomerOffers3 = () => {
                             onSelect={() => setPick(o.id)}
                             layout={layoutOf(plan.categories ?? [])}
                             minsLabel={(plan.categories ?? []).includes("switch-postpaid") ? t("activation.plan.localMins") : t("activation.plan.flexMins")}
-                            // Same top line as the other offer cards: type • valid until.
-                            header={
-                              <p className="mb-1 text-[12px] text-muted-foreground">
-                                <span className="font-medium text-primary">
-                                  {t(o.kind === "btl" ? "customerOffers.tile.kickerSpecial"
-                                    : o.kind === "migration" ? "customerOffers.tile.kickerMigration"
-                                    : o.kind === "changePlan" && o.renew ? "customerOffers.renewRibbon"
-                                    : "customerOffers.tile.kickerPlan")}
-                                </span>
-                                <span className="mx-1.5">•</span>
+                            // Validity under the plan name; a label only where it says something the section heading doesn't.
+                            subtitle={
+                              <span>
+                                {o.kind === "btl" ? `${t("customerOffers.tile.kickerSpecial")} • ` : o.kind === "changePlan" && o.renew ? `${t("customerOffers.renewRibbon")} • ` : ""}
                                 {t("customerOffers.validUntil", { date: o.validUntil })}
-                              </p>
+                              </span>
                             }
                           />
                         );

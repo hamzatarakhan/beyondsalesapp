@@ -1010,8 +1010,7 @@
       "kickerRetention": "عرض احتفاظ",
       "stays": "يبقى الخط فعّالًا",
       "noPayment": "لا يلزم أي دفع",
-      "kickerSpecial": "باقة خاصة",
-      "kickerPlan": "عرض باقة"
+      "kickerSpecial": "باقة خاصة"
     },
     "validUntil": "صالح حتى {{date}}",
     "rechargeExactHint": "يتطلب هذا العرض شحن {{amount}} ريال بالضبط.",

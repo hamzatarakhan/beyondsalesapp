@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Gift, Signal, Globe, Phone, MessageSquare, Star, ChevronRight, X, Check, ChevronDown, Lock, ShieldCheck, MonitorPlay, Search, MapPin } from "lucide-react";
+import { Gift, Signal, Globe, Phone, MessageSquare, Star, ChevronRight, X, Check, ChevronDown, Lock, ShieldCheck, MonitorPlay, Search, MapPin, CalendarClock } from "lucide-react";
 import { cn, formatValidity } from "@/lib/utils";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { useTranslation } from "react-i18next";
@@ -71,8 +71,8 @@ interface Props {
   disabled?: boolean;
   /** Extra content at the bottom of the card (e.g. an offer's validity line and action button). */
   footer?: React.ReactNode;
-  /** Extra line above the plan name (e.g. an offer's type and validity). */
-  header?: React.ReactNode;
+  /** Muted line under the plan name (e.g. an offer's validity). */
+  subtitle?: React.ReactNode;
 }
 
 // Discounted price display — the promotional `discount` field is a display string like
@@ -549,7 +549,7 @@ const PlanCard = ({
   mnpEligible,
   disabled = false,
   footer,
-  header,
+  subtitle,
 }: Props) => {
   // Single guard for every selection entry point (card body, title row, select radio): a disabled
   // card never reaches the caller's handler, so nothing can be picked from a section the current
@@ -566,7 +566,7 @@ const PlanCard = ({
     ...(plan.offer ? [t("activation.plan.offerTag", { pct: plan.offer.pct, months: plan.offer.months })] : []),
     ...(plan.bonuses ?? []).map((bonus) => `${t("activation.plan.bonusPrefix")} ${bonus}`),
   ];
-  const bonusTags = tags.length > 0 ? (
+  const tagRow = tags.length > 0 ? (
     <div className="flex flex-nowrap gap-1.5 mb-2 overflow-x-auto scrollbar-hide">
       {tags.map((tag) => (
         <span key={tag} className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-semibold border border-red-200 dark:border-red-500/20 whitespace-nowrap shrink-0">
@@ -575,6 +575,12 @@ const PlanCard = ({
       ))}
     </div>
   ) : null;
+  const bonusTags = (
+    <>
+      {subtitle && <p className="flex items-center gap-1 mb-2 text-[11px] text-muted-foreground"><CalendarClock className="w-3 h-3 shrink-0" />{subtitle}</p>}
+      {tagRow}
+    </>
+  );
   const [openSheet, setOpenSheet] = useState<null | "apps" | "countries" | "blocked" | "search" | "planCountries" | "postpaidCountries">(null);
 
   return (
@@ -608,7 +614,6 @@ const PlanCard = ({
         )}
 
         <div className={cn("p-4 flex flex-col flex-1", ((plan.badge && !hideTitleRow) || mnpEligible) && layout !== "payg" && "pt-6")}>
-          {header}
           {layout === "payg" ? (
             <>
               <PlanTitleRow title={plan.title} validity={validity} selected={selected} onSelect={handleSelect} onMoreDetails={onMoreDetails} hideRadio={hideRadio} hidden={hideTitleRow} />
