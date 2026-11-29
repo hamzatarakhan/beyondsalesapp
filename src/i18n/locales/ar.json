@@ -3581,10 +3581,10 @@
         "om": "عُمان"
       },
       "offerTag": "خصم {{pct}}% لمدة {{months}} أشهر",
-      "offerPct": "خصم {{pct}}%",
-      "offerPeriod": "شهريًا لمدة {{months}} أشهر",
-      "thenPrice": "بعدها",
-      "perMonth": "شهريًا"
+      "moreOffers": "+{{count}} عرض",
+      "chooseOffer": "اختر عرضًا",
+      "applyOffer": "تطبيق العرض",
+      "monthlyThen": "شهريًا، ثم"
     },
     "checkout": {
       "title": "الدفع",

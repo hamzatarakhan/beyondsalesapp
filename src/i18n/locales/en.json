@@ -3643,10 +3643,11 @@
         "om": "Oman"
       },
       "offerTag": "{{pct}}% off for {{months}} months",
-      "offerPct": "{{pct}}% off",
-      "offerPeriod": "a month for {{months}} months",
-      "thenPrice": "Then",
-      "perMonth": "a month"
+      "moreOffers_one": "+{{count}} offer",
+      "moreOffers_other": "+{{count}} offers",
+      "chooseOffer": "Choose an offer",
+      "applyOffer": "Apply offer",
+      "monthlyThen": "a month, then"
     },
     "checkout": {
       "title": "Checkout",

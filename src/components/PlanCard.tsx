@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Gift, Signal, Globe, Phone, MessageSquare, Star, ChevronRight, X, Check, ChevronDown, Lock, ShieldCheck, MonitorPlay, Search, MapPin, CalendarClock } from "lucide-react";
 import { cn, formatValidity } from "@/lib/utils";
 import type { PlanOffer } from "@/lib/cvmOffers";
@@ -102,55 +102,6 @@ const PriceDisplay = ({ plan, showVatLabel = true }: { plan: PlanCardData; showV
         <span className="text-muted-foreground font-normal text-sm"><RiyalSymbol /></span>{" "}
         {Number(price).toFixed(2)}
       </p>
-    </div>
-  );
-};
-
-/** A tile per offer showing what the customer pays and for how long, then the price afterwards.
- * The card keeps its own radio, so the tiles show the chosen one by tint alone. */
-const OfferPriceChoice = ({ plan, disabled, validity }: { plan: PlanCardData; disabled: boolean; validity?: React.ReactNode }) => {
-  const { t } = useTranslation();
-  const offer = plan.offer!;
-  const options = offer.options ?? [{ id: offer.id ?? "", pct: offer.pct, months: offer.months }];
-  return (
-    <div className="mb-4">
-      <div role="radiogroup" aria-label={t("subscriptionMigration.offersChip")} className="grid grid-flow-col auto-cols-fr gap-2">
-        {options.map((o) => {
-          const on = options.length === 1 || o.id === offer.id;
-          return (
-            <button
-              key={o.id}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              disabled={disabled}
-              // Picking an offer picks its plan too, so the card's own tap must not also run.
-              onClick={(e) => { if (!offer.onPick) return; e.stopPropagation(); offer.onPick(o.id); }}
-              onKeyDown={(e) => e.stopPropagation()}
-              className={cn("rounded-xl bg-card overflow-hidden text-center transition-colors", on ? "border border-primary/40" : "border border-border/60")}
-            >
-              <span className={cn("block h-full px-2 py-2.5", on && "bg-primary/10")}>
-                <span className={cn("block text-lg font-bold leading-tight", on ? "text-foreground" : "text-muted-foreground")}>
-                  <RiyalSymbol /> {discounted(plan.price, o.pct).toFixed(2)}
-                </span>
-                <span className="block text-[10px] text-muted-foreground leading-tight mt-0.5">{t("activation.plan.offerPeriod", { months: o.months })}</span>
-                <span className={cn("block text-[11px] font-semibold mt-1.5", on ? "text-primary" : "text-muted-foreground")}>{t("activation.plan.offerPct", { pct: o.pct })}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-2 text-[10px]">
-        <span className="text-muted-foreground">
-          {t("activation.plan.thenPrice")} <RiyalSymbol /> {plan.price.toFixed(2)} {t("activation.plan.perMonth")}
-        </span>
-        {validity && (
-          <span className="flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-300">
-            <CalendarClock className="w-3 h-3 shrink-0" />
-            {validity}
-          </span>
-        )}
-      </div>
     </div>
   );
 };
@@ -484,6 +435,53 @@ const InfoSheet = ({
   </Drawer>
 );
 
+/** Picks between a plan's offers, each with what the customer pays and the price afterwards. */
+const OffersSheet = ({ open, onClose, plan }: { open: boolean; onClose: () => void; plan: PlanCardData }) => {
+  const { t } = useTranslation();
+  const [picked, setPicked] = useState(plan.offer?.id);
+  // Each opening starts on the offer the card is showing.
+  useEffect(() => { if (open) setPicked(plan.offer?.id); }, [open, plan.offer?.id]);
+  return (
+    <InfoSheet open={open} onClose={onClose} title={t("activation.plan.chooseOffer")} description={plan.title}>
+      <div role="radiogroup" aria-label={t("activation.plan.chooseOffer")} className="space-y-2">
+        {plan.offer?.options?.map((o) => {
+          const on = o.id === picked;
+          return (
+            <button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setPicked(o.id)}
+              className={cn(
+                "w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-start",
+                on ? "border-[0.5px] bg-primary/10 border-primary/20" : "border bg-card border-border/60",
+              )}
+            >
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm font-semibold text-foreground">{t("activation.plan.offerTag", { pct: o.pct, months: o.months })}</span>
+                <span className="block text-[11px] text-muted-foreground mt-0.5">
+                  <RiyalSymbol /> {discounted(plan.price, o.pct).toFixed(2)} {t("activation.plan.monthlyThen")} <RiyalSymbol /> {plan.price.toFixed(2)}
+                </span>
+              </span>
+              <span className={cn("w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0", on ? "border-primary bg-primary" : "border-muted-foreground/30")}>
+                {on && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        onClick={() => { onClose(); if (picked) plan.offer?.onPick?.(picked); }}
+        className="w-full h-12 mt-2 rounded-full bg-primary text-primary-foreground text-sm font-semibold"
+      >
+        {t("activation.plan.applyOffer")}
+      </button>
+    </InfoSheet>
+  );
+};
+
 const AppsSheet = ({ open, onClose }: { open: boolean; onClose: () => void }) => {
   const { t } = useTranslation();
   return (
@@ -618,20 +616,34 @@ const PlanCard = ({
   const unlimited = t("activation.plan.unlimited");
   const validity = formatValidity(plan.validityLabel);
   const isDataOnly = !plan.mins || plan.mins === "-";
+  // A plan with more offers than the one shown gets a chip that opens them.
+  const moreOffers = plan.offer?.onPick && !disabled ? (plan.offer.options?.length ?? 1) - 1 : 0;
   // Red tags on one row: the customer's plan offer first, then any "Bonus" tags (e.g. a Customer
   // Offers upgrade: "Bonus +10 GB data") — same look in every layout.
-  // A postpaid plan with offers is chosen by price: the tiles replace the price and the offer tag.
-  const priceChoice = layout === "postpaid" && !!plan.offer && !hideTitleRow;
   const tags = [
-    ...(plan.offer && !priceChoice ? [t("activation.plan.offerTag", { pct: plan.offer.pct, months: plan.offer.months })] : []),
+    ...(plan.offer ? [t("activation.plan.offerTag", { pct: plan.offer.pct, months: plan.offer.months })] : []),
     ...(plan.bonuses ?? []).map((bonus) => `${t("activation.plan.bonusPrefix")} ${bonus}`),
   ];
   const tagRow = tags.length > 0 ? (
     <div className="flex flex-nowrap gap-1.5 mb-2 overflow-x-auto scrollbar-hide">
-      {tags.map((tag) => (
-        <span key={tag} className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-semibold border border-red-200 dark:border-red-500/20 whitespace-nowrap shrink-0">
-          <Gift className="w-3 h-3" /> {tag}
-        </span>
+      {tags.map((tag, i) => (
+        <Fragment key={tag}>
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-semibold border border-red-200 dark:border-red-500/20 whitespace-nowrap shrink-0">
+            <Gift className="w-3 h-3" /> {tag}
+          </span>
+          {/* Right after the offer tag, which is always first. */}
+          {i === 0 && moreOffers > 0 && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); setOpenSheet("offers"); }}
+              onKeyDown={(e) => e.stopPropagation()}
+              className="inline-flex items-center gap-0.5 ps-2 pe-1 py-1 rounded-md bg-card text-red-600 dark:text-red-400 text-[10px] font-bold border border-red-400 dark:border-red-500/60 whitespace-nowrap shrink-0 active:opacity-70"
+            >
+              {t("activation.plan.moreOffers", { count: moreOffers })}
+              <ChevronRight className="w-3 h-3 rtl:rotate-180" />
+            </button>
+          )}
+        </Fragment>
       ))}
     </div>
   ) : null;
@@ -642,7 +654,7 @@ const PlanCard = ({
       {tagRow}
     </>
   );
-  const [openSheet, setOpenSheet] = useState<null | "apps" | "countries" | "blocked" | "search" | "planCountries" | "postpaidCountries">(null);
+  const [openSheet, setOpenSheet] = useState<null | "apps" | "countries" | "blocked" | "search" | "planCountries" | "postpaidCountries" | "offers">(null);
 
   return (
     <>
@@ -827,23 +839,11 @@ const PlanCard = ({
           ) : layout === "postpaid" ? (
             <>
               <PlanTitleRow title={plan.title} validity={validity} selected={selected} onSelect={handleSelect} onMoreDetails={onMoreDetails} hideRadio={hideRadio} hidden={hideTitleRow} />
-              {priceChoice ? (
-                <>
-                  <div className="flex items-end justify-between gap-2 mt-1 mb-3">
-                    <p className="text-3xl font-bold leading-none text-primary shrink-0">{plan.internet}</p>
-                    {tagRow && <div className="min-w-0 [&>div]:mb-0">{tagRow}</div>}
-                  </div>
-                  <OfferPriceChoice plan={plan} disabled={disabled} validity={subtitle} />
-                </>
-              ) : (
-                <>
-                  {bonusTags}
-                  <div className="flex items-end justify-between mb-4">
-                    <p className="text-3xl font-bold leading-none text-primary">{plan.internet}</p>
-                    {!hideTitleRow && <PriceDisplay plan={plan} showVatLabel={false} />}
-                  </div>
-                </>
-              )}
+              {bonusTags}
+              <div className="flex items-end justify-between mb-4">
+                <p className="text-3xl font-bold leading-none text-primary">{plan.internet}</p>
+                {!hideTitleRow && <PriceDisplay plan={plan} showVatLabel={false} />}
+              </div>
               <div className="space-y-2.5 mb-4">
                 <FeatureRow icon={Signal} label={<><span className="font-semibold">{plan.internet}</span> {t("activation.plan.coreData")}</>} />
                 {plan.social && plan.social !== "-" && (
@@ -903,6 +903,7 @@ const PlanCard = ({
         {footer && <div className="px-4 pb-4 -mt-3">{footer}</div>}
       </div>
 
+      <OffersSheet open={openSheet === "offers"} onClose={() => setOpenSheet(null)} plan={plan} />
       <AppsSheet open={openSheet === "apps"} onClose={() => setOpenSheet(null)} />
       <CountriesSheet open={openSheet === "countries"} onClose={() => setOpenSheet(null)} />
       <PostpaidCountriesSheet open={openSheet === "postpaidCountries"} onClose={() => setOpenSheet(null)} />
