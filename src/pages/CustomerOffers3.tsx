@@ -550,8 +550,7 @@ const CustomerOffers3 = () => {
 
                 {visible.map((s) => {
                   // On "All" each type is one swipeable row with See all; a chip or See all shows the vertical list.
-                  // Plan cards differ a lot in height, which leaves gaps in a row, so they are always listed.
-                  const rail = !seeAll && filter === "all" && s.offers.length > 1 && !s.offers.some((o) => "planTitle" in o);
+                  const rail = !seeAll && filter === "all" && s.offers.length > 1;
                   return (
                   <div key={s.key} className="space-y-3">
                     {!seeAll && (
