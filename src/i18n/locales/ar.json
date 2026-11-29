@@ -1464,7 +1464,9 @@
     "migrationFailedDesc": "حدث خطأ أثناء معالجة هذا الطلب. لم يتم خصم أي مبلغ.",
     "tryAgain": "المحاولة مرة أخرى",
     "close": "إغلاق",
-    "offersChip": "العروض"
+    "offerFilter": "{{pct}}% لمدة {{months}} أشهر",
+    "monthsFilter": "{{months}} أشهر",
+    "specialOffers": "عروض خاصة بالباقات"
   },
   "changePrepaidBundle": {
     "title": "تغيير باقة الدفع المسبق",
@@ -3580,11 +3582,7 @@
         "ye": "اليمن",
         "om": "عُمان"
       },
-      "offerTag": "خصم {{pct}}% لمدة {{months}} أشهر",
-      "moreOffers": "+{{count}} عرض",
-      "chooseOffer": "اختر عرضًا",
-      "applyOffer": "تطبيق العرض",
-      "monthlyThen": "شهريًا، ثم"
+      "offerTag": "خصم {{pct}}% لمدة {{months}} أشهر"
     },
     "checkout": {
       "title": "الدفع",

@@ -1447,7 +1447,9 @@
     "migrationFailedDesc": "Something went wrong while processing this request. No charge was made.",
     "tryAgain": "Try Again",
     "close": "Close",
-    "offersChip": "Offers"
+    "offerFilter": "{{pct}}% for {{months}} months",
+    "monthsFilter": "{{months}} months",
+    "specialOffers": "Special plan offers"
   },
   "changePrepaidBundle": {
     "title": "Change Prepaid Bundle",
@@ -3642,12 +3644,7 @@
         "ye": "Yemen",
         "om": "Oman"
       },
-      "offerTag": "{{pct}}% off for {{months}} months",
-      "moreOffers_one": "+{{count}} offer",
-      "moreOffers_other": "+{{count}} offers",
-      "chooseOffer": "Choose an offer",
-      "applyOffer": "Apply offer",
-      "monthlyThen": "a month, then"
+      "offerTag": "{{pct}}% off for {{months}} months"
     },
     "checkout": {
       "title": "Checkout",

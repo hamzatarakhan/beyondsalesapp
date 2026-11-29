@@ -17,8 +17,8 @@ import { useBrand } from "@/contexts/BrandContext";
 import PlanCard, { ValidityChip } from "@/components/PlanCard";
 import PlanSelector, { type Plan } from "@/components/activation/PlanSelector";
 import SematiVerification from "@/components/SematiVerification";
-import OfferPlanChips from "@/components/OfferPlanChips";
 import TermsConsent from "@/components/TermsConsent";
+import OfferPlanChips, { SpecialPlanOffers } from "@/components/OfferPlanChips";
 import { useCvmOfferText, OfferRow, CvmOfferSuccessNote } from "@/components/CvmOfferBanner";
 import PayOption from "@/components/activation/PayOption";
 import WalletShortNotice from "@/components/WalletShortNotice";
@@ -36,7 +36,7 @@ import { CANCEL_REASONS } from "@/lib/cancelReasons";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { primeKeyboard, releaseKeyboard } from "@/lib/keyboard";
-import { CVM_CUSTOMERS, cvmRechargeBounds, cvmBillRequired, discounted, markOffersUsed, migrationOfferFor, offersOf, onePerPlan, withMigrationOffers, type OfferChoice, type CvmCustomer, type CvmOffer, type CvmOfferKind } from "@/lib/cvmOffers";
+import { CVM_CUSTOMERS, cvmRechargeBounds, cvmBillRequired, discounted, markOffersUsed, migrationOfferFor, migrationOfferGroups, offersOf, shownMigrationOffer, withMigrationOffers, type OfferChoice, type OfferFilter, type CvmCustomer, type CvmOffer, type CvmOfferKind } from "@/lib/cvmOffers";
 import { AlertCircle, ArrowLeftRight, Check, ChevronRight, ClipboardList, CreditCard, Gift, Phone, Receipt, ReceiptText, Repeat, RotateCcw, Search, Send, User, UserCheck, Wallet, X, XCircle } from "lucide-react";
 
 // Customer Offers (CVM, from Pelatro): MSISDN → OTP → every offer Pelatro has for the customer.
@@ -254,9 +254,10 @@ const CustomerOffers3 = () => {
   const [idNumber, setIdNumber] = useState("");
   // Migration only: the chosen plan, nationality, customer verification and terms.
   const [migPlan, setMigPlan] = useState<string | null>(null);
-  // Which of a plan's offers the dealer picked, and the plan chooser's Offers / All chips.
+  // The offer picked on that plan, and the offer filters of the offers list and the plan chooser.
   const [offerChoice, setOfferChoice] = useState<OfferChoice>({});
-  const [migOffersOnly, setMigOffersOnly] = useState(true);
+  const [listFilter, setListFilter] = useState<number | null>(null);
+  const [migFilter, setMigFilter] = useState<OfferFilter>("all");
   const [nationality, setNationality] = useState("sa");
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [customerVerified, setCustomerVerified] = useState(false);
@@ -350,8 +351,11 @@ const CustomerOffers3 = () => {
     if (o.goneOnAccept) return setGoneOffer(o);
     // A migration offer belongs to one plan, so it starts selected (the dealer can change it).
     setMigPlan(o.kind === "migration" ? o.planTitle : null);
-    if (o.kind === "migration") setOfferChoice((c) => ({ ...c, [o.planTitle]: o.id }));
-    setMigOffersOnly(true);
+    if (o.kind === "migration") {
+      setOfferChoice({ [o.planTitle]: o.id });
+      // The chooser opens on this offer's filter, or the first one for a special offer.
+      setMigFilter(offerGroups.filters.some((f) => f.months === o.months) ? o.months : offerGroups.filters[0]?.months ?? "all");
+    }
     setNationality("sa");
     setCustomerVerified(false);
     setTermsAccepted(false);
@@ -423,16 +427,41 @@ const CustomerOffers3 = () => {
     const canConfirm = amountOk && idOk && checksOk && (total === 0 || payMethod === "pos" || !walletShort);
     return { applied, amount, amountOk, idOk, plan, migPlanObj, planPrice, postpaidDiff, isBill, pay, total, walletShort, canConfirm };
   };
-  // Picking an offer on a plan card in the chooser picks that plan with it.
-  const pickPlanOffer = (title: string, id: string) => {
-    setOfferChoice((c) => ({ ...c, [title]: id }));
+  const offerGroups = migrationOfferGroups(offers);
+  const isSpecial = (id?: string) => offerGroups.special.some((o) => o.id === id);
+  const chosenOffer = migrationOfferFor(offers, migPlan, offerChoice);
+  const pickMigPlan = (title: string, offerId?: string) => {
     setMigPlan(title);
-    setAllPlansOpen(false);
+    setOfferChoice(offerId ? { [title]: offerId } : {});
   };
-  const migPlans = withMigrationOffers(SWITCH_POSTPAID, offers, offerChoice, pickPlanOffer);
-  const migOfferCount = migPlans.filter((p) => p.offer).length;
-  // As in Prepaid to Postpaid: searching, or holding a plan without an offer, shows every plan.
-  const showMigOffers = migOfferCount > 0 && migOffersOnly && !planSearch.trim() && (!migPlan || !!migPlans.find((p) => p.title === migPlan)?.offer);
+  // Changing the filter moves the chosen plan to that offer, or drops a plan that doesn't have it.
+  // A special offer stays chosen: it is listed under every filter.
+  const pickMigFilter = (value: OfferFilter) => {
+    setMigFilter(value);
+    setPlanSearch("");
+    setAllSearch("");
+    if (!migPlan || isSpecial(chosenOffer?.id)) return;
+    const next = shownMigrationOffer(offers, migPlan, value, offerChoice);
+    if (next) setOfferChoice({ [migPlan]: next.id });
+    else if (value !== "all") setMigPlan(null);
+  };
+  // Searching looks through every plan.
+  const activeMigFilter: OfferFilter = (allPlansOpen ? allSearch : planSearch).trim() ? "all" : migFilter;
+  const migPlans = withMigrationOffers(SWITCH_POSTPAID, offers, activeMigFilter, offerChoice);
+  // A plan is highlighted only where the list shows the offer actually chosen on it.
+  const isChosen = (title: string) => title === migPlan && shownMigrationOffer(offers, title, activeMigFilter, offerChoice)?.id === chosenOffer?.id;
+  const shownPlans = activeMigFilter === "all" ? migPlans : migPlans.filter((p) => p.offer);
+  const migChips = offerGroups.filters.length > 0 && (
+    <OfferPlanChips filters={offerGroups.filters} value={activeMigFilter} total={migPlans.length} onChange={pickMigFilter} />
+  );
+  const specialPlans = activeMigFilter !== "all" && (
+    <SpecialPlanOffers
+      offers={offerGroups.special}
+      plans={SWITCH_POSTPAID}
+      selectedId={migPlan ? chosenOffer?.id : undefined}
+      onSelect={(o) => { pickMigPlan(o.planTitle, o.id); setAllPlansOpen(false); }}
+    />
+  );
   // An offer that is a plan, as the plan card shows it.
   const planCardOf = (o: CvmOffer): Plan | null => {
     const plan = "planTitle" in o ? planOf(o.planTitle) : undefined;
@@ -442,10 +471,7 @@ const CustomerOffers3 = () => {
       ...plan,
       badge: undefined,
       bonuses: o.kind === "migration" ? plan.bonuses : o.kind === "btl" || !benefits ? [] : benefits.split(" · "),
-      // On the offers list, picking either of a plan's offers selects that offer.
-      offer: o.kind === "migration"
-        ? withMigrationOffers([plan], offers, { [plan.title]: o.id }, (title, id) => { setOfferChoice((c) => ({ ...c, [title]: id })); setPick(id); })[0].offer
-        : undefined,
+      offer: o.kind === "migration" ? { pct: o.discountPct, months: o.months } : undefined,
     };
   };
   // Validity under the plan name; a label only where it says something the section heading doesn't.
@@ -455,8 +481,7 @@ const CustomerOffers3 = () => {
       {t("customerOffers.validUntil", { date: o.validUntil })}
     </span>
   );
-  const listOffers = onePerPlan(offers, offerChoice);
-  const sections = SECTIONS.map((s) => ({ ...s, offers: listOffers.filter((o) => s.kinds.includes(o.kind)) })).filter((s) => s.offers.length);
+  const sections = SECTIONS.map((s) => ({ ...s, offers: offers.filter((o) => s.kinds.includes(o.kind)) })).filter((s) => s.offers.length);
   const q = search.trim().toLowerCase();
   const matches = (o: CvmOffer) => {
     if (!q) return true;
@@ -595,7 +620,7 @@ const CustomerOffers3 = () => {
             ) : (
               <>
                 {/* Text search only earns its place on a long list. */}
-                {!seeAll && listOffers.length > SEARCH_MIN_OFFERS && (
+                {!seeAll && offers.length > SEARCH_MIN_OFFERS && (
                   <div className="relative">
                     <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
@@ -613,7 +638,7 @@ const CustomerOffers3 = () => {
                     {...chipsDragScroll}
                     className={cn("flex gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]", chipsDragScroll.className)}
                   >
-                    {[{ key: "all", count: listOffers.length }, ...sections.map((x) => ({ key: x.key, count: x.offers.length }))].map((c) => (
+                    {[{ key: "all", count: offers.length }, ...sections.map((x) => ({ key: x.key, count: x.offers.length }))].map((c) => (
                       <button
                         key={c.key}
                         onClick={() => setFilter(c.key)}
@@ -636,8 +661,31 @@ const CustomerOffers3 = () => {
                 )}
 
                 {visible.map((s) => {
+                  // The migration section shows one shared offer at a time, with the special ones below.
+                  // A search looks through all of them.
+                  const split = s.key === "migration" && offerGroups.filters.length > 0;
+                  const activeList = listFilter ?? offerGroups.filters[0]?.months;
+                  const main = split ? s.offers.filter((o) => o.kind === "migration" && !isSpecial(o.id) && (!!q || o.months === activeList)) : s.offers;
+                  const special = split ? s.offers.filter((o) => isSpecial(o.id)) : [];
                   // On "All" each type is one swipeable row with See all; a chip or See all shows the vertical list.
-                  const rail = !seeAll && filter === "all" && s.offers.length > 1;
+                  const rail = !seeAll && filter === "all" && main.length > 1;
+                  const offerCard = (o: CvmOffer) => {
+                    const card = planCardOf(o);
+                    if (card) {
+                      return (
+                        <PlanCard
+                          key={o.id}
+                          plan={card}
+                          selected={pick === o.id}
+                          onSelect={() => setPick(o.id)}
+                          layout={layoutOf(card.categories)}
+                          minsLabel={card.categories.includes("switch-postpaid") ? t("activation.plan.localMins") : t("activation.plan.flexMins")}
+                          subtitle={offerSubtitle(o)}
+                        />
+                      );
+                    }
+                    return <CvmOfferTile key={o.id} offer={o} selected={pick === o.id} onSelect={() => setPick(o.id)} />;
+                  };
                   return (
                   <div key={s.key} className="space-y-3">
                     {!seeAll && (
@@ -645,33 +693,36 @@ const CustomerOffers3 = () => {
                         <h3 className="text-sm font-semibold text-foreground">{t(`customerOffers.section.${s.key}`)}</h3>
                         {rail && (
                           <button type="button" onClick={() => setSeeAll(s.key)} className="text-xs font-semibold text-primary flex items-center gap-0.5">
-                            {t("customerOffers.seeAll")} ({s.offers.length})
+                            {t("customerOffers.seeAll")} ({main.length})
                             <ChevronRight className="w-3.5 h-3.5 rtl:rotate-180" />
                           </button>
                         )}
                       </div>
                     )}
-                    <OfferRail rail={rail} selected={s.offers.findIndex((o) => o.id === pick)}>
-                    {s.offers.map((o) => {
-                      const card = planCardOf(o);
-                      if (card) {
-                        return (
-                          <PlanCard
-                            key={o.kind === "migration" ? o.planTitle : o.id}
-                            plan={card}
-                            selected={pick === o.id}
-                            onSelect={() => setPick(o.id)}
-                            layout={layoutOf(card.categories)}
-                            minsLabel={card.categories.includes("switch-postpaid") ? t("activation.plan.localMins") : t("activation.plan.flexMins")}
-                            subtitle={offerSubtitle(o)}
-                          />
-                        );
-                      }
-                      return (
-                        <CvmOfferTile key={o.id} offer={o} selected={pick === o.id} onSelect={() => setPick(o.id)} />
-                      );
-                    })}
+                    {split && !q && (
+                      <OfferPlanChips
+                        filters={offerGroups.filters}
+                        value={activeList}
+                        onChange={(value) => {
+                          if (value === "all") return;
+                          setListFilter(value);
+                          // A picked plan follows the filter; one without that offer is unpicked.
+                          const picked = offers.find((o) => o.id === pick);
+                          if (picked?.kind === "migration" && !isSpecial(picked.id)) setPick(shownMigrationOffer(offers, picked.planTitle, value)?.id ?? null);
+                        }}
+                      />
+                    )}
+                    <OfferRail key={split ? activeList : s.key} rail={rail} selected={main.findIndex((o) => o.id === pick)}>
+                      {main.map(offerCard)}
                     </OfferRail>
+                    {special.length > 0 && (
+                      <>
+                        <h3 className="text-sm font-semibold text-foreground px-1 pt-1">{t("subscriptionMigration.specialOffers")}</h3>
+                        <OfferRail rail={!seeAll && filter === "all" && special.length > 1} selected={special.findIndex((o) => o.id === pick)}>
+                          {special.map(offerCard)}
+                        </OfferRail>
+                      </>
+                    )}
                   </div>
                   );
                 })}
@@ -685,18 +736,7 @@ const CustomerOffers3 = () => {
           <>
             <p className="text-[11px] text-muted-foreground px-1">{t("customerOffers.review.choosePlanHint")}</p>
             <h3 className="text-sm font-semibold text-foreground px-1">{t("changePostpaidPlan.availablePlans")}</h3>
-            {migOfferCount > 0 && (
-              <OfferPlanChips
-                offersOnly={showMigOffers}
-                offerCount={migOfferCount}
-                total={migPlans.length}
-                onChange={(only) => {
-                  setMigOffersOnly(only);
-                  setPlanSearch("");
-                  if (only && migPlan && !migPlans.find((p) => p.title === migPlan)?.offer) setMigPlan(null);
-                }}
-              />
-            )}
+            {migChips}
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
                 <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -718,11 +758,12 @@ const CustomerOffers3 = () => {
             </div>
             <PlanSelector
               plans={migPlans}
-              selectedPlan={(() => { const i = migPlans.findIndex((p) => p.title === migPlan); return i >= 0 ? i : null; })()}
-              onSelect={(idx) => setMigPlan(migPlans[idx].title)}
+              selectedPlan={(() => { const i = migPlans.findIndex((p) => isChosen(p.title)); return i >= 0 ? i : null; })()}
+              onSelect={(idx) => pickMigPlan(migPlans[idx].title, shownMigrationOffer(offers, migPlans[idx].title, activeMigFilter, offerChoice)?.id)}
               searchQuery={planSearch}
-              offersOnly={showMigOffers}
+              offersOnly={activeMigFilter !== "all"}
             />
+            {specialPlans}
           </>
         )}
 
@@ -738,16 +779,18 @@ const CustomerOffers3 = () => {
                 className="h-11 bg-card rounded-xl ps-9"
               />
             </div>
-            {migPlans.filter((p) => !allSearch.trim() || p.title.toLowerCase().includes(allSearch.trim().toLowerCase())).map((pl) => (
+            {migChips}
+            {shownPlans.filter((p) => !allSearch.trim() || p.title.toLowerCase().includes(allSearch.trim().toLowerCase())).map((pl) => (
               <PlanCard
                 key={pl.title}
                 plan={{ ...pl, badge: undefined }}
-                selected={migPlan === pl.title}
-                onSelect={() => { setMigPlan(pl.title); setAllPlansOpen(false); }}
+                selected={isChosen(pl.title)}
+                onSelect={() => { pickMigPlan(pl.title, shownMigrationOffer(offers, pl.title, activeMigFilter, offerChoice)?.id); setAllPlansOpen(false); }}
                 layout="postpaid"
                 minsLabel={t("activation.plan.localMins")}
               />
             ))}
+            {specialPlans}
           </>
         )}
 

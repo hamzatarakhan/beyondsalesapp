@@ -76,6 +76,7 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
       { id: "M-250A", kind: "migration", planTitle: "Switch Postpaid 250", discountPct: 10, months: 6, validUntil: "31 Dec 2027" },
       { id: "M-250B", kind: "migration", planTitle: "Switch Postpaid 250", discountPct: 20, months: 3, validUntil: "31 Dec 2027" },
       { id: "M-300A", kind: "migration", planTitle: "Switch Postpaid 300", discountPct: 10, months: 6, validUntil: "31 Dec 2027" },
+      { id: "M-365S", kind: "migration", planTitle: "Switch Postpaid 365", discountPct: 30, months: 2, validUntil: "31 Dec 2027" },
     ],
   },
   {
@@ -158,40 +159,48 @@ export const offersOf = (msisdn: string) => {
 export type MigrationOffer = Extract<CvmOffer, { kind: "migration" }>;
 /** The offer the dealer picked on each plan, by plan title. */
 export type OfferChoice = Record<string, string>;
-/** A plan's offer as its card shows it: the one in use, and the others to pick from. */
-export interface PlanOffer {
-  pct: number;
-  months: number;
-  id?: string;
-  options?: { id: string; pct: number; months: number }[];
-  onPick?: (id: string) => void;
-}
+/** What a Prepaid to Postpaid plan list shows: one shared offer duration, or every plan. */
+export type OfferFilter = number | "all";
+export interface OfferFilterOption { months: number; pct?: number; plans: number }
 
-const migrationOffersOn = (offers: CvmOffer[] | undefined, planTitle: string | null | undefined) =>
-  offers?.filter((o): o is MigrationOffer => o.kind === "migration" && o.planTitle === planTitle) ?? [];
+const migrationOffers = (offers: CvmOffer[] | undefined) => offers?.filter((o): o is MigrationOffer => o.kind === "migration") ?? [];
+
+/** A duration two or more plans share is a filter; an offer only one plan has is a special offer. */
+export const migrationOfferGroups = (offers: CvmOffer[] | undefined) => {
+  const all = migrationOffers(offers);
+  const filters: OfferFilterOption[] = Array.from(new Set(all.map((o) => o.months)))
+    .sort((a, b) => b - a)
+    .map((months) => {
+      const on = all.filter((o) => o.months === months);
+      const sameDiscount = on.every((o) => o.discountPct === on[0].discountPct);
+      return { months, pct: sameDiscount ? on[0].discountPct : undefined, plans: new Set(on.map((o) => o.planTitle)).size };
+    })
+    .filter((f) => f.plans > 1);
+  return { filters, special: all.filter((o) => !filters.some((f) => f.months === o.months)) };
+};
 
 /** The Prepaid to Postpaid offer in use on a plan: the picked one, or the plan's first. */
 export const migrationOfferFor = (offers: CvmOffer[] | undefined, planTitle: string | null | undefined, choice: OfferChoice = {}) => {
-  const onPlan = migrationOffersOn(offers, planTitle);
+  const onPlan = migrationOffers(offers).filter((o) => o.planTitle === planTitle);
   return onPlan.find((o) => o.id === choice[o.planTitle]) ?? onPlan[0];
 };
 
-/** The offers list shows one card per plan, so a plan's migration offers share it. */
-export const onePerPlan = (offers: CvmOffer[], choice: OfferChoice) =>
-  offers.filter((o) => o.kind !== "migration" || migrationOfferFor(offers, o.planTitle, choice) === o);
+/** The offer a plan card shows under a filter. */
+export const shownMigrationOffer = (offers: CvmOffer[] | undefined, planTitle: string | null | undefined, filter: OfferFilter = "all", choice: OfferChoice = {}) =>
+  filter === "all"
+    ? migrationOfferFor(offers, planTitle, choice)
+    : migrationOffers(offers).find((o) => o.planTitle === planTitle && o.months === filter);
 
 /** Plans with the customer's migration offer attached, so their plan cards show the discount. */
 export const withMigrationOffers = <P extends { title: string }>(
   plans: P[],
   offers: CvmOffer[] | undefined,
+  filter: OfferFilter = "all",
   choice: OfferChoice = {},
-  onPick?: (planTitle: string, offerId: string) => void,
-): (P & { offer?: PlanOffer })[] =>
+): (P & { offer?: { pct: number; months: number } })[] =>
   plans.map((p) => {
-    const o = migrationOfferFor(offers, p.title, choice);
-    if (!o) return p;
-    const options = migrationOffersOn(offers, p.title).map((x) => ({ id: x.id, pct: x.discountPct, months: x.months }));
-    return { ...p, offer: { pct: o.discountPct, months: o.months, id: o.id, options, onPick: onPick && ((id: string) => onPick(p.title, id)) } };
+    const o = shownMigrationOffer(offers, p.title, filter, choice);
+    return o ? { ...p, offer: { pct: o.discountPct, months: o.months } } : p;
   });
 
 /** The flow an offer opens, or null when it is opted into straight from the offers page. */
