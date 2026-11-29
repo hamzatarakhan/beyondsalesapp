@@ -61,7 +61,8 @@ const SettingsPage = () => {
   const onDragMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     const info = dragInfo.current;
     if (!info) return;
-    const offsetY = e.clientY - info.startY;
+    // Pointer positions are screen pixels; row sizes are app pixels (the frame may be zoomed).
+    const offsetY = (e.clientY - info.startY) / (Number(document.documentElement.style.getPropertyValue("--app-zoom")) || 1);
     const fromIndex = widgets.findIndex((w) => w.id === info.id);
     const toIndex = Math.min(Math.max(fromIndex + Math.round(offsetY / info.rowHeight), 0), widgets.length - 1);
     if (toIndex !== fromIndex) {

@@ -449,12 +449,31 @@ body {
 
 @media (min-width: 640px) {
   :root {
-    --app-frame-height: min(844px, calc(100dvh - 48px));
-    --app-frame-top: max(24px, calc((100dvh - 844px) / 2));
+    /* --app-zoom (set in main.tsx) shrinks the whole device on short laptop screens. Viewport
+       units are zoomed too, so divide by it to get the real screen size back. */
+    --app-frame-height: min(844px, calc(100dvh / var(--app-zoom, 1) - 48px));
+    --app-frame-top: max(24px, calc((100dvh / var(--app-zoom, 1) - 844px) / 2));
     --app-frame-bottom: var(--app-frame-top);
-    --app-frame-gutter: calc((100vw - var(--app-frame-width)) / 2);
+    --app-frame-gutter: calc((100vw / var(--app-zoom, 1) - var(--app-frame-width)) / 2);
     --app-frame-radius: 32px;
     --app-frame-bezel: 7px;
+  }
+
+  html {
+    zoom: var(--app-zoom, 1);
+  }
+
+  /* Dropdowns and popovers are placed in real screen pixels, so their positioner must not be
+     zoomed; the menu inside it is zoomed again to match the rest of the app. */
+  [data-radix-popper-content-wrapper] {
+    zoom: calc(1 / var(--app-zoom, 1));
+  }
+
+  [data-radix-popper-content-wrapper] > * {
+    zoom: var(--app-zoom, 1);
+    --radix-select-trigger-width: calc(var(--radix-popper-anchor-width) / var(--app-zoom, 1)) !important;
+    --radix-popover-trigger-width: calc(var(--radix-popper-anchor-width) / var(--app-zoom, 1)) !important;
+    --radix-dropdown-menu-trigger-width: calc(var(--radix-popper-anchor-width) / var(--app-zoom, 1)) !important;
   }
 
   #root {

@@ -4,6 +4,17 @@ import { cvmExit, useCvmOffer, cvmBillRequired } from "@/lib/cvmOffers";
 import { useEffect, useMemo, useState } from "react";
 import { PaymentLinkOption, PaymentLinkSheet } from "@/components/PaymentLink";
 import { CANCEL_REASONS } from "@/lib/cancelReasons";
+import {
+  type AccountStatus,
+  type AccountType,
+  type Bill,
+  type BillAccount,
+  BILL_STATUS_STYLE,
+  DEMO_ACCOUNTS,
+  STATUS_STYLE,
+  billTotal,
+  totalDueOf,
+} from "@/lib/billAccounts";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AppHeader from "@/components/AppHeader";
@@ -88,160 +99,23 @@ const NoBillsBanner = ({ message }: { message: string }) => (
 
 // ---------- Domain types ----------
 type LookupMethod = "msisdn" | "civil-id";
-type AccountType = "switch-postpaid" | "vnet";
-/** SD = soft disconnect, HD = hard disconnect — both still owe their outstanding bills. */
-type AccountStatus = "active" | "sd" | "hd" | "terminated";
 
-interface Bill {
-  number: string;
-  cycle: string;
-  status: "Unpaid" | "Overdue" | "Partially Paid" | "Paid";
-  /** Can go negative when there's an advance payment balance — the total payable (below)
-   * clamps at 0 rather than showing a negative amount due. */
-  currentBalance: number;
-  unbilled: number;
-  outOfBundle: number;
+/** Navigation state sent by Customer Search: the account to load, and where to return to. */
+export interface BillLookup {
+  method: LookupMethod;
+  value: string;
+  /** True when the customer already passed the OTP for this number on Customer Search. */
+  otpVerified: boolean;
+  /** Handed back to Customer Search so it reopens the same result. */
+  resume: unknown;
 }
-
-interface BillAccount {
-  msisdn: string;
-  type: AccountType;
-  status: AccountStatus;
-  civilId: string;
-  /** Vnet lines aren't voice-reachable — their OTP goes to this associated contact number. */
-  contactNumber?: string;
-  /** Newest bill first. Total due is the sum of every unpaid bill's amount. */
-  bills: Bill[];
-}
-
 // ---------- Demo data ----------
-const makeBill = (over: Partial<Bill> & Pick<Bill, "number" | "cycle">): Bill => ({
-  status: "Unpaid",
-  currentBalance: 0,
-  unbilled: 0,
-  outOfBundle: 0,
-  ...over,
-});
-
-const DEMO_ACCOUNTS: BillAccount[] = [
-  // Single Switch Postpaid line, one open bill — the client's canonical "Unpaid" breakdown.
-  {
-    msisdn: "0502222211",
-    type: "switch-postpaid",
-    status: "active",
-    civilId: "1324567896",
-    bills: [
-      makeBill({ number: "BL-2026-07-4412", cycle: "1st July – 31st July, 2026", currentBalance: 300 }),
-    ],
-  },
-  // Switch Postpaid with two open cycles — the newest bill rolls up the older one.
-  {
-    msisdn: "0502222222",
-    type: "switch-postpaid",
-    status: "active",
-    civilId: "1876543210",
-    bills: [
-      makeBill({ number: "BL-2026-07-5590", cycle: "1st July – 31st July, 2026", status: "Overdue", currentBalance: 780 }),
-      makeBill({ number: "BL-2026-06-5218", cycle: "1st June – 30th June, 2026", status: "Overdue", currentBalance: 420 }),
-    ],
-  },
-  // Vnet line — 13-digit number, OTP goes to the associated contact number.
-  {
-    msisdn: "0502222233444",
-    type: "vnet",
-    status: "active",
-    civilId: "1876543210",
-    contactNumber: "0502222222",
-    bills: [
-      makeBill({ number: "BL-2026-07-7731", cycle: "1st July – 31st July, 2026", currentBalance: 512.5 }),
-    ],
-  },
-  // Terminated line — can only be settled through the Civil ID flow.
-  {
-    msisdn: "0502222244",
-    type: "switch-postpaid",
-    status: "terminated",
-    civilId: "1876543210",
-    bills: [
-      makeBill({ number: "BL-2026-05-3007", cycle: "1st May – 31st May, 2026", status: "Overdue", currentBalance: 260 }),
-    ],
-  },
-  // Hard-disconnected line, still owes — also reachable only via Civil ID.
-  {
-    msisdn: "0502222255",
-    type: "switch-postpaid",
-    status: "hd",
-    civilId: "1876543210",
-    bills: [
-      makeBill({ number: "BL-2026-06-9120", cycle: "1st June – 30th June, 2026", status: "Overdue", currentBalance: 190 }),
-    ],
-  },
-  // Settled line — nothing outstanding at all (no bill record, not even a paid one).
-  {
-    msisdn: "0502222266",
-    type: "switch-postpaid",
-    status: "active",
-    civilId: "2345678901",
-    bills: [],
-  },
-  // Bill paid in full, no advance payment balance — the bill record still exists and shows
-  // a zeroed breakdown with "No Payment Required", distinct from having no bill at all.
-  {
-    msisdn: "0502222277",
-    type: "switch-postpaid",
-    status: "active",
-    civilId: "1456789012",
-    bills: [
-      makeBill({ number: "BL-2026-07-8842", cycle: "1st July – 31st July, 2026", status: "Paid" }),
-    ],
-  },
-  // Bill paid with a leftover advance payment balance — current balance goes negative, but
-  // the total payable clamps at 0 rather than showing a negative amount due.
-  {
-    msisdn: "0502222288",
-    type: "switch-postpaid",
-    status: "active",
-    civilId: "2567890123",
-    bills: [
-      makeBill({ number: "BL-2026-07-9915", cycle: "1st July – 31st July, 2026", status: "Paid", currentBalance: -100 }),
-    ],
-  },
-  // One Civil ID mixing a line that owes with a line that owes nothing (advance balance) —
-  // the zero line shows "No Payment Required" and never blocks paying the other one.
-  {
-    msisdn: "0502222299",
-    type: "switch-postpaid",
-    status: "active",
-    civilId: "1678901234",
-    bills: [
-      makeBill({ number: "BL-2026-07-6601", cycle: "1st July – 31st July, 2026", currentBalance: 150 }),
-    ],
-  },
-  {
-    msisdn: "0502222300",
-    type: "switch-postpaid",
-    status: "active",
-    civilId: "1678901234",
-    bills: [
-      makeBill({ number: "BL-2026-07-6602", cycle: "1st July – 31st July, 2026", status: "Paid", currentBalance: -100 }),
-    ],
-  },
-];
-
 /** Prepaid lines exist in the demo only so the flow can reject them with the right message. */
 const DEMO_PREPAID_MSISDNS = ["0501111133", "0501111155"];
 
 const MIN_PAY = 10;
 
 const money = (n: number) => n.toFixed(2);
-
-/** VAT-inclusive total payable for a single bill — current balance + unbilled + out-of-
- * bundle usage, clamped at 0 so an advance payment balance (a negative current balance)
- * never shows as a negative amount due. */
-const billTotal = (b: Bill) => Math.max(0, Math.round((b.currentBalance + b.unbilled + b.outOfBundle) * 100) / 100);
-
-/** Total due is the sum of every unpaid bill on the account, not just the newest one. */
-const totalDueOf = (a: BillAccount) => a.bills.reduce((sum, b) => sum + billTotal(b), 0);
 
 const BillPayment = () => {
   const navigate = useNavigate();
@@ -258,6 +132,12 @@ const BillPayment = () => {
   // Opened from Customer Offers: that customer's number is looked up straight away (already
   // OTP-verified there) and the amount due follows the offer — full bill, or X% on a waiver.
   const offer = useCvmOffer();
+  // Opened from Customer Search → that account is looked up straight away, and every exit goes
+  // back to the same search result.
+  const [lookup] = useState(() => (location.state as { billLookup?: BillLookup } | null)?.billLookup ?? null);
+  const leave = (to = "/") =>
+    lookup ? navigate("/customer-search", { state: { resume: lookup.resume } }) : navigate(to);
+  const finish = () => (lookup ? leave() : navigate(...cvmExit(offer)));
   const offerRequired = (a: BillAccount) =>
     offer && a.msisdn === offer.msisdn ? Math.round(cvmBillRequired(offer, totalDueOf(a)) * 100) / 100 : null;
 
@@ -273,25 +153,11 @@ const BillPayment = () => {
     terminated: t("billPayment.statusTerminated"),
   };
 
-  const STATUS_STYLE: Record<AccountStatus, string> = {
-    active: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-    sd: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
-    hd: "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300",
-    terminated: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
-  };
-
   const BILL_STATUS_LABEL: Record<Bill["status"], string> = {
     Unpaid: t("billPayment.billStatusUnpaid"),
     Overdue: t("billPayment.billStatusOverdue"),
     "Partially Paid": t("billPayment.billStatusPartiallyPaid"),
     Paid: t("billPayment.billStatusPaid"),
-  };
-
-  const BILL_STATUS_STYLE: Record<Bill["status"], string> = {
-    Unpaid: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
-    Overdue: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
-    "Partially Paid": "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
-    Paid: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
   };
 
   // ---------- Flow state ----------
@@ -302,9 +168,9 @@ const BillPayment = () => {
   useEffect(() => { if (step > 0) setEverProgressed(true); }, [step]);
 
   // Step 0 — Lookup
-  const [method, setMethod] = useState<LookupMethod>(offer ? "msisdn" : "civil-id");
-  const [msisdn, setMsisdn] = useState(offer?.msisdn ?? "0502222211");
-  const [civilId, setCivilId] = useState("1876543210");
+  const [method, setMethod] = useState<LookupMethod>(lookup?.method ?? (offer ? "msisdn" : "civil-id"));
+  const [msisdn, setMsisdn] = useState(lookup?.method === "msisdn" ? lookup.value : offer?.msisdn ?? "0502222211");
+  const [civilId, setCivilId] = useState(lookup?.method === "civil-id" ? lookup.value : "1876543210");
   const [checking, setChecking] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
   // Separate from lookupError: "nothing owed" is a good outcome, not a failed lookup.
@@ -324,7 +190,7 @@ const BillPayment = () => {
   const [payMethod, setPayMethod] = useState<"wallet" | "pos" | "link">("wallet");
   const [linkOpen, setLinkOpen] = useState(false);
   const [otpOpen, setOtpOpen] = useState(false);
-  const [otpVerified, setOtpVerified] = useState(!!offer);
+  const [otpVerified, setOtpVerified] = useState(!!offer || !!lookup?.otpVerified);
   const [otpDigits, setOtpDigits] = useState<string[]>(["", "", "", ""]);
   const [otpError, setOtpError] = useState(false);
   const [otpSecondsLeft, setOtpSecondsLeft] = useState(30);
@@ -360,6 +226,12 @@ const BillPayment = () => {
   // Single-account lookups start expanded (Civil ID with several accounts starts collapsed, see handleSearch).
   const initExpandedAccounts = (found: BillAccount[]) => {
     setExpandedAccounts(new Set(found.map((a) => a.msisdn)));
+  };
+
+  // The dealer picked a different number/ID: an earlier OTP no longer counts.
+  const changeLookup = () => {
+    resetLookup();
+    setOtpVerified(false);
   };
 
   // ---------- Lookup ----------
@@ -418,7 +290,7 @@ const BillPayment = () => {
   };
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (offer) handleSearch(); }, []);
+  useEffect(() => { if (offer || lookup) handleSearch(); }, []);
 
   // ---------- Derived ----------
   const isMulti = (accounts?.length ?? 0) > 1;
@@ -536,7 +408,7 @@ const BillPayment = () => {
   const handleBack = () => {
     if (step === 0) {
       if (offer) return navigate(...cvmExit(offer, false));
-      navigate(backTo);
+      leave(backTo);
       return;
     }
     setStep((s) => s - 1);
@@ -710,8 +582,8 @@ const BillPayment = () => {
               <h3 className="text-sm font-semibold text-foreground">{t("billPayment.searchBillsBy")}</h3>
               {/* Same selector card as SIM Activation's SIM Type toggle. */}
               <div className="grid grid-cols-2 gap-3">
-                <SimCard active={method === "msisdn"} label={t("billPayment.msisdn")} icon={Phone} onClick={() => { setMethod("msisdn"); resetLookup(); }} />
-                <SimCard active={method === "civil-id"} label={t("billPayment.civilId")} icon={IdCard} onClick={() => { setMethod("civil-id"); resetLookup(); }} />
+                <SimCard active={method === "msisdn"} label={t("billPayment.msisdn")} icon={Phone} onClick={() => { setMethod("msisdn"); changeLookup(); }} />
+                <SimCard active={method === "civil-id"} label={t("billPayment.civilId")} icon={IdCard} onClick={() => { setMethod("civil-id"); changeLookup(); }} />
               </div>
             </section>
 
@@ -721,7 +593,7 @@ const BillPayment = () => {
                   <div className="relative flex-1">
                     <Input
                       value={msisdn}
-                      onChange={(e) => { setMsisdn(e.target.value.replace(/\D/g, "").slice(0, 13)); resetLookup(); }}
+                      onChange={(e) => { setMsisdn(e.target.value.replace(/\D/g, "").slice(0, 13)); changeLookup(); }}
                       placeholder={t("billPayment.msisdnPlaceholder")}
                       inputMode="numeric"
                       className="h-12 bg-card rounded-xl pe-10"
@@ -749,7 +621,7 @@ const BillPayment = () => {
                   <div className="relative flex-1">
                     <Input
                       value={civilId}
-                      onChange={(e) => { setCivilId(e.target.value.replace(/\D/g, "").slice(0, 10)); resetLookup(); }}
+                      onChange={(e) => { setCivilId(e.target.value.replace(/\D/g, "").slice(0, 10)); changeLookup(); }}
                       placeholder={t("billPayment.civilIdPlaceholder")}
                       inputMode="numeric"
                       className="h-12 bg-card rounded-xl pe-10"
@@ -800,7 +672,7 @@ const BillPayment = () => {
               }
               onSelect={(v) => {
                 if (method === "msisdn") setMsisdn(v); else setCivilId(v);
-                resetLookup();
+                changeLookup();
               }}
             />
 
@@ -1105,7 +977,7 @@ const BillPayment = () => {
             )}
           </div>
           <div className="flex flex-col gap-2 mt-6">
-            <Button disabled={!cancelReason || (cancelReason === "other" && !cancelOtherText.trim())} onClick={() => { setCancelOpen(false); setCancelReason(""); setCancelOtherText(""); navigate("/"); }} className="w-full h-11 rounded-full">{t("billPayment.cancelSheet.confirm")}</Button>
+            <Button disabled={!cancelReason || (cancelReason === "other" && !cancelOtherText.trim())} onClick={() => { setCancelOpen(false); setCancelReason(""); setCancelOtherText(""); leave(); }} className="w-full h-11 rounded-full">{t("billPayment.cancelSheet.confirm")}</Button>
             <Button variant="outline" onClick={() => { setCancelOpen(false); setCancelReason(""); setCancelOtherText(""); }} className="w-full h-11 rounded-full border-primary text-primary">{t("billPayment.cancelSheet.keepEditing")}</Button>
           </div>
         </DrawerContent>
@@ -1114,7 +986,7 @@ const BillPayment = () => {
       <PaymentLinkSheet open={linkOpen} onOpenChange={setLinkOpen} amount={totalToPay} onPaid={resolvePayment} />
 
       {/* Success */}
-      <Drawer open={successOpen} onOpenChange={(o) => !o && (setSuccessOpen(false), resetAll(), navigate(...cvmExit(offer)))}>
+      <Drawer open={successOpen} onOpenChange={(o) => !o && (setSuccessOpen(false), resetAll(), finish())}>
         <DrawerContent className="bg-card rounded-t-[28px] border-0 px-5 pb-6 pt-2">
           <div className="flex flex-col items-center mb-4">
             <div className="rounded-full bg-emerald-500/15 p-3 mb-4">
@@ -1131,7 +1003,7 @@ const BillPayment = () => {
             </p>
             <CvmOfferSuccessNote offer={offer} />
           </div>
-          <Button className="w-full h-12 rounded-full font-semibold" onClick={() => { setSuccessOpen(false); resetAll(); navigate(...cvmExit(offer)); }}>
+          <Button className="w-full h-12 rounded-full font-semibold" onClick={() => { setSuccessOpen(false); resetAll(); finish(); }}>
             {t("billPayment.done")}
           </Button>
         </DrawerContent>
@@ -1172,7 +1044,7 @@ const BillPayment = () => {
       </Drawer>
 
       {/* Tech ticket raised */}
-      <Drawer open={ticketOpen} onOpenChange={(o) => !o && (setTicketOpen(false), resetAll(), navigate("/"))}>
+      <Drawer open={ticketOpen} onOpenChange={(o) => !o && (setTicketOpen(false), resetAll(), leave())}>
         <DrawerContent className="bg-card rounded-t-[28px] border-0 px-5 pb-6 pt-2">
           <div className="flex flex-col items-center mb-4">
             <div className="rounded-full bg-sky-500/15 p-3 mb-4">
@@ -1188,7 +1060,7 @@ const BillPayment = () => {
               {t("billPayment.ticket")} <span className="font-semibold text-foreground">{ticketId}</span>
             </p>
           </div>
-          <Button className="w-full h-12 rounded-full font-semibold" onClick={() => { setTicketOpen(false); resetAll(); navigate("/"); }}>
+          <Button className="w-full h-12 rounded-full font-semibold" onClick={() => { setTicketOpen(false); resetAll(); leave(); }}>
             {t("billPayment.done")}
           </Button>
         </DrawerContent>

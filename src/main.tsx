@@ -6,6 +6,16 @@ import "./i18n";
 
 createRoot(document.getElementById("root")!).render(<App />);
 
+// A laptop screen is shorter than the 844px device (plus margins), which cut the frame down and made
+// it look zoomed in. Shrink the whole device to fit instead. Real phones (< 640px wide) are untouched.
+// ponytail: stops at 75% so text stays readable; very short windows still cut the frame a little.
+const fitFrame = () => {
+  const zoom = window.innerWidth >= 640 ? Math.min(1, Math.max(0.75, window.innerHeight / 892)) : 1;
+  document.documentElement.style.setProperty("--app-zoom", String(zoom));
+};
+fitFrame();
+window.addEventListener("resize", fitFrame);
+
 // Phone keyboards (iOS Safari especially) only open for a focus() that happens while the user's tap is
 // still being handled. React normally commits a tap's state change just after the handler returns, which
 // is too late for an OTP / PIN sheet to focus its first box and bring the keyboard up. Flushing the
