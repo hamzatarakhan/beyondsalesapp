@@ -459,7 +459,9 @@ body {
     --app-frame-bezel: 7px;
   }
 
-  html {
+  /* On body, not html: overlays that inspector tools add beside <body> measure and draw in real
+     screen pixels, so zooming the whole document puts their highlight boxes in the wrong place. */
+  body {
     zoom: var(--app-zoom, 1);
   }
 
