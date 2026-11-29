@@ -1055,7 +1055,8 @@
     "stepAmount": "المبلغ",
     "seeAll": "عرض الكل",
     "applyFailedTitle": "لم يتم تطبيق العرض",
-    "applyFailedDesc": "تعذّر تطبيق العرض. لم يتم خصم أي مبلغ. يرجى المحاولة مرة أخرى."
+    "applyFailedDesc": "تعذّر تطبيق العرض. لم يتم خصم أي مبلغ. يرجى المحاولة مرة أخرى.",
+    "validUntilShort": "صالح حتى"
   },
   "customerComplaint": {
     "title": "تقديم شكوى عميل",

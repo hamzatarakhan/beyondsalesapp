@@ -538,7 +538,7 @@ const SearchEnginesSheet = ({ open, onClose }: { open: boolean; onClose: () => v
 // ── Plan Card ──────────────────────────────────────────────────────────────
 /** Full-width green validity strip, shared by plan cards and the offer review. */
 export const ValidityChip = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <p className={cn("w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold border border-emerald-500/20", className)}>
+  <p className={cn("w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-medium border border-emerald-500/20", className)}>
     <CalendarClock className="w-3 h-3 shrink-0" />
     {children}
   </p>

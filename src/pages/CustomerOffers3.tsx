@@ -474,13 +474,16 @@ const CustomerOffers3 = () => {
       offer: o.kind === "migration" ? { pct: o.discountPct, months: o.months } : undefined,
     };
   };
-  // Validity under the plan name; a label only where it says something the section heading doesn't.
-  const offerSubtitle = (o: CvmOffer) => (
-    <span>
-      {o.kind === "btl" ? `${t("customerOffers.tile.kickerSpecial")} • ` : o.kind === "changePlan" && o.renew ? `${t("customerOffers.renewRibbon")} • ` : ""}
-      {t("customerOffers.validUntil", { date: o.validUntil })}
-    </span>
+  // The validity strip: what it is at the start, the date standing out at the end.
+  const validity = (date: string, kicker?: string) => (
+    <>
+      <span className="truncate">{kicker ? `${kicker} • ` : ""}{t("customerOffers.validUntilShort")}</span>
+      <span className="ms-auto font-bold whitespace-nowrap">{date}</span>
+    </>
   );
+  // Validity under the plan name; a label only where it says something the section heading doesn't.
+  const offerSubtitle = (o: CvmOffer) =>
+    validity(o.validUntil, o.kind === "btl" ? t("customerOffers.tile.kickerSpecial") : o.kind === "changePlan" && o.renew ? t("customerOffers.renewRibbon") : undefined);
   const sections = SECTIONS.map((s) => ({ ...s, offers: offers.filter((o) => s.kinds.includes(o.kind)) })).filter((s) => s.offers.length);
   const q = search.trim().toLowerCase();
   const matches = (o: CvmOffer) => {
@@ -830,7 +833,7 @@ const CustomerOffers3 = () => {
                     {nextBill && o.kind !== "retention" && <p className="text-[11px] text-muted-foreground mt-0.5">{t(`customerOffers.tile.nextBills`)} {nextBill}</p>}
                   </div>
                 </div>
-                <ValidityChip className="bg-emerald-50 dark:bg-emerald-500/10">{t("customerOffers.validUntil", { date: applied.validUntil })}</ValidityChip>
+                <ValidityChip>{validity(applied.validUntil)}</ValidityChip>
               </div>
               )}
 

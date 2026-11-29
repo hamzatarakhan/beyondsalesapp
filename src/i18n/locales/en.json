@@ -1051,7 +1051,8 @@
     "stepAmount": "Amount",
     "seeAll": "See all",
     "applyFailedTitle": "Offer not applied",
-    "applyFailedDesc": "We couldn't apply the offer. Nothing was charged. Please try again."
+    "applyFailedDesc": "We couldn't apply the offer. Nothing was charged. Please try again.",
+    "validUntilShort": "Valid until"
   },
   "customerComplaint": {
     "title": "Raise Customer Complaint",
