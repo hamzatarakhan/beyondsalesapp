@@ -1,7 +1,7 @@
 import { withErrorCode } from "@/lib/errorCode";
 import { CvmOfferSuccessNote } from "@/components/CvmOfferBanner";
-import { cvmExit, useCvmOffer, discounted, migrationOfferFor, offersOf, withMigrationOffers } from "@/lib/cvmOffers";
-import { useEffect, useState } from "react";
+import { cvmExit, useCvmOffer, discounted, markOffersUsed, migrationOfferFor, offersOf, withMigrationOffers } from "@/lib/cvmOffers";
+import { useEffect, useMemo, useState } from "react";
 import { CANCEL_REASONS } from "@/lib/cancelReasons";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -366,7 +366,8 @@ const SubscriptionMigration = () => {
 
   // ---------- Plan catalogue per direction ----------
   // Prepaid to Postpaid shows the customer's plan offers on the plan cards.
-  const cvmOffers = direction === "pre-to-post" && customer ? offersOf(customer.msisdn) : undefined;
+  // Read once per customer, so marking them used on success doesn't blank the success sheet.
+  const cvmOffers = useMemo(() => (direction === "pre-to-post" && customer ? offersOf(customer.msisdn) : undefined), [direction, customer]);
   const planList: Plan[] =
     direction === "pre-to-post"
       ? withMigrationOffers(POSTPAID_PLANS.filter((p) => p.categories.includes("switch-postpaid")), cvmOffers)
@@ -381,7 +382,10 @@ const SubscriptionMigration = () => {
   // The MSISDN re-triggers the debounced lookup above, which re-derives `direction`; the
   // plan pick itself can only be resolved against `planList` once that lookup settles, so
   // it's staged in `pendingPlanPick` and applied by the effect below once `direction` is set.
-  const [pendingPlanPick, setPendingPlanPick] = useState<{ chip: string; title: string } | null>(null);
+  // Opened from a Customer Offers migration offer: start at Identity with the offer's plan picked.
+  const [pendingPlanPick, setPendingPlanPick] = useState<{ chip: string; title: string } | null>(() =>
+    offer?.kind === "migration" ? { chip: "all", title: offer.planTitle } : null,
+  );
   useEffect(() => {
     const state = location.state as { pickPlan?: { msisdn: string; chip: string; title: string } } | null;
     const pick = state?.pickPlan;
@@ -507,6 +511,8 @@ const SubscriptionMigration = () => {
     const ok = Math.random() < 0.85;
     if (ok) {
       setOrderId(`SM-${Math.floor(100000 + Math.random() * 900000)}`);
+      // The line isn't prepaid any more, so none of its offers apply.
+      if (direction === "pre-to-post" && customer) markOffersUsed(customer.msisdn, cvmOffers?.map((o) => o.id) ?? []);
       setSuccessOpen(true);
     } else {
       setFailureOpen(true);
@@ -547,7 +553,7 @@ const SubscriptionMigration = () => {
           : t("subscriptionMigration.title")
         }
         showBack={step > 0 || !everProgressed}
-        onBackClick={() => (offer && step <= 1 ? navigate(...cvmExit(offer, false)) : step === 0 ? navigate("/") : setStep((s) => s - 1))}
+        onBackClick={() => (offer && step === 0 ? navigate(...cvmExit(offer, false)) : step === 0 ? navigate("/") : setStep((s) => s - 1))}
         rightElement={
           (step > 0 || everProgressed) ? (
             <button onClick={() => setCancelOpen(true)} aria-label="Cancel" className="w-10 h-10 rounded-full bg-card shadow-sm flex items-center justify-center">
@@ -1355,7 +1361,7 @@ const SubscriptionMigration = () => {
       </Drawer>
 
       {/* Success */}
-      <Drawer open={successOpen} onOpenChange={(o) => !o && (setSuccessOpen(false), resetAll(), navigate(...cvmExit(offer)))}>
+      <Drawer open={successOpen} onOpenChange={(o) => !o && (setSuccessOpen(false), resetAll(), navigate("/"))}>
         <DrawerContent className="bg-card rounded-t-[28px] border-0 px-5 pb-6 pt-2">
           <div className="flex flex-col items-center mb-4">
             <div className="rounded-full bg-emerald-500/15 p-3 mb-4">
@@ -1376,7 +1382,7 @@ const SubscriptionMigration = () => {
           </div>
           <Button
             className="w-full h-12 rounded-full font-semibold"
-            onClick={() => { setSuccessOpen(false); resetAll(); navigate(...cvmExit(offer)); }}
+            onClick={() => { setSuccessOpen(false); resetAll(); navigate("/"); }}
           >
             {t("subscriptionMigration.done")}
           </Button>

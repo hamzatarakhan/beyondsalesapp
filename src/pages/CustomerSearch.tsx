@@ -13,7 +13,7 @@ import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { BILL_STATUS_STYLE, DEMO_ACCOUNTS, STATUS_STYLE, billTotal, totalDueOf, type BillAccount } from "@/lib/billAccounts";
-import { CVM_CUSTOMERS } from "@/lib/cvmOffers";
+import { offersOf } from "@/lib/cvmOffers";
 import type { BillLookup } from "@/pages/BillPayment";
 import { serviceInMaintenance } from "@/lib/maintenance";
 import virginMobileLogo from "@/assets/virgin-mobile-logo.svg";
@@ -203,7 +203,7 @@ const billStatusOf = (a: BillAccount) => {
   const open = a.bills.filter((b) => billTotal(b) > 0);
   return open.find((b) => b.status === "Overdue")?.status ?? open[0]?.status ?? "Paid";
 };
-const hasOffers = (msisdn: string) => CVM_CUSTOMERS.some((c) => c.msisdn === msisdn && c.status === "active" && c.offers.length > 0);
+const hasOffers = (msisdn: string) => !!offersOf(msisdn)?.length;
 
 const findByMsisdn = (msisdn: string) => {
   for (const customer of DEMO_CUSTOMERS) {

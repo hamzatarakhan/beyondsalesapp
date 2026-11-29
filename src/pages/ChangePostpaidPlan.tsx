@@ -113,12 +113,23 @@ const SWITCH_POSTPAID_PLANS: Plan[] = POSTPAID_PLANS.filter((p) => p.categories.
 // Only Saudi National ID, Iqama ID and Premium Residency support postpaid (same business
 // rule NewActivation.tsx applies via ID_TYPE_RULES[...].postpaidAllowed) — this flow deals
 // exclusively with postpaid lines, so the other six ID types are never offered.
-const POSTPAID_ID_TYPES = ID_TYPE_ORDER.filter((key) => ID_TYPE_RULES[key].postpaidAllowed);
+export const POSTPAID_ID_TYPES = ID_TYPE_ORDER.filter((key) => ID_TYPE_RULES[key].postpaidAllowed);
 
 // Demo ID number — the leading digit adapts to the selected ID Type's start-digit rule
 // (mirrors SubscriptionMigration.tsx's demoIdFor) so the prototype hint is always valid.
 const DEMO_ID_SUFFIX = "324567896";
-const demoIdFor = (rule: { startDigits?: string[] } | undefined) => (rule?.startDigits?.[0] ?? "1") + DEMO_ID_SUFFIX;
+export const demoIdFor = (rule: { startDigits?: string[] } | undefined) => (rule?.startDigits?.[0] ?? "1") + DEMO_ID_SUFFIX;
+
+/** ID Number must match the selected ID Type's full rule: start digit(s) and exact length. */
+export const isIdNumberValid = (idType: string, idNumber: string) => {
+  const rule = ID_TYPE_RULES[idType];
+  const v = idNumber.trim();
+  if (v.length === 0) return false;
+  if (!rule) return true;
+  if (rule.length != null && v.length !== rule.length) return false;
+  if (rule.startDigits && !rule.startDigits.includes(v[0])) return false;
+  return true;
+};
 
 const ChangePostpaidPlan = () => {
   const navigate = useNavigate();
@@ -206,14 +217,7 @@ const ChangePostpaidPlan = () => {
   // ID Number must match the selected ID Type's full rule (start digit(s) + exact length),
   // enforced silently — same as SubscriptionMigration.tsx's Identity step.
   const idNumberRule = ID_TYPE_RULES[idType];
-  const idNumberValid = (() => {
-    const v = idNumber.trim();
-    if (v.length === 0) return false;
-    if (!idNumberRule) return true;
-    if (idNumberRule.length != null && v.length !== idNumberRule.length) return false;
-    if (idNumberRule.startDigits && !idNumberRule.startDigits.includes(v[0])) return false;
-    return true;
-  })();
+  const idNumberValid = isIdNumberValid(idType, idNumber);
 
   const planList = SWITCH_POSTPAID_PLANS;
   const selectedPlanObj = selectedPlan != null ? planList[selectedPlan] : undefined;

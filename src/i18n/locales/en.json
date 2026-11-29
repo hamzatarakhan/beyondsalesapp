@@ -1049,12 +1049,16 @@
       "billCycle": "Billing cycle",
       "afterPayment": "After payment",
       "reconnected": "Line is reconnected",
-      "depositNote": "Deposit is the full plan price, with no waiver. The discount applies on the bills."
+      "depositNote": "Deposit is the full plan price, with no waiver. The discount applies on the bills.",
+      "hintMin": "The minimum top-up is SAR {{min}}.",
+      "customerId": "Customer ID"
     },
     "stepReview": "Review",
     "stepPlan": "Plan",
     "stepAmount": "Amount",
-    "seeAll": "See all"
+    "seeAll": "See all",
+    "applyFailedTitle": "Offer not applied",
+    "applyFailedDesc": "We couldn't apply the offer. Nothing was charged. Please try again."
   },
   "customerComplaint": {
     "title": "Raise Customer Complaint",

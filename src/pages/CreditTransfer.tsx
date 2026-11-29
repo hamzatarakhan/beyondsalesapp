@@ -2,7 +2,7 @@ import { withErrorCode } from "@/lib/errorCode";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CvmOfferSuccessNote } from "@/components/CvmOfferBanner";
-import { cvmExit, cvmRechargeBounds, useCvmOffer } from "@/lib/cvmOffers";
+import { cvmExit, cvmRechargeBounds, useCvmOffer, MIN_TRANSFER_AMOUNT } from "@/lib/cvmOffers";
 import { useTranslation } from "react-i18next";
 import AppHeader from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
@@ -77,7 +77,6 @@ const AMOUNT_PRESETS = [10, 20, 50, 100, 200, 600];
 // Floor for a transfer — same convention as the minimum partial payment elsewhere in the
 // app (e.g. SIM Termination). The ceiling is the dealer's own wallet balance, not a fixed
 // number — you can't send more than you have.
-const MIN_TRANSFER_AMOUNT = 10;
 // Prototype PIN for the transfer sheet — any other 4 digits count as a wrong PIN so QA can
 // reach the invalid-PIN popup. Real PIN verification must happen server-side.
 const VALID_TRANSFER_PIN = "1234";

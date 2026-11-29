@@ -11,7 +11,7 @@ export interface CvmBenefit { kind: CvmBenefitKind; amount: string }
 export type CvmOffer = {
   id: string;
   validUntil: string;
-  /** Prototype: the first opt-in attempt fails (direct offers). */
+  /** Prototype: the first attempt to apply the offer fails. */
   failsOptIn?: boolean;
   /** Prototype: Pelatro says the offer expired / was already used when the dealer accepts it. */
   goneOnAccept?: "expired" | "used";
@@ -55,19 +55,19 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
     status: "active",
     planName: "Baqah 100",
     offers: [
-      { id: "R-1", kind: "recharge", rule: "exact", minAmount: 50, validUntil: "30 Nov 2026", benefits: [{ kind: "data", amount: "5 GB" }, { kind: "idd", amount: "100" }] },
-      { id: "R-2", kind: "recharge", rule: "range", minAmount: 100, maxAmount: 199, validUntil: "15 Dec 2026", benefits: [{ kind: "cashback", amount: "15" }] },
-      { id: "R-3", kind: "recharge", rule: "any", minAmount: 0, validUntil: "20 Dec 2026", benefits: [{ kind: "minutes", amount: "30" }] },
-      { id: "R-4", kind: "recharge", rule: "exact", goneOnAccept: "expired", minAmount: 200, validUntil: "10 Dec 2026", benefits: [{ kind: "data", amount: "10 GB" }] },
-      { id: "B-1", kind: "btl", planTitle: "Baqah 70", price: 70, validUntil: "31 Dec 2026" },
-      { id: "B-2", kind: "btl", planTitle: "Baqah Flex 60", price: 60, validUntil: "31 Dec 2026" },
-      { id: "C-1", kind: "changePlan", planTitle: "Baqah 150", validUntil: "30 Nov 2026", benefits: [{ kind: "data", amount: "20 GB" }, { kind: "discount", amount: "10" }] },
-      { id: "C-2", kind: "changePlan", planTitle: "Baqah 100", renew: true, validUntil: "30 Nov 2026", benefits: [{ kind: "minutes", amount: "500" }] },
-      { id: "D-1", kind: "direct", validUntil: "25 Nov 2026", benefits: [{ kind: "social", amount: "2 GB" }] },
-      { id: "D-2", kind: "direct", failsOptIn: true, validUntil: "25 Nov 2026", benefits: [{ kind: "idd", amount: "30" }] },
-      { id: "M-1", kind: "migration", planTitle: "Switch Postpaid 120", discountPct: 10, months: 6, validUntil: "31 Dec 2026" },
-      { id: "M-2", kind: "migration", planTitle: "Switch Postpaid 180", discountPct: 20, months: 3, validUntil: "31 Dec 2026" },
-      { id: "M-3", kind: "migration", planTitle: "Switch Postpaid 200", discountPct: 10, months: 6, validUntil: "31 Dec 2026" },
+      { id: "R-1", kind: "recharge", rule: "exact", minAmount: 50, validUntil: "30 Nov 2027", benefits: [{ kind: "data", amount: "5 GB" }, { kind: "idd", amount: "100" }] },
+      { id: "R-2", kind: "recharge", rule: "range", minAmount: 100, maxAmount: 199, validUntil: "15 Dec 2027", benefits: [{ kind: "cashback", amount: "15" }] },
+      { id: "R-3", kind: "recharge", rule: "any", minAmount: 0, validUntil: "20 Dec 2027", benefits: [{ kind: "minutes", amount: "30" }] },
+      { id: "R-4", kind: "recharge", rule: "exact", goneOnAccept: "expired", minAmount: 200, validUntil: "10 Dec 2027", benefits: [{ kind: "data", amount: "10 GB" }] },
+      { id: "B-1", kind: "btl", planTitle: "Baqah 70", price: 70, validUntil: "31 Dec 2027" },
+      { id: "B-2", kind: "btl", planTitle: "Baqah Flex 60", price: 60, failsOptIn: true, validUntil: "31 Dec 2027" },
+      { id: "C-1", kind: "changePlan", planTitle: "Baqah 150", validUntil: "30 Nov 2027", benefits: [{ kind: "data", amount: "20 GB" }, { kind: "discount", amount: "10" }] },
+      { id: "C-2", kind: "changePlan", planTitle: "Baqah 100", renew: true, validUntil: "30 Nov 2027", benefits: [{ kind: "minutes", amount: "500" }] },
+      { id: "D-1", kind: "direct", validUntil: "25 Nov 2027", benefits: [{ kind: "social", amount: "2 GB" }] },
+      { id: "D-2", kind: "direct", failsOptIn: true, validUntil: "25 Nov 2027", benefits: [{ kind: "idd", amount: "30" }] },
+      { id: "M-1", kind: "migration", planTitle: "Switch Postpaid 120", discountPct: 10, months: 6, validUntil: "31 Dec 2027" },
+      { id: "M-2", kind: "migration", planTitle: "Switch Postpaid 180", discountPct: 20, months: 3, validUntil: "31 Dec 2027" },
+      { id: "M-3", kind: "migration", planTitle: "Switch Postpaid 200", discountPct: 10, months: 6, validUntil: "31 Dec 2027" },
     ],
   },
   {
@@ -77,13 +77,13 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
     status: "active",
     planName: "Switch Postpaid 120",
     offers: [
-      { id: "RT-1", kind: "retention", planPrice: 120, discountPct: 20, months: 3, validUntil: "31 Dec 2026" },
-      { id: "RT-2", kind: "retention", planPrice: 120, discountPct: 50, months: 4, validUntil: "31 Dec 2026" },
-      { id: "RT-3", kind: "retention", planPrice: 120, discountPct: 70, months: 6, validUntil: "31 Dec 2026" },
-      { id: "P-1", kind: "postpaidPlan", planTitle: "Switch Postpaid 150", validUntil: "31 Dec 2026", benefits: [{ kind: "data", amount: "10 GB" }, { kind: "discount", amount: "15" }] },
-      { id: "BP-1", kind: "billFull", discountPct: 20, months: 3, planPrice: 120, validUntil: "30 Nov 2026" },
-      { id: "BP-2", kind: "billWaiver", payPct: 70, validUntil: "30 Nov 2026" },
-      { id: "BP-3", kind: "billWaiverDiscount", payPct: 80, discountPct: 10, months: 2, planPrice: 120, validUntil: "30 Nov 2026" },
+      { id: "RT-1", kind: "retention", planPrice: 120, discountPct: 20, months: 3, validUntil: "31 Dec 2027" },
+      { id: "RT-2", kind: "retention", planPrice: 120, discountPct: 50, months: 4, validUntil: "31 Dec 2027" },
+      { id: "RT-3", kind: "retention", planPrice: 120, discountPct: 70, months: 6, validUntil: "31 Dec 2027" },
+      { id: "P-1", kind: "postpaidPlan", planTitle: "Switch Postpaid 150", validUntil: "31 Dec 2027", benefits: [{ kind: "data", amount: "10 GB" }, { kind: "discount", amount: "15" }] },
+      { id: "BP-1", kind: "billFull", discountPct: 20, months: 3, planPrice: 120, validUntil: "30 Nov 2027" },
+      { id: "BP-2", kind: "billWaiver", payPct: 70, validUntil: "30 Nov 2027" },
+      { id: "BP-3", kind: "billWaiverDiscount", payPct: 80, discountPct: 10, months: 2, planPrice: 120, validUntil: "30 Nov 2027" },
     ],
   },
   // Active line with nothing from Pelatro — the empty state.
@@ -95,9 +95,9 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
     status: "active",
     planName: "Bundleha 45GB",
     offers: [
-      { id: "FR-1", kind: "recharge", rule: "range", minAmount: 30, maxAmount: 99, validUntil: "30 Nov 2026", benefits: [{ kind: "data", amount: "10 GB" }] },
-      { id: "FC-1", kind: "changePlan", planTitle: "Bundleha 55GB", validUntil: "15 Dec 2026", benefits: [{ kind: "data", amount: "5 GB" }, { kind: "discount", amount: "10" }] },
-      { id: "FD-1", kind: "direct", validUntil: "25 Nov 2026", benefits: [{ kind: "social", amount: "1 GB" }] },
+      { id: "FR-1", kind: "recharge", rule: "range", minAmount: 30, maxAmount: 99, validUntil: "30 Nov 2027", benefits: [{ kind: "data", amount: "10 GB" }] },
+      { id: "FC-1", kind: "changePlan", planTitle: "Bundleha 55GB", validUntil: "15 Dec 2027", benefits: [{ kind: "data", amount: "5 GB" }, { kind: "discount", amount: "10" }] },
+      { id: "FD-1", kind: "direct", validUntil: "25 Nov 2027", benefits: [{ kind: "social", amount: "1 GB" }] },
     ],
   },
   // Pelatro times out on the first load — "Couldn't load offers" with Try again.
@@ -109,8 +109,8 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
     planName: "Virgin Mobile Aman 60",
     offersFailFirst: true,
     offers: [
-      { id: "T-1", kind: "recharge", rule: "exact", minAmount: 30, validUntil: "30 Nov 2026", benefits: [{ kind: "data", amount: "3 GB" }] },
-      { id: "T-2", kind: "direct", validUntil: "25 Nov 2026", benefits: [{ kind: "minutes", amount: "50" }] },
+      { id: "T-1", kind: "recharge", rule: "exact", minAmount: 30, validUntil: "30 Nov 2027", benefits: [{ kind: "data", amount: "3 GB" }] },
+      { id: "T-2", kind: "direct", validUntil: "25 Nov 2027", benefits: [{ kind: "minutes", amount: "50" }] },
     ],
   },
   { msisdn: "0501234512", brand: "virgin", type: "prepaid", status: "active", planName: "Baqah Flex 100", offers: [] },
@@ -118,10 +118,34 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
   { msisdn: "0501234533", brand: "virgin", type: "prepaid", status: "terminated", planName: "Baqah 150", offers: [] },
 ];
 
+// Prototype: offers used this session stay hidden while navigating; a page refresh starts clean
+// (this runs once per page load).
+const USED_KEY = "cvmClaimed:";
+try { Object.keys(sessionStorage).filter((k) => k.startsWith(USED_KEY)).forEach((k) => sessionStorage.removeItem(k)); } catch { /* storage unavailable */ }
+
+const usedOfferIds = (msisdn: string): string[] => {
+  try { return JSON.parse(sessionStorage.getItem(USED_KEY + msisdn) || "[]"); } catch { return []; }
+};
+
+/** Used, expired or already-taken offers never come back, whichever flow they were used in. */
+export const markOffersUsed = (msisdn: string, ids: string[]) => {
+  try { sessionStorage.setItem(USED_KEY + msisdn, JSON.stringify(Array.from(new Set([...usedOfferIds(msisdn), ...ids])))); } catch { /* storage unavailable */ }
+};
+
+/** An offer is valid until the end of its "valid until" day. */
+export const isExpired = (o: { validUntil: string }, now = Date.now()) => new Date(o.validUntil).setHours(23, 59, 59, 999) < now;
+
+/** Smallest top-up the app accepts, with or without an offer. */
+export const MIN_TRANSFER_AMOUNT = 10;
+
 /** Monthly price after a percentage discount, to 2 decimals. */
 export const discounted = (price: number, pct: number) => Math.round(price * (100 - pct)) / 100;
 
-export const offersOf = (msisdn: string) => CVM_CUSTOMERS.find((c) => c.msisdn === msisdn && c.status === "active")?.offers;
+/** The offers an active customer can still take. */
+export const offersOf = (msisdn: string) => {
+  const used = usedOfferIds(msisdn);
+  return CVM_CUSTOMERS.find((c) => c.msisdn === msisdn && c.status === "active")?.offers.filter((o) => !used.includes(o.id) && !isExpired(o));
+};
 
 /** The Prepaid to Postpaid offer on a plan, if the customer has one. */
 export const migrationOfferFor = (offers: CvmOffer[] | undefined, planTitle: string | null | undefined) =>
@@ -172,7 +196,8 @@ export const useCvmOffer = () => {
 /** Allowed top-up for a recharge offer: exact amount, a from-to range, or any amount (max undefined). */
 export const cvmRechargeBounds = (o: { kind: string } | null | undefined): { min: number; max?: number } => {
   const r = o as Extract<CvmOffer, { kind: "recharge" }> | null | undefined;
-  if (!r || r.kind !== "recharge" || r.rule === "any") return { min: 0 };
+  if (!r || r.kind !== "recharge") return { min: 0 };
+  if (r.rule === "any") return { min: MIN_TRANSFER_AMOUNT };
   return { min: r.minAmount, max: r.rule === "exact" ? r.minAmount : r.maxAmount };
 };
 
@@ -183,4 +208,4 @@ export const cvmBillRequired = (o: CvmOffer, due: number) =>
 /** Where a flow opened from an offer goes when it's done: back to that customer's remaining
  * offers (the used one removed, no second OTP) instead of Home. */
 export const cvmExit = (offer: CarriedCvmOffer | null, used = true): [string, { state?: unknown }] =>
-  offer ? ["/customer-offers", { state: { cvmResume: { msisdn: offer.msisdn, used: used ? offer.id : "" } } }] : ["/", {}];
+  offer ? ["/customer-offers-3", { state: { cvmResume: { msisdn: offer.msisdn, used: used ? offer.id : "" } } }] : ["/", {}];

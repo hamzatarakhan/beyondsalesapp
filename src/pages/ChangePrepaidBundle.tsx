@@ -96,7 +96,7 @@ interface DemoPrepaidLine {
 }
 
 const DEMO_PREPAID_LINES: DemoPrepaidLine[] = [
-  { msisdn: "0501234567", status: "active", subscriptionType: "prepaid", lineType: "mobile", planName: "Baqah 100", consumption: { dataUsedGB: 22, dataTotalGB: 40, minsUsed: 310, minsTotal: 750, validUntil: "20 Sep 2026" } },
+  { msisdn: "0501234567", status: "active", subscriptionType: "prepaid", lineType: "mobile", planName: "Baqah 100", consumption: { dataUsedGB: 22, dataTotalGB: 40, minsUsed: 310, minsTotal: 750, validUntil: "20 Dec 2026" } },
   { msisdn: "0501234599", status: "active", subscriptionType: "prepaid", lineType: "mobile", planName: "Virgin Mobile Aman 60", consumption: { dataUsedGB: 4, dataTotalGB: 10, minsUsed: 30, minsTotal: 100, validUntil: "12 Sep 2026" } },
   { msisdn: "0501234512", status: "active", subscriptionType: "prepaid", lineType: "mobile", planName: "Baqah Flex 100", consumption: { dataUsedGB: 12, dataTotalGB: 35, minsUsed: 500, minsTotal: 1000, validUntil: "5 Sep 2026" } },
   { msisdn: "0501234580", status: "active", subscriptionType: "prepaid", lineType: "mbb", planName: "100 GB", consumption: { dataUsedGB: 61, dataTotalGB: 100, minsUsed: 0, minsTotal: null, validUntil: "2 Oct 2026" } },
@@ -106,6 +106,19 @@ const DEMO_PREPAID_LINES: DemoPrepaidLine[] = [
   { msisdn: "0501234533", status: "terminated", subscriptionType: "prepaid", lineType: "mobile", planName: "Baqah 150", consumption: { dataUsedGB: 0, dataTotalGB: 55, minsUsed: 0, minsTotal: null, validUntil: "—" } },
   { msisdn: "0502234567", status: "active", subscriptionType: "postpaid", lineType: "mobile", planName: "Switch Postpaid 150", consumption: { dataUsedGB: 0, dataTotalGB: null, minsUsed: 0, minsTotal: null, validUntil: "—" } },
 ];
+
+/** When the number's current plan runs out (demo lines), for the plan-loss warning. */
+export const planValidUntil = (msisdn: string) => DEMO_PREPAID_LINES.find((l) => l.msisdn === msisdn)?.consumption.validUntil;
+
+export const PlanChangeWarning = ({ date }: { date: string }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 px-3 py-2.5 flex items-start gap-2">
+      <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+      <p className="text-[11px] text-amber-700 dark:text-amber-300 leading-snug">{t("changePrepaidBundle.planChangeWarning", { date })}</p>
+    </div>
+  );
+};
 
 const ChangePrepaidBundle = () => {
   const navigate = useNavigate();
@@ -375,12 +388,7 @@ const ChangePrepaidBundle = () => {
                   {/* Best-UX rewrite of the app's existing "customer will lose his plan"
                       warning — short, specific, no second-person blame, states the actual
                       date instead of a generic "active plan". */}
-                  <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 px-3 py-2.5 flex items-start gap-2">
-                    <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                    <p className="text-[11px] text-amber-700 dark:text-amber-300 leading-snug">
-                      {t("changePrepaidBundle.planChangeWarning", { date: line.consumption.validUntil })}
-                    </p>
-                  </div>
+                  <PlanChangeWarning date={line.consumption.validUntil} />
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="text-muted-foreground">{t("changePrepaidBundle.dataUsedLabel")}</span>
