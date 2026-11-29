@@ -1032,7 +1032,7 @@
       "hintRange": "Enter an amount from SAR {{min}} to SAR {{max}}.",
       "hintAny": "Any amount earns this bonus.",
       "choosePlan": "Choose the postpaid plan",
-      "choosePlanHint": "Plans with an offer show the discount.",
+      "choosePlanHint": "The customer moves to this plan and gets the discount.",
       "section": {
         "topUp": "Top-up details",
         "plan": "Plan change",
@@ -1049,7 +1049,6 @@
       "billCycle": "Billing cycle",
       "afterPayment": "After payment",
       "reconnected": "Line is reconnected",
-      "noOfferOnPlan": "No offer on this plan. The migration continues at the normal price.",
       "depositNote": "Deposit is the full plan price, with no waiver. The discount applies on the bills."
     },
     "stepReview": "Review",
