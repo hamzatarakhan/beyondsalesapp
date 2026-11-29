@@ -1005,7 +1005,9 @@
       "anyAmount": "Any amount",
       "kickerRetention": "Retention offer",
       "stays": "Line stays active",
-      "noPayment": "No payment needed"
+      "noPayment": "No payment needed",
+      "kickerSpecial": "Special plan",
+      "kickerPlan": "Plan offer"
     },
     "validUntil": "Valid until {{date}}",
     "rechargeExactHint": "This offer needs a recharge of exactly SAR {{amount}}.",

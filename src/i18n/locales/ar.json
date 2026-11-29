@@ -1009,7 +1009,9 @@
       "anyAmount": "أي مبلغ",
       "kickerRetention": "عرض احتفاظ",
       "stays": "يبقى الخط فعّالًا",
-      "noPayment": "لا يلزم أي دفع"
+      "noPayment": "لا يلزم أي دفع",
+      "kickerSpecial": "باقة خاصة",
+      "kickerPlan": "عرض باقة"
     },
     "validUntil": "صالح حتى {{date}}",
     "rechargeExactHint": "يتطلب هذا العرض شحن {{amount}} ريال بالضبط.",

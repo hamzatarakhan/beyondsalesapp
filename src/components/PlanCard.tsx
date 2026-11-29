@@ -71,6 +71,8 @@ interface Props {
   disabled?: boolean;
   /** Extra content at the bottom of the card (e.g. an offer's validity line and action button). */
   footer?: React.ReactNode;
+  /** Extra line above the plan name (e.g. an offer's type and validity). */
+  header?: React.ReactNode;
 }
 
 // Discounted price display — the promotional `discount` field is a display string like
@@ -547,6 +549,7 @@ const PlanCard = ({
   mnpEligible,
   disabled = false,
   footer,
+  header,
 }: Props) => {
   // Single guard for every selection entry point (card body, title row, select radio): a disabled
   // card never reaches the caller's handler, so nothing can be picked from a section the current
@@ -605,6 +608,7 @@ const PlanCard = ({
         )}
 
         <div className={cn("p-4 flex flex-col flex-1", ((plan.badge && !hideTitleRow) || mnpEligible) && layout !== "payg" && "pt-6")}>
+          {header}
           {layout === "payg" ? (
             <>
               <PlanTitleRow title={plan.title} validity={validity} selected={selected} onSelect={handleSelect} onMoreDetails={onMoreDetails} hideRadio={hideRadio} hidden={hideTitleRow} />
