@@ -1032,7 +1032,7 @@
       "hintRange": "Enter an amount from SAR {{min}} to SAR {{max}}.",
       "hintAny": "Any amount earns this bonus.",
       "choosePlan": "Choose the postpaid plan",
-      "choosePlanHint": "The customer moves to this plan and gets the discount.",
+      "choosePlanHint": "Plans with an offer show the discount.",
       "section": {
         "topUp": "Top-up details",
         "plan": "Plan change",
@@ -1051,7 +1051,8 @@
       "reconnected": "Line is reconnected",
       "depositNote": "Deposit is the full plan price, with no waiver. The discount applies on the bills.",
       "hintMin": "The minimum top-up is SAR {{min}}.",
-      "customerId": "Customer ID"
+      "customerId": "Customer ID",
+      "noOfferOnPlan": "No offer on this plan. The migration continues at the normal price."
     },
     "stepReview": "Review",
     "stepPlan": "Plan",

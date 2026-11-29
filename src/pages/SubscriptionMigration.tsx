@@ -33,8 +33,6 @@ import {
   DrawerHeader,
   DrawerTitle,
   DrawerDescription,
-  DrawerFooter,
-  DrawerClose,
 } from "@/components/ui/drawer";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { cn, formatValidity } from "@/lib/utils";
@@ -57,6 +55,7 @@ import {
 } from "lucide-react";
 import RiyalSymbol from "@/components/RiyalSymbol";
 import SematiVerification from "@/components/SematiVerification";
+import TermsConsent from "@/components/TermsConsent";
 
 // ---------- Local UI primitives (mirrors NewActivation.tsx's page-local helpers) ----------
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -262,9 +261,6 @@ const SubscriptionMigration = () => {
   const [planSearch, setPlanSearch] = useState("");
   const [offersOnly, setOffersOnly] = useState(true);
   const [termsAccepted, setTermsAccepted] = useState(false);
-  const [termsOpen, setTermsOpen] = useState(false);
-  const [termsChain, setTermsChain] = useState(false);
-  const [privacyOpen, setPrivacyOpen] = useState(false);
 
   // Checkout — OTP
   const [otpOpen, setOtpOpen] = useState(false);
@@ -382,10 +378,7 @@ const SubscriptionMigration = () => {
   // The MSISDN re-triggers the debounced lookup above, which re-derives `direction`; the
   // plan pick itself can only be resolved against `planList` once that lookup settles, so
   // it's staged in `pendingPlanPick` and applied by the effect below once `direction` is set.
-  // Opened from a Customer Offers migration offer: start at Identity with the offer's plan picked.
-  const [pendingPlanPick, setPendingPlanPick] = useState<{ chip: string; title: string } | null>(() =>
-    offer?.kind === "migration" ? { chip: "all", title: offer.planTitle } : null,
-  );
+  const [pendingPlanPick, setPendingPlanPick] = useState<{ chip: string; title: string } | null>(null);
   useEffect(() => {
     const state = location.state as { pickPlan?: { msisdn: string; chip: string; title: string } } | null;
     const pick = state?.pickPlan;
@@ -553,7 +546,7 @@ const SubscriptionMigration = () => {
           : t("subscriptionMigration.title")
         }
         showBack={step > 0 || !everProgressed}
-        onBackClick={() => (offer && step === 0 ? navigate(...cvmExit(offer, false)) : step === 0 ? navigate("/") : setStep((s) => s - 1))}
+        onBackClick={() => (offer && step <= 1 ? navigate(...cvmExit(offer, false)) : step === 0 ? navigate("/") : setStep((s) => s - 1))}
         rightElement={
           (step > 0 || everProgressed) ? (
             <button onClick={() => setCancelOpen(true)} aria-label="Cancel" className="w-10 h-10 rounded-full bg-card shadow-sm flex items-center justify-center">
@@ -1015,34 +1008,7 @@ const SubscriptionMigration = () => {
               )}
             </CardSection>
 
-            {/* Terms & Conditions + Privacy Policy — same combined consent as SIM Activation */}
-            <section className="bg-card rounded-2xl p-4 shadow-sm">
-              <div className="flex items-start gap-3 select-none">
-                <div
-                  role="checkbox"
-                  aria-checked={termsAccepted}
-                  tabIndex={0}
-                  onClick={() => { if (termsAccepted) { setTermsAccepted(false); } else { setTermsChain(true); setTermsOpen(true); } }}
-                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (termsAccepted) { setTermsAccepted(false); } else { setTermsChain(true); setTermsOpen(true); } } }}
-                  className={cn(
-                    "w-4 h-4 mt-0.5 rounded border-2 shrink-0 flex items-center justify-center transition-colors cursor-pointer",
-                    termsAccepted ? "bg-primary border-primary" : "border-primary",
-                  )}
-                >
-                  {termsAccepted && <Check className="w-3 h-3 text-primary-foreground" />}
-                </div>
-                <p className="text-sm text-foreground text-start flex-1 leading-snug">
-                  {t("subscriptionMigration.agreeToThe")}{" "}
-                  <button type="button" onClick={() => setTermsOpen(true)} className="text-primary font-semibold">
-                    {t("subscriptionMigration.termsAndConditions")}
-                  </button>{" "}
-                  {t("subscriptionMigration.andAcknowledge")}{" "}
-                  <button type="button" onClick={() => setPrivacyOpen(true)} className="text-primary font-semibold">
-                    {t("subscriptionMigration.privacyPolicy")}
-                  </button>.
-                </p>
-              </div>
-            </section>
+            <TermsConsent accepted={termsAccepted} onChange={setTermsAccepted} />
           </>
         )}
       </div>
@@ -1120,59 +1086,6 @@ const SubscriptionMigration = () => {
           </div>
         </DrawerContent>
       </Drawer>
-
-      {/* Terms & Conditions */}
-      <Drawer open={termsOpen} onOpenChange={setTermsOpen}>
-        <DrawerContent className="max-h-[85vh] overflow-hidden">
-          <DrawerClose className="absolute end-4 top-4 rounded-sm opacity-70 hover:opacity-100 focus:outline-none">
-            <XIcon className="h-5 w-5 text-foreground" />
-          </DrawerClose>
-          <DrawerHeader className="text-center">
-            <DrawerTitle>{t("subscriptionMigration.termsAndConditions")}</DrawerTitle>
-            <DrawerDescription>{t("subscriptionMigration.termsDrawerDesc")}</DrawerDescription>
-          </DrawerHeader>
-          <div className="flex-1 min-h-0 overflow-y-auto px-4 py-2 text-sm text-foreground space-y-3 rtl:text-right">
-            <p>{t("subscriptionMigration.termsParagraph1")}</p>
-            <p>{t("subscriptionMigration.termsParagraph2")}</p>
-            <p>{t("subscriptionMigration.termsParagraph3")}</p>
-          </div>
-          <DrawerFooter className="flex-col gap-3">
-            <DrawerClose asChild>
-              <Button onClick={() => { setTermsOpen(false); if (termsChain) { setPrivacyOpen(true); } else { setTermsAccepted(true); } }} className="w-full h-12 rounded-full">
-                {t("subscriptionMigration.accept")}
-              </Button>
-            </DrawerClose>
-            <DrawerClose asChild>
-              <button type="button" className="text-sm font-semibold text-primary">
-                {t("subscriptionMigration.cancel")}
-              </button>
-            </DrawerClose>
-          </DrawerFooter>
-        </DrawerContent>
-      </Drawer>
-
-      {/* Privacy Policy */}
-      <Drawer open={privacyOpen} onOpenChange={(o) => { setPrivacyOpen(o); if (!o) setTermsChain(false); }}>
-        <DrawerContent className="max-h-[85vh] overflow-hidden">
-          <DrawerHeader className="text-center">
-            <DrawerTitle>{t("subscriptionMigration.privacyPolicy")}</DrawerTitle>
-            <DrawerDescription>{t("subscriptionMigration.privacyDrawerDesc")}</DrawerDescription>
-          </DrawerHeader>
-          <div className="flex-1 min-h-0 overflow-y-auto px-4 py-2 text-sm text-foreground space-y-3 rtl:text-right">
-            <p>{t("subscriptionMigration.privacyParagraph1")}</p>
-            <p>{t("subscriptionMigration.privacyParagraph2")}</p>
-            <p>{t("subscriptionMigration.privacyParagraph3")}</p>
-          </div>
-          <DrawerFooter className="flex-col gap-3">
-            <DrawerClose asChild>
-              <Button onClick={() => { setTermsAccepted(true); setTermsChain(false); setPrivacyOpen(false); }} className="w-full h-12 rounded-full">
-                {t("subscriptionMigration.accept")}
-              </Button>
-            </DrawerClose>
-          </DrawerFooter>
-        </DrawerContent>
-      </Drawer>
-
 
       {/* Lookup error — same popup pattern used app-wide for a lookup failure (not found /
           max-total SIM limit). Suppressed when the wrong-direction or postpaid/prepaid
@@ -1361,7 +1274,7 @@ const SubscriptionMigration = () => {
       </Drawer>
 
       {/* Success */}
-      <Drawer open={successOpen} onOpenChange={(o) => !o && (setSuccessOpen(false), resetAll(), navigate("/"))}>
+      <Drawer open={successOpen} onOpenChange={(o) => !o && (setSuccessOpen(false), resetAll(), navigate(...cvmExit(offer)))}>
         <DrawerContent className="bg-card rounded-t-[28px] border-0 px-5 pb-6 pt-2">
           <div className="flex flex-col items-center mb-4">
             <div className="rounded-full bg-emerald-500/15 p-3 mb-4">
@@ -1382,7 +1295,7 @@ const SubscriptionMigration = () => {
           </div>
           <Button
             className="w-full h-12 rounded-full font-semibold"
-            onClick={() => { setSuccessOpen(false); resetAll(); navigate("/"); }}
+            onClick={() => { setSuccessOpen(false); resetAll(); navigate(...cvmExit(offer)); }}
           >
             {t("subscriptionMigration.done")}
           </Button>
