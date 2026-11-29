@@ -550,7 +550,8 @@ const CustomerOffers3 = () => {
 
                 {visible.map((s) => {
                   // On "All" each type is one swipeable row with See all; a chip or See all shows the vertical list.
-                  const rail = !seeAll && filter === "all" && s.offers.length > 1;
+                  // Plan cards differ a lot in height, which leaves gaps in a row, so they are always listed.
+                  const rail = !seeAll && filter === "all" && s.offers.length > 1 && !s.offers.some((o) => "planTitle" in o);
                   return (
                   <div key={s.key} className="space-y-3">
                     {!seeAll && (
@@ -572,7 +573,7 @@ const CustomerOffers3 = () => {
                         return (
                           <PlanCard
                             key={o.id}
-                            plan={{ ...plan, badge: undefined, bonuses: o.kind === "btl" || !benefits ? [] : benefits.split(" · "), offer: o.kind === "migration" ? { pct: o.discountPct, months: o.months } : undefined }}
+                            plan={{ ...plan, badge: undefined, bonuses: o.kind === "migration" ? plan.bonuses : o.kind === "btl" || !benefits ? [] : benefits.split(" · "), offer: o.kind === "migration" ? { pct: o.discountPct, months: o.months } : undefined }}
                             selected={pick === o.id}
                             onSelect={() => setPick(o.id)}
                             layout={layoutOf(plan.categories ?? [])}
