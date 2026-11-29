@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Children, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import useEmblaCarousel from "embla-carousel-react";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AppHeader from "@/components/AppHeader";
@@ -89,15 +91,54 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
   </div>
 );
 
-// A type's offers: a swipeable row (hand cursor, drag with the mouse) or a plain vertical list.
-const OfferRail = ({ rail, children }: { rail: boolean; children: React.ReactNode }) => {
-  const drag = useDragScroll<HTMLDivElement>();
-  return rail ? (
-    <div {...drag} className={cn("flex gap-3 overflow-x-auto snap-x snap-proximity [@media(pointer:fine)]:snap-none scroll-px-4 -mx-4 px-4 pb-1 items-stretch [&::-webkit-scrollbar]:hidden [scrollbar-width:none]", drag.className)}>
-      {children}
+// A type's offers: the SIM Activation carousel (the card in focus grows, its neighbours step back,
+// dots below, and it returns to the picked card), or a plain vertical list.
+const OfferRail = ({ rail, selected, children }: { rail: boolean; selected: number; children: React.ReactNode }) => {
+  const { isRtl } = useLanguage();
+  const [emblaRef, emblaApi] = useEmblaCarousel({ align: "center", containScroll: "trimSnaps", direction: isRtl ? "rtl" : "ltr" });
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    if (!emblaApi) return;
+    const onSelect = () => setActive(emblaApi.selectedScrollSnap());
+    emblaApi.on("select", onSelect).on("reInit", onSelect);
+    onSelect();
+    return () => { emblaApi.off("select", onSelect).off("reInit", onSelect); };
+  }, [emblaApi]);
+  useEffect(() => {
+    if (!emblaApi || selected < 0) return;
+    const toSelected = () => emblaApi.scrollTo(selected);
+    toSelected();
+    emblaApi.on("settle", toSelected);
+    return () => { emblaApi.off("settle", toSelected); };
+  }, [emblaApi, selected]);
+
+  if (!rail) return <div className="space-y-3">{children}</div>;
+  const cards = Children.toArray(children);
+  return (
+    <div className="-mx-4">
+      <div className="overflow-hidden" ref={emblaRef}>
+        <div className="flex touch-pan-y items-stretch">
+          {cards.map((card, i) => (
+            <div key={i} className="shrink-0 grow-0 basis-[85%] ps-3 first:ps-4 last:pe-4 flex">
+              <div className={cn("w-full flex [&>*]:w-full transition-all duration-200", active === i ? "scale-100 opacity-100" : "scale-[0.96] opacity-70")}>
+                {card}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="flex justify-center items-center gap-1.5 mt-3">
+        {cards.map((_, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => emblaApi?.scrollTo(i)}
+            aria-label={`Go to offer ${i + 1}`}
+            className={cn("rounded-full transition-all shrink-0", active === i ? "w-5 h-1.5 bg-primary" : "w-1.5 h-1.5 bg-primary/30")}
+          />
+        ))}
+      </div>
     </div>
-  ) : (
-    <div className="space-y-3">{children}</div>
   );
 };
 
@@ -570,8 +611,6 @@ const CustomerOffers3 = () => {
                 {visible.map((s) => {
                   // On "All" each type is one swipeable row with See all; a chip or See all shows the vertical list.
                   const rail = !seeAll && filter === "all" && s.offers.length > 1;
-                  const cards = rail ? s.offers.map(planCardOf) : [];
-                  const planCards = rail && cards.every(Boolean) ? (cards as Plan[]) : null;
                   return (
                   <div key={s.key} className="space-y-3">
                     {!seeAll && (
@@ -585,17 +624,7 @@ const CustomerOffers3 = () => {
                         )}
                       </div>
                     )}
-                    {planCards ? (
-                      // Same carousel as SIM Activation: the card in focus grows, its neighbours step back.
-                      <PlanSelector
-                        plans={planCards}
-                        keepOrder
-                        selectedPlan={(() => { const i = s.offers.findIndex((o) => o.id === pick); return i >= 0 ? i : null; })()}
-                        onSelect={(i) => setPick(s.offers[i].id)}
-                        subtitleFor={(card) => offerSubtitle(s.offers[planCards.indexOf(card)])}
-                      />
-                    ) : (
-                    <OfferRail rail={rail}>
+                    <OfferRail rail={rail} selected={s.offers.findIndex((o) => o.id === pick)}>
                     {s.offers.map((o) => {
                       const card = planCardOf(o);
                       if (card) {
@@ -614,9 +643,8 @@ const CustomerOffers3 = () => {
                       return (
                         <CvmOfferTile key={o.id} offer={o} selected={pick === o.id} onSelect={() => setPick(o.id)} />
                       );
-                    }).map((card, i) => rail ? <div key={s.offers[i].id} className="snap-start shrink-0 w-[82%] [&>*]:h-full">{card}</div> : card)}
+                    })}
                     </OfferRail>
-                    )}
                   </div>
                   );
                 })}

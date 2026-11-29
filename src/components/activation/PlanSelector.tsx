@@ -223,13 +223,9 @@ interface PlanSelectorProps {
   disabled?: boolean;
   /** Shows only the plans carrying a customer offer. */
   offersOnly?: boolean;
-  /** Muted line under each plan's name (e.g. an offer's validity). */
-  subtitleFor?: (plan: Plan) => React.ReactNode;
-  /** Shows the plans in the order given instead of grouping and sorting them. */
-  keepOrder?: boolean;
 }
 
-const PlanSelector = ({ selectedPlan, onSelect, plans = PLANS, categoryFilter, isMnpEligible, searchQuery, disabled = false, offersOnly = false, subtitleFor, keepOrder = false }: PlanSelectorProps) => {
+const PlanSelector = ({ selectedPlan, onSelect, plans = PLANS, categoryFilter, isMnpEligible, searchQuery, disabled = false, offersOnly = false }: PlanSelectorProps) => {
   const { t } = useTranslation();
   const { isRtl } = useLanguage();
   const [planType, setPlanType] = useState<string>("all");
@@ -266,14 +262,13 @@ const PlanSelector = ({ selectedPlan, onSelect, plans = PLANS, categoryFilter, i
     // In "All": group families richest-first (Aman → Baqa → Flex → 5G Data →
     // Switch Postpaid → Vnet). In a specific chip: richest plan first.
     .sort((a, b) => {
-      if (keepOrder) return 0;
       if (activePlanType === "all") {
         const fr = familyRank(a) - familyRank(b);
         if (fr !== 0) return fr;
       }
       return b.price - a.price;
     });
-  }, [plans, activePlanType, planFilters, normalizedSearch, offersOnly, keepOrder]);
+  }, [plans, activePlanType, planFilters, normalizedSearch, offersOnly]);
 
   const [emblaRef, emblaApi] = useEmblaCarousel({ align: "center", containScroll: "trimSnaps", loop: false, direction: isRtl ? "rtl" : "ltr" });
   const [activeSnap, setActiveSnap] = useState(0);
@@ -440,7 +435,6 @@ const PlanSelector = ({ selectedPlan, onSelect, plans = PLANS, categoryFilter, i
                       minsLabel={cats.includes("switch-postpaid") ? t("activation.plan.localMins") : t("activation.plan.flexMins")}
                       layout={layout}
                       mnpEligible={isMnpEligible?.(p)}
-                      subtitle={subtitleFor?.(p)}
                     />
                   </div>
                 );
