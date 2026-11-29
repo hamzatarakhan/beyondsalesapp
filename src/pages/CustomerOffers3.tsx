@@ -11,7 +11,7 @@ import EmptyState from "@/components/EmptyState";
 import { SuccessBottomSheet } from "@/components/SuccessBottomSheet";
 import { PREPAID_PLANS, POSTPAID_PLANS, FRIENDI_PLANS } from "@/pages/NewActivation";
 import { useBrand } from "@/contexts/BrandContext";
-import PlanCard from "@/components/PlanCard";
+import PlanCard, { ValidityChip } from "@/components/PlanCard";
 import type { Plan } from "@/components/activation/PlanSelector";
 import { useCvmOfferText, OfferRow, CvmOfferSuccessNote } from "@/components/CvmOfferBanner";
 import PayOption from "@/components/activation/PayOption";
@@ -648,18 +648,20 @@ const CustomerOffers3 = () => {
           return (
             <>
               {/* The offer being applied — same card for every type, so nothing here depends on the kind. */}
-              <div className="rounded-2xl border-[0.5px] bg-primary/10 border-primary/20 p-4 flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                  <Gift className="w-4 h-4 text-primary" />
+              <div className="rounded-2xl border-[0.5px] bg-primary/10 border-primary/20 p-3 space-y-2.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <Gift className="w-4 h-4 text-primary" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] text-muted-foreground">{t(`customerOffers.section.${sectionKey}`)}</p>
+                    <p className="text-[13px] font-semibold text-foreground leading-snug text-balance">{title}</p>
+                    {benefits && o.kind !== "btl" && <p className="text-xs font-medium text-primary mt-0.5">{benefits}</p>}
+                    {/* Retention lists its next bills in the details below. */}
+                    {nextBill && o.kind !== "retention" && <p className="text-[11px] text-muted-foreground mt-0.5">{t(`customerOffers.tile.nextBills`)} {nextBill}</p>}
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] text-muted-foreground">
-                    {t(`customerOffers.section.${sectionKey}`)} <span className="mx-1">•</span> {t("customerOffers.validUntil", { date: o.validUntil })}
-                  </p>
-                  <p className="text-base font-bold text-foreground leading-snug mt-0.5">{title}</p>
-                  {benefits && o.kind !== "btl" && <p className="text-sm font-semibold text-primary mt-1">{benefits}</p>}
-                  {nextBill && <p className="text-[11px] text-muted-foreground mt-1">{t(`customerOffers.tile.nextBills`)} {nextBill}</p>}
-                </div>
+                <ValidityChip className="bg-emerald-50 dark:bg-emerald-500/10">{t("customerOffers.validUntil", { date: o.validUntil })}</ValidityChip>
               </div>
 
               {/* The one decision comes first, right under the offer. Payment details show once it is made.
