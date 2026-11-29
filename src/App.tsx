@@ -13,6 +13,7 @@ import { WalletBalanceProvider } from "./contexts/WalletBalanceContext";
 import { WalletTopUpOverlayProvider, useWalletTopUpOverlay } from "./contexts/WalletTopUpOverlayContext";
 import SplashScreen from "./components/SplashScreen";
 import BrandSwitchLoader from "./components/BrandSwitchLoader";
+import MaintenanceGate from "./components/Maintenance";
 import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import DeviceRegistration from "./pages/DeviceRegistration";
@@ -165,6 +166,7 @@ const App = () => {
         <Sonner />
         <BrowserRouter>
         <WalletTopUpOverlayHost />
+        <MaintenanceGate />
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />

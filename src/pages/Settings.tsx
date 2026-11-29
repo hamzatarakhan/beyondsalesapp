@@ -3,6 +3,7 @@ import { ChevronRight, Check, X, Eye, EyeOff, GripVertical } from "lucide-react"
 import AppHeader from "@/components/AppHeader";
 import BottomNav from "@/components/BottomNav";
 import { Switch } from "@/components/ui/switch";
+import { setMaintenance, useMaintenance } from "@/lib/maintenance";
 import { Input } from "@/components/ui/input";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -126,6 +127,8 @@ const SettingsPage = () => {
     setConfirmPin("");
   };
 
+  const maintenance = useMaintenance();
+
   return (
     <div className="mobile-container pb-24 min-h-screen bg-background">
       <AppHeader title={t("settings.title")} showBack />
@@ -146,6 +149,21 @@ const SettingsPage = () => {
             {/* <p className="text-xs text-muted-foreground mt-0.5">{t("settings.serviceSearchSub")}</p> */}
           </div>
           <Switch checked={serviceSearchEnabled} onCheckedChange={toggleServiceSearch} aria-label={t("settings.serviceSearch")} />
+        </div>
+
+        {/* Prototype only: demo switches for the maintenance screen and popup. */}
+        <div className="rounded-2xl border border-dashed border-amber-300 dark:border-amber-700 bg-amber-50/60 dark:bg-amber-900/10 p-4 space-y-3">
+          <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">{t("maintenance.prototypeHeading")}</p>
+          {(["system", "billPayment"] as const).map((flag) => (
+            <div key={flag} className="flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-foreground">{t(flag === "system" ? "maintenance.prototypeSystem" : "maintenance.prototypeBillPayment")}</p>
+              <Switch
+                checked={maintenance[flag]}
+                onCheckedChange={(on) => setMaintenance({ [flag]: on })}
+                aria-label={t(flag === "system" ? "maintenance.prototypeSystem" : "maintenance.prototypeBillPayment")}
+              />
+            </div>
+          ))}
         </div>
 
         <button

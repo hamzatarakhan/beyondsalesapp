@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { BILL_STATUS_STYLE, DEMO_ACCOUNTS, STATUS_STYLE, billTotal, totalDueOf, type BillAccount } from "@/lib/billAccounts";
 import { CVM_CUSTOMERS } from "@/lib/cvmOffers";
 import type { BillLookup } from "@/pages/BillPayment";
+import { serviceInMaintenance } from "@/lib/maintenance";
 import virginMobileLogo from "@/assets/virgin-mobile-logo.svg";
 import friendiMobileLogo from "@/assets/friendi-mobile-logo.svg";
 import { IdCard, User, AlertCircle, Smartphone, Phone, Gift, ChevronDown, ChevronRight, Receipt } from "lucide-react";
@@ -423,7 +424,7 @@ const CustomerSearch = () => {
               </div>
             )}
             {due > 0 && (
-              <Button variant="outline" className="w-full mt-3 rounded-full border-primary text-primary" onClick={() => setBillsFor(sub)}>
+              <Button variant="outline" className="w-full mt-3 rounded-full border-primary text-primary" onClick={() => (serviceInMaintenance("/bill-payment") ? navigate("/bill-payment") : setBillsFor(sub))}>
                 <Receipt className="w-4 h-4 me-2" />
                 {t("customerSearch.checkBills")}
               </Button>

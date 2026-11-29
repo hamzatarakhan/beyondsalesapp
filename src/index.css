@@ -538,6 +538,20 @@ html[lang="ar"] .text-\[16px\] { font-size: 16px; }
 html[lang="ar"] .text-lg { font-size: 18px; }
 html[lang="ar"] .text-xl { font-size: 20px; }
 
+/* Maintenance screen: the wrench turns back and forth as if tightening a bolt. */
+.maintenance-wrench {
+  animation: maintenance-wrench 1.6s ease-in-out infinite;
+  transform-origin: 70% 30%;
+}
+@keyframes maintenance-wrench {
+  0%, 100% { transform: rotate(0deg); }
+  40% { transform: rotate(-35deg); }
+  70% { transform: rotate(10deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .maintenance-wrench { animation: none; }
+}
+
 /* vaul adds a white ::after (200% tall) under every bottom sheet to hide the gap while dragging.
    Our sheets scroll (overflow-y-auto), so that block extended the scroll area and let the sheet
    scroll into blank white. Sheets are pinned to the frame bottom, so the block isn't needed. */

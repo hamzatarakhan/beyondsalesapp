@@ -6494,5 +6494,19 @@
     "share": "Share",
     "waiting": "Waiting for the customer to pay…",
     "anotherWay": "Pay another way"
+  },
+  "maintenance": {
+    "title": "We're under maintenance",
+    "message": "We're improving the system. Please try again shortly.",
+    "backBy": "Expected back: {{time}}",
+    "tryAgain": "Try again",
+    "stillDown": "Still under maintenance. Please try again shortly.",
+    "serviceTitle": "{{service}} is under maintenance",
+    "serviceMessage": "Other services are still available.",
+    "backHome": "Back to Home",
+    "prototypeHeading": "Prototype only — maintenance",
+    "prototypeSystem": "Whole system",
+    "prototypeBillPayment": "Bill Payment only",
+    "prototypeEnd": "Prototype only — end maintenance"
   }
 }

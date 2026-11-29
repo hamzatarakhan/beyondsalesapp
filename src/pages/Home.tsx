@@ -55,6 +55,7 @@ import BroadcastWidget from "@/components/BroadcastWidget";
 import UatTag from "@/components/UatTag";
 
 import SematiVerification from "@/components/SematiVerification";
+import { serviceInMaintenance } from "@/lib/maintenance";
 import { useBrand, Brand } from "@/contexts/BrandContext";
 import { useWidgets } from "@/contexts/WidgetsContext";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -489,7 +490,8 @@ const Home = () => {
       setSalesOrdersEntryOpen(true);
       return;
     }
-    if (!needsNafath(path)) {
+    // A service under maintenance shows its popup straight away — no verification first.
+    if (!needsNafath(path) || serviceInMaintenance(path)) {
       navigate(path);
       return;
     }
