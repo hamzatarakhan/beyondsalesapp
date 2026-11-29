@@ -6486,6 +6486,7 @@
     "prototypeHeading": "للنموذج الأولي فقط — الصيانة",
     "prototypeSystem": "النظام بالكامل",
     "prototypeBillPayment": "دفع الفواتير فقط",
-    "prototypeEnd": "للنموذج الأولي فقط — إنهاء الصيانة"
+    "prototypeEnd": "للنموذج الأولي فقط — إنهاء الصيانة",
+    "passwordTitle": "تشغيل وضع الصيانة"
   }
 }

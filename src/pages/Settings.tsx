@@ -3,7 +3,7 @@ import { ChevronRight, Check, X, Eye, EyeOff, GripVertical } from "lucide-react"
 import AppHeader from "@/components/AppHeader";
 import BottomNav from "@/components/BottomNav";
 import { Switch } from "@/components/ui/switch";
-import { setMaintenance, useMaintenance } from "@/lib/maintenance";
+import { setMaintenance, useMaintenance, type Maintenance } from "@/lib/maintenance";
 import { Input } from "@/components/ui/input";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -33,6 +33,8 @@ const SettingsPage = () => {
   const [searchPwOpen, setSearchPwOpen] = useState(false);
   const [searchPw, setSearchPw] = useState("");
   const [searchPwError, setSearchPwError] = useState(false);
+  // The maintenance switches share the same password sheet.
+  const [pwTarget, setPwTarget] = useState<"search" | keyof Maintenance>("search");
 
   const [faceId, setFaceId] = useState(true);
   const [biometrics, setBiometrics] = useState(true);
@@ -100,19 +102,26 @@ const SettingsPage = () => {
     setLangSheetOpen(false);
   };
 
-  const toggleServiceSearch = (on: boolean) => {
-    if (!on) {
-      setServiceSearchEnabled(false);
-      return;
-    }
+  // Turning something on asks for the password first; turning it off doesn't.
+  const askPassword = (target: "search" | keyof Maintenance) => {
+    setPwTarget(target);
     setSearchPw("");
     setSearchPwError(false);
     setSearchPwOpen(true);
   };
 
+  const toggleServiceSearch = (on: boolean) => {
+    if (!on) {
+      setServiceSearchEnabled(false);
+      return;
+    }
+    askPassword("search");
+  };
+
   const submitSearchPw = () => {
     if (searchPw === SERVICE_SEARCH_PASSWORD) {
-      setServiceSearchEnabled(true);
+      if (pwTarget === "search") setServiceSearchEnabled(true);
+      else setMaintenance({ [pwTarget]: true });
       setSearchPwOpen(false);
       setSearchPw("");
     } else {
@@ -159,7 +168,7 @@ const SettingsPage = () => {
               <p className="text-sm font-semibold text-foreground">{t(flag === "system" ? "maintenance.prototypeSystem" : "maintenance.prototypeBillPayment")}</p>
               <Switch
                 checked={maintenance[flag]}
-                onCheckedChange={(on) => setMaintenance({ [flag]: on })}
+                onCheckedChange={(on) => (on ? askPassword(flag) : setMaintenance({ [flag]: false }))}
                 aria-label={t(flag === "system" ? "maintenance.prototypeSystem" : "maintenance.prototypeBillPayment")}
               />
             </div>
@@ -431,7 +440,7 @@ const SettingsPage = () => {
             <X className="w-4 h-4 text-foreground" />
           </button>
           <DrawerHeader className="text-center pt-8">
-            <DrawerTitle className="text-lg font-semibold">{t("settings.serviceSearchPasswordTitle")}</DrawerTitle>
+            <DrawerTitle className="text-lg font-semibold">{t(pwTarget === "search" ? "settings.serviceSearchPasswordTitle" : "maintenance.passwordTitle")}</DrawerTitle>
           </DrawerHeader>
           <form
             className="px-4 pb-8 space-y-4"
