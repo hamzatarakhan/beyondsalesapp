@@ -10,7 +10,7 @@ import { SuccessBottomSheet } from "@/components/SuccessBottomSheet";
 import { PREPAID_PLANS, POSTPAID_PLANS, FRIENDI_PLANS } from "@/pages/NewActivation";
 import { useBrand } from "@/contexts/BrandContext";
 import PlanCard from "@/components/PlanCard";
-import PlanSelector from "@/components/activation/PlanSelector";
+import PlanSelector, { type Plan } from "@/components/activation/PlanSelector";
 import { useCvmOfferText, OfferRow, CvmOfferSuccessNote } from "@/components/CvmOfferBanner";
 import PayOption from "@/components/activation/PayOption";
 import WalletShortNotice from "@/components/WalletShortNotice";
@@ -369,6 +369,25 @@ const CustomerOffers3 = () => {
     const canConfirm = amountOk && (o.kind !== "migration" || !!migPlanObj) && (total === 0 || payMethod === "pos" || !walletShort);
     return { applied, amount, amountOk, plan, migPlanObj, planPrice, postpaidDiff, isBill, pay, total, walletShort, canConfirm };
   };
+  // An offer that is a plan, as the plan card shows it.
+  const planCardOf = (o: CvmOffer): Plan | null => {
+    const plan = "planTitle" in o ? planOf(o.planTitle) : undefined;
+    if (!plan) return null;
+    const { benefits } = offerText(o);
+    return {
+      ...plan,
+      badge: undefined,
+      bonuses: o.kind === "migration" ? plan.bonuses : o.kind === "btl" || !benefits ? [] : benefits.split(" · "),
+      offer: o.kind === "migration" ? { pct: o.discountPct, months: o.months } : undefined,
+    };
+  };
+  // Validity under the plan name; a label only where it says something the section heading doesn't.
+  const offerSubtitle = (o: CvmOffer) => (
+    <span>
+      {o.kind === "btl" ? `${t("customerOffers.tile.kickerSpecial")} • ` : o.kind === "changePlan" && o.renew ? `${t("customerOffers.renewRibbon")} • ` : ""}
+      {t("customerOffers.validUntil", { date: o.validUntil })}
+    </span>
+  );
   const sections = SECTIONS.map((s) => ({ ...s, offers: offers.filter((o) => s.kinds.includes(o.kind)) })).filter((s) => s.offers.length);
   const q = search.trim().toLowerCase();
   const matches = (o: CvmOffer) => {
@@ -551,6 +570,8 @@ const CustomerOffers3 = () => {
                 {visible.map((s) => {
                   // On "All" each type is one swipeable row with See all; a chip or See all shows the vertical list.
                   const rail = !seeAll && filter === "all" && s.offers.length > 1;
+                  const cards = rail ? s.offers.map(planCardOf) : [];
+                  const planCards = rail && cards.every(Boolean) ? (cards as Plan[]) : null;
                   return (
                   <div key={s.key} className="space-y-3">
                     {!seeAll && (
@@ -564,26 +585,29 @@ const CustomerOffers3 = () => {
                         )}
                       </div>
                     )}
+                    {planCards ? (
+                      // Same carousel as SIM Activation: the card in focus grows, its neighbours step back.
+                      <PlanSelector
+                        plans={planCards}
+                        keepOrder
+                        selectedPlan={(() => { const i = s.offers.findIndex((o) => o.id === pick); return i >= 0 ? i : null; })()}
+                        onSelect={(i) => setPick(s.offers[i].id)}
+                        subtitleFor={(card) => offerSubtitle(s.offers[planCards.indexOf(card)])}
+                      />
+                    ) : (
                     <OfferRail rail={rail}>
                     {s.offers.map((o) => {
-                      const { benefits } = offerText(o);
-                      const plan = "planTitle" in o ? planOf(o.planTitle) : undefined;
-                      if (plan) {
+                      const card = planCardOf(o);
+                      if (card) {
                         return (
                           <PlanCard
                             key={o.id}
-                            plan={{ ...plan, badge: undefined, bonuses: o.kind === "migration" ? plan.bonuses : o.kind === "btl" || !benefits ? [] : benefits.split(" · "), offer: o.kind === "migration" ? { pct: o.discountPct, months: o.months } : undefined }}
+                            plan={card}
                             selected={pick === o.id}
                             onSelect={() => setPick(o.id)}
-                            layout={layoutOf(plan.categories ?? [])}
-                            minsLabel={(plan.categories ?? []).includes("switch-postpaid") ? t("activation.plan.localMins") : t("activation.plan.flexMins")}
-                            // Validity under the plan name; a label only where it says something the section heading doesn't.
-                            subtitle={
-                              <span>
-                                {o.kind === "btl" ? `${t("customerOffers.tile.kickerSpecial")} • ` : o.kind === "changePlan" && o.renew ? `${t("customerOffers.renewRibbon")} • ` : ""}
-                                {t("customerOffers.validUntil", { date: o.validUntil })}
-                              </span>
-                            }
+                            layout={layoutOf(card.categories)}
+                            minsLabel={card.categories.includes("switch-postpaid") ? t("activation.plan.localMins") : t("activation.plan.flexMins")}
+                            subtitle={offerSubtitle(o)}
                           />
                         );
                       }
@@ -592,6 +616,7 @@ const CustomerOffers3 = () => {
                       );
                     }).map((card, i) => rail ? <div key={s.offers[i].id} className="snap-start shrink-0 w-[82%] [&>*]:h-full">{card}</div> : card)}
                     </OfferRail>
+                    )}
                   </div>
                   );
                 })}
