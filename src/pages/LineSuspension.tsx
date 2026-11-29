@@ -9,7 +9,6 @@ import PhoneNumberInput from "@/components/PhoneNumberInput";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { withErrorCode } from "@/lib/errorCode";
 import { VerifiedBanner } from "@/pages/NewActivation";
@@ -68,6 +67,7 @@ const LineSuspension = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
 
+  // Set by the search from the line's status: an active line is suspended, a suspended one restored.
   const [mode, setMode] = useState<Mode>("suspend");
   const [msisdn, setMsisdn] = useState("0501120001");
   const [checking, setChecking] = useState(false);
@@ -97,11 +97,6 @@ const LineSuspension = () => {
     setUnderstood(false);
   };
 
-  const changeMode = (m: Mode) => {
-    setMode(m);
-    clearLine();
-  };
-
   const changeMsisdn = (v: string) => {
     setMsisdn(v);
     clearLine();
@@ -116,14 +111,11 @@ const LineSuspension = () => {
       const found = DEMO_LINES.find((l) => l.msisdn === msisdn);
       if (!found) return setLookupError({ title: t("lineSuspension.notFoundTitle"), message: t("lineSuspension.notFound") });
       if (found.kind === "postpaid") return setLookupError({ title: t("lineSuspension.notEligibleTitle"), message: t("lineSuspension.notEligible") });
-      if (suspending && found.suspended) {
-        return setLookupError({ title: t("lineSuspension.alreadySuspendedTitle"), message: t("lineSuspension.alreadySuspended", { date: formatDate(found.suspensionStart! + VALIDITY_DAYS * DAY) }) });
-      }
       const nextAllowed = (found.suspensionStart ?? 0) + REPEAT_AFTER_DAYS * DAY;
-      if (suspending && Date.now() < nextAllowed) {
+      if (!found.suspended && Date.now() < nextAllowed) {
         return setLookupError({ title: t("lineSuspension.tooSoonTitle"), message: t("lineSuspension.tooSoon", { start: formatDate(found.suspensionStart!), date: formatDate(nextAllowed) }) });
       }
-      if (!suspending && !found.suspended) return setLookupError({ title: t("lineSuspension.notSuspendedTitle"), message: t("lineSuspension.notSuspended") });
+      setMode(found.suspended ? "restore" : "suspend");
       setLine(found);
     }, 800);
   };
@@ -187,21 +179,6 @@ const LineSuspension = () => {
       <AppHeader title={t("lineSuspension.title")} showBack onBackClick={() => navigate("/")} />
 
       <div className="px-4 space-y-4">
-        {/* Suspend / Restore — the app's underline tabs (same as Orders History / Broadcast) */}
-        <Tabs value={mode} onValueChange={(v) => changeMode(v as Mode)}>
-          <TabsList className="w-full grid grid-cols-2 bg-transparent p-0 h-auto border-b border-border rounded-none">
-            {(["suspend", "restore"] as Mode[]).map((m) => (
-              <TabsTrigger
-                key={m}
-                value={m}
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2.5 text-sm font-medium text-muted-foreground data-[state=active]:text-primary"
-              >
-                {t(`lineSuspension.mode.${m}`)}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-
         <div className="space-y-1.5">
           <label className="text-xs font-medium text-muted-foreground">{t("lineSuspension.msisdn")}</label>
           <div className="flex gap-2">
@@ -291,14 +268,16 @@ const LineSuspension = () => {
         )}
       </div>
 
-      {/* Sticky bottom — enabled once the line is found and every check is done */}
-      <div className="fixed bottom-0 start-0 end-0 bg-background border-t border-border px-4 py-3">
-        <div className="sm:max-w-[390px] mx-auto">
-          <Button className="w-full h-12 text-sm font-semibold rounded-full" disabled={!canConfirm} onClick={resolve}>
-            {t(`lineSuspension.confirm.${mode}`)}
-          </Button>
+      {/* Sticky bottom — appears with the line (its status names the action), enabled after the checks */}
+      {line && (
+        <div className="fixed bottom-0 start-0 end-0 bg-background border-t border-border px-4 py-3">
+          <div className="sm:max-w-[390px] mx-auto">
+            <Button className="w-full h-12 text-sm font-semibold rounded-full" disabled={!canConfirm} onClick={resolve}>
+              {t(`lineSuspension.confirm.${mode}`)}
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Lookup / eligibility error */}
       <Dialog open={!!lookupError} onOpenChange={(o) => { if (!o) setLookupError(null); }}>
