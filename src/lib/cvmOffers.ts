@@ -65,9 +65,17 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
       { id: "C-2", kind: "changePlan", planTitle: "Baqah 100", renew: true, validUntil: "30 Nov 2027", benefits: [{ kind: "minutes", amount: "500" }] },
       { id: "D-1", kind: "direct", validUntil: "25 Nov 2027", benefits: [{ kind: "social", amount: "2 GB" }] },
       { id: "D-2", kind: "direct", failsOptIn: true, validUntil: "25 Nov 2027", benefits: [{ kind: "idd", amount: "30" }] },
-      { id: "M-1", kind: "migration", planTitle: "Switch Postpaid 120", discountPct: 10, months: 6, validUntil: "31 Dec 2027" },
-      { id: "M-2", kind: "migration", planTitle: "Switch Postpaid 180", discountPct: 20, months: 3, validUntil: "31 Dec 2027" },
-      { id: "M-3", kind: "migration", planTitle: "Switch Postpaid 200", discountPct: 10, months: 6, validUntil: "31 Dec 2027" },
+      { id: "M-120A", kind: "migration", planTitle: "Switch Postpaid 120", discountPct: 10, months: 6, validUntil: "31 Dec 2027" },
+      { id: "M-120B", kind: "migration", planTitle: "Switch Postpaid 120", discountPct: 20, months: 3, validUntil: "31 Dec 2027" },
+      { id: "M-150A", kind: "migration", planTitle: "Switch Postpaid 150", discountPct: 10, months: 6, validUntil: "31 Dec 2027" },
+      { id: "M-150B", kind: "migration", planTitle: "Switch Postpaid 150", discountPct: 20, months: 3, validUntil: "31 Dec 2027" },
+      { id: "M-180A", kind: "migration", planTitle: "Switch Postpaid 180", discountPct: 10, months: 6, validUntil: "31 Dec 2027" },
+      { id: "M-180B", kind: "migration", planTitle: "Switch Postpaid 180", discountPct: 20, months: 3, validUntil: "31 Dec 2027" },
+      { id: "M-200A", kind: "migration", planTitle: "Switch Postpaid 200", discountPct: 10, months: 6, validUntil: "31 Dec 2027" },
+      { id: "M-200B", kind: "migration", planTitle: "Switch Postpaid 200", discountPct: 20, months: 3, validUntil: "31 Dec 2027" },
+      { id: "M-250A", kind: "migration", planTitle: "Switch Postpaid 250", discountPct: 10, months: 6, validUntil: "31 Dec 2027" },
+      { id: "M-250B", kind: "migration", planTitle: "Switch Postpaid 250", discountPct: 20, months: 3, validUntil: "31 Dec 2027" },
+      { id: "M-300A", kind: "migration", planTitle: "Switch Postpaid 300", discountPct: 10, months: 6, validUntil: "31 Dec 2027" },
     ],
   },
   {
@@ -147,15 +155,43 @@ export const offersOf = (msisdn: string) => {
   return CVM_CUSTOMERS.find((c) => c.msisdn === msisdn && c.status === "active")?.offers.filter((o) => !used.includes(o.id) && !isExpired(o));
 };
 
-/** The Prepaid to Postpaid offer on a plan, if the customer has one. */
-export const migrationOfferFor = (offers: CvmOffer[] | undefined, planTitle: string | null | undefined) =>
-  offers?.find((o): o is Extract<CvmOffer, { kind: "migration" }> => o.kind === "migration" && o.planTitle === planTitle);
+export type MigrationOffer = Extract<CvmOffer, { kind: "migration" }>;
+/** The offer the dealer picked on each plan, by plan title. */
+export type OfferChoice = Record<string, string>;
+/** A plan's offer as its card shows it: the one in use, and the others to pick from. */
+export interface PlanOffer {
+  pct: number;
+  months: number;
+  id?: string;
+  options?: { id: string; pct: number; months: number }[];
+  onPick?: (id: string) => void;
+}
+
+const migrationOffersOn = (offers: CvmOffer[] | undefined, planTitle: string | null | undefined) =>
+  offers?.filter((o): o is MigrationOffer => o.kind === "migration" && o.planTitle === planTitle) ?? [];
+
+/** The Prepaid to Postpaid offer in use on a plan: the picked one, or the plan's first. */
+export const migrationOfferFor = (offers: CvmOffer[] | undefined, planTitle: string | null | undefined, choice: OfferChoice = {}) => {
+  const onPlan = migrationOffersOn(offers, planTitle);
+  return onPlan.find((o) => o.id === choice[o.planTitle]) ?? onPlan[0];
+};
+
+/** The offers list shows one card per plan, so a plan's migration offers share it. */
+export const onePerPlan = (offers: CvmOffer[], choice: OfferChoice) =>
+  offers.filter((o) => o.kind !== "migration" || migrationOfferFor(offers, o.planTitle, choice) === o);
 
 /** Plans with the customer's migration offer attached, so their plan cards show the discount. */
-export const withMigrationOffers = <P extends { title: string }>(plans: P[], offers: CvmOffer[] | undefined): (P & { offer?: { pct: number; months: number } })[] =>
+export const withMigrationOffers = <P extends { title: string }>(
+  plans: P[],
+  offers: CvmOffer[] | undefined,
+  choice: OfferChoice = {},
+  onPick?: (planTitle: string, offerId: string) => void,
+): (P & { offer?: PlanOffer })[] =>
   plans.map((p) => {
-    const o = migrationOfferFor(offers, p.title);
-    return o ? { ...p, offer: { pct: o.discountPct, months: o.months } } : p;
+    const o = migrationOfferFor(offers, p.title, choice);
+    if (!o) return p;
+    const options = migrationOffersOn(offers, p.title).map((x) => ({ id: x.id, pct: x.discountPct, months: x.months }));
+    return { ...p, offer: { pct: o.discountPct, months: o.months, id: o.id, options, onPick: onPick && ((id: string) => onPick(p.title, id)) } };
   });
 
 /** The flow an offer opens, or null when it is opted into straight from the offers page. */

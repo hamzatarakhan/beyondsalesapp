@@ -8,7 +8,7 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/u
 import { useBrand } from "@/contexts/BrandContext";
 import { cn } from "@/lib/utils";
 import { PREPAID_PLANS, POSTPAID_PLANS, FRIENDI_PLANS } from "@/pages/NewActivation";
-import { offersOf, withMigrationOffers } from "@/lib/cvmOffers";
+import { offersOf, withMigrationOffers, type OfferChoice } from "@/lib/cvmOffers";
 
 type Direction = "pre-to-post" | "post-to-pre";
 
@@ -20,6 +20,7 @@ interface NavState {
   direction: Direction;
   chip?: string;
   selectedPlanTitle?: string;
+  offerChoice?: OfferChoice;
   msisdn: string;
   /** location.search from SubscriptionMigration (e.g. "?direction=pre-to-post" for the
    * direction-locked Option 2 services) — restored on the way back so the dealer lands on
@@ -44,7 +45,13 @@ const SubscriptionMigrationAllPlans = () => {
   const [cancelOpen, setCancelOpen] = useState(false);
 
   const planList = direction === "pre-to-post"
-    ? withMigrationOffers(POSTPAID_PLANS.filter((p) => p.categories.includes("switch-postpaid")), offersOf(initial.msisdn))
+    ? withMigrationOffers(
+        POSTPAID_PLANS.filter((p) => p.categories.includes("switch-postpaid")),
+        offersOf(initial.msisdn),
+        initial.offerChoice,
+        // Picking an offer here picks its plan and goes straight back with it.
+        (title, id) => pickPlan(title, { ...initial.offerChoice, [title]: id }),
+      )
     : isFriendi
     ? FRIENDI_PLANS.filter((p) => p.categories.some((c) => FM_MIGRATION_CATEGORIES.includes(c)))
     : PREPAID_PLANS.filter((p) => p.categories.some((c) => ELIGIBLE_PREPAID_CATEGORIES.includes(c)));
@@ -84,15 +91,15 @@ const SubscriptionMigrationAllPlans = () => {
   // have changed while just browsing here.
   const goBack = () => {
     navigate(`/subscription-migration${initial.backSearch ?? ""}`, {
-      state: { pickPlan: { msisdn: initial.msisdn, chip: initial.chip ?? "all", title: initial.selectedPlanTitle ?? "" } },
+      state: { pickPlan: { msisdn: initial.msisdn, chip: initial.chip ?? "all", title: initial.selectedPlanTitle ?? "", offerChoice: initial.offerChoice } },
     });
   };
 
-  const pickPlan = (title: string) => {
+  function pickPlan(title: string, offerChoice = initial.offerChoice) {
     navigate(`/subscription-migration${initial.backSearch ?? ""}`, {
-      state: { pickPlan: { msisdn: initial.msisdn, chip, title } },
+      state: { pickPlan: { msisdn: initial.msisdn, chip, title, offerChoice } },
     });
-  };
+  }
 
   return (
     <div className="mobile-container pb-8 min-h-screen bg-background">

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Gift, Signal, Globe, Phone, MessageSquare, Star, ChevronRight, X, Check, ChevronDown, Lock, ShieldCheck, MonitorPlay, Search, MapPin, CalendarClock } from "lucide-react";
 import { cn, formatValidity } from "@/lib/utils";
+import type { PlanOffer } from "@/lib/cvmOffers";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { useTranslation } from "react-i18next";
 import freeSubsIcons from "@/assets/free-subs-icons.svg.asset.json";
@@ -17,7 +18,7 @@ export interface PlanCardData {
   price: number;
   discount?: string | null;
   /** Customer-specific offer on this plan: `price` stays the full price, the card shows both. */
-  offer?: { pct: number; months: number };
+  offer?: PlanOffer;
   validityLabel?: string;
   validity?: string[];
   priceSuffix?: string;
@@ -570,8 +571,10 @@ const PlanCard = ({
   const isDataOnly = !plan.mins || plan.mins === "-";
   // Red tags on one row: the customer's plan offer first, then any "Bonus" tags (e.g. a Customer
   // Offers upgrade: "Bonus +10 GB data") — same look in every layout.
+  // A plan with more than one offer lists them as choices instead of a single tag.
+  const offerOptions = (plan.offer?.options?.length ?? 0) > 1 ? plan.offer!.options! : null;
   const tags = [
-    ...(plan.offer ? [t("activation.plan.offerTag", { pct: plan.offer.pct, months: plan.offer.months })] : []),
+    ...(plan.offer && !offerOptions ? [t("activation.plan.offerTag", { pct: plan.offer.pct, months: plan.offer.months })] : []),
     ...(plan.bonuses ?? []).map((bonus) => `${t("activation.plan.bonusPrefix")} ${bonus}`),
   ];
   const tagRow = tags.length > 0 ? (
@@ -587,6 +590,34 @@ const PlanCard = ({
     <>
       {/* A full-width strip in a see-through green, above the red tags. */}
       {subtitle && <ValidityChip className="mb-2">{subtitle}</ValidityChip>}
+      {offerOptions && (
+        <div role="radiogroup" aria-label={t("subscriptionMigration.offersChip")} className="grid grid-cols-2 gap-1.5 mb-2">
+          {offerOptions.map((o) => {
+            const on = o.id === plan.offer!.id;
+            return (
+              <button
+                key={o.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                disabled={disabled}
+                // Picking an offer picks its plan too, so the card's own tap must not also run.
+                onClick={(e) => { e.stopPropagation(); plan.offer!.onPick?.(o.id); }}
+                onKeyDown={(e) => e.stopPropagation()}
+                className={cn(
+                  "flex items-center gap-1.5 px-2 py-2 rounded-md text-[10px] font-semibold text-start leading-tight",
+                  on ? "border-[0.5px] bg-primary/10 border-primary/20 text-primary" : "border bg-card border-border/60 text-muted-foreground",
+                )}
+              >
+                <span className={cn("w-3 h-3 rounded-full border-2 flex items-center justify-center shrink-0", on ? "border-primary bg-primary" : "border-muted-foreground/30")}>
+                  {on && <span className="w-1 h-1 rounded-full bg-white" />}
+                </span>
+                {t("activation.plan.offerTag", { pct: o.pct, months: o.months })}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {tagRow}
     </>
   );

@@ -1,6 +1,6 @@
 import { withErrorCode } from "@/lib/errorCode";
 import { CvmOfferSuccessNote } from "@/components/CvmOfferBanner";
-import { cvmExit, useCvmOffer, discounted, markOffersUsed, migrationOfferFor, offersOf, withMigrationOffers } from "@/lib/cvmOffers";
+import { cvmExit, useCvmOffer, discounted, markOffersUsed, migrationOfferFor, offersOf, withMigrationOffers, type OfferChoice } from "@/lib/cvmOffers";
 import { useEffect, useMemo, useState } from "react";
 import { CANCEL_REASONS } from "@/lib/cancelReasons";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -260,6 +260,7 @@ const SubscriptionMigration = () => {
   const [targetSubType, setTargetSubType] = useState<"prepaid" | "basic-postpaid">("prepaid");
   const [planSearch, setPlanSearch] = useState("");
   const [offersOnly, setOffersOnly] = useState(true);
+  const [offerChoice, setOfferChoice] = useState<OfferChoice>({});
   const [termsAccepted, setTermsAccepted] = useState(false);
 
   // Checkout — OTP
@@ -364,9 +365,15 @@ const SubscriptionMigration = () => {
   // Prepaid to Postpaid shows the customer's plan offers on the plan cards.
   // Read once per customer, so marking them used on success doesn't blank the success sheet.
   const cvmOffers = useMemo(() => (direction === "pre-to-post" && customer ? offersOf(customer.msisdn) : undefined), [direction, customer]);
+  const switchPlans = POSTPAID_PLANS.filter((p) => p.categories.includes("switch-postpaid"));
+  // Picking an offer on a plan card picks that plan with it.
+  const pickPlanOffer = (title: string, id: string) => {
+    setOfferChoice((c) => ({ ...c, [title]: id }));
+    setSelectedPlan(switchPlans.findIndex((p) => p.title === title));
+  };
   const planList: Plan[] =
     direction === "pre-to-post"
-      ? withMigrationOffers(POSTPAID_PLANS.filter((p) => p.categories.includes("switch-postpaid")), cvmOffers)
+      ? withMigrationOffers(switchPlans, cvmOffers, offerChoice, pickPlanOffer)
       : isFriendi
       ? FRIENDI_PLANS.filter((p) => p.categories.some((c) => FM_MIGRATION_CATEGORIES.includes(c)))
       : PREPAID_PLANS.filter((p) => p.categories.some((c) => ELIGIBLE_PREPAID_CATEGORIES.includes(c)));
@@ -380,11 +387,12 @@ const SubscriptionMigration = () => {
   // it's staged in `pendingPlanPick` and applied by the effect below once `direction` is set.
   const [pendingPlanPick, setPendingPlanPick] = useState<{ chip: string; title: string } | null>(null);
   useEffect(() => {
-    const state = location.state as { pickPlan?: { msisdn: string; chip: string; title: string } } | null;
+    const state = location.state as { pickPlan?: { msisdn: string; chip: string; title: string; offerChoice?: OfferChoice } } | null;
     const pick = state?.pickPlan;
     if (!pick) return;
     setMsisdn(pick.msisdn);
     setPlanTypeChip(pick.chip);
+    setOfferChoice(pick.offerChoice ?? {});
     setPendingPlanPick({ chip: pick.chip, title: pick.title });
     setStep(1);
     navigate(location.pathname + location.search, { replace: true, state: null });
@@ -407,7 +415,7 @@ const SubscriptionMigration = () => {
   // Searching, or holding a plan without an offer, shows every plan so nothing gets hidden.
   const showOffers = offerCount > 0 && offersOnly && !planSearch.trim() && (!selectedPlanObj || !!selectedPlanObj.offer);
   // An offer on the plan means the full deposit: no waiver.
-  const planOffer = migrationOfferFor(cvmOffers, selectedPlanObj?.title);
+  const planOffer = migrationOfferFor(cvmOffers, selectedPlanObj?.title, offerChoice);
   const waived = depositWaiver && !planOffer;
   const deposit = waived ? 0 : planPrice;
   const creditLimit = Math.round(planPrice * 0.2 * 100) / 100;
@@ -525,6 +533,7 @@ const SubscriptionMigration = () => {
     setIsWhitelisted(false);
     setDepositWaiver(false);
     setSelectedPlan(null);
+    setOfferChoice({});
     setTermsAccepted(false);
     setOtpVerified(false);
     setPayMethod("wallet");
@@ -802,6 +811,7 @@ const SubscriptionMigration = () => {
                     direction,
                     chip: planTypeChip,
                     selectedPlanTitle: selectedPlanObj?.title,
+                    offerChoice,
                     msisdn,
                     backSearch: location.search,
                   },
