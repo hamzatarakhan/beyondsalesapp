@@ -181,15 +181,7 @@ const Home = () => {
     } catch {}
   }, []);
 
-  // Like Facebook: the header hides while scrolling down and only comes back on scrolling up (or at the top).
-  const [headerHidden, setHeaderHidden] = useState(false);
-  const headerLastTop = useRef(0);
   const handleHomeScroll = () => {
-    const y = scrollRef.current?.scrollTop ?? 0;
-    const dy = y - headerLastTop.current;
-    headerLastTop.current = y;
-    if (y <= 8 || dy < -4) setHeaderHidden(false);
-    else if (dy > 4) setHeaderHidden(true);
     if (scrollSaveScheduled.current) return;
     scrollSaveScheduled.current = true;
     requestAnimationFrame(() => {
@@ -815,7 +807,7 @@ const Home = () => {
   return (
     <div ref={scrollRef} onScroll={handleHomeScroll} className="mobile-container pb-24 bg-background h-[100dvh] overflow-y-auto scrollbar-hide">
       {/* Header */}
-      <header className={cn("sticky top-0 z-30 bg-background px-4 pt-4 pb-3 flex items-center justify-between transition-[opacity,transform] duration-200", headerHidden ? "opacity-0 -translate-y-2 pointer-events-none" : "opacity-100 translate-y-0")}>
+      <header className="px-4 pt-4 pb-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div>
             <div className="flex items-center gap-1.5 min-w-0">
@@ -870,9 +862,10 @@ const Home = () => {
         </div>
       )}
 
-      {/* Service search — filters the widgets below */}
+      {/* Service search — filters the widgets below. The only thing that stays at the top while
+          scrolling; the negative margin keeps the resting spacing unchanged. */}
       {searchEnabled && (
-      <div className="px-4 pb-4">
+      <div className="sticky top-0 z-30 bg-background -mt-3 px-4 pt-3 pb-4">
         <div className="relative">
           <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
           <input
