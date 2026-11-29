@@ -3642,7 +3642,9 @@
         "ye": "Yemen",
         "om": "Oman"
       },
-      "offerTag": "{{pct}}% off for {{months}} months"
+      "offerTag": "{{pct}}% off for {{months}} months",
+      "offerPct": "{{pct}}% off",
+      "offerFor": "for {{months}} months"
     },
     "checkout": {
       "title": "Checkout",

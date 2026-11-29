@@ -3580,7 +3580,9 @@
         "ye": "اليمن",
         "om": "عُمان"
       },
-      "offerTag": "خصم {{pct}}% لمدة {{months}} أشهر"
+      "offerTag": "خصم {{pct}}% لمدة {{months}} أشهر",
+      "offerPct": "خصم {{pct}}%",
+      "offerFor": "لمدة {{months}} أشهر"
     },
     "checkout": {
       "title": "الدفع",

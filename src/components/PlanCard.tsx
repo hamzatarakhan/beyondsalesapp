@@ -590,8 +590,9 @@ const PlanCard = ({
     <>
       {/* A full-width strip in a see-through green, above the red tags. */}
       {subtitle && <ValidityChip className="mb-2">{subtitle}</ValidityChip>}
+      {/* One switch with a half per offer; the card keeps its own radio, so the halves have none. */}
       {offerOptions && (
-        <div role="radiogroup" aria-label={t("subscriptionMigration.offersChip")} className="grid grid-cols-2 gap-1.5 mb-2">
+        <div role="radiogroup" aria-label={t("subscriptionMigration.offersChip")} className="grid grid-flow-col auto-cols-fr gap-1 mb-2 p-1 rounded-xl bg-card border border-border/60">
           {offerOptions.map((o) => {
             const on = o.id === plan.offer!.id;
             return (
@@ -605,14 +606,12 @@ const PlanCard = ({
                 onClick={(e) => { e.stopPropagation(); plan.offer!.onPick?.(o.id); }}
                 onKeyDown={(e) => e.stopPropagation()}
                 className={cn(
-                  "flex items-center gap-1.5 px-2 py-2 rounded-md text-[10px] font-semibold text-start leading-tight",
-                  on ? "border-[0.5px] bg-primary/10 border-primary/20 text-primary" : "border bg-card border-border/60 text-muted-foreground",
+                  "rounded-lg px-2 py-1.5 text-center border-[0.5px] transition-colors",
+                  on ? "bg-primary/10 border-primary/20 text-primary" : "border-transparent text-muted-foreground",
                 )}
               >
-                <span className={cn("w-3 h-3 rounded-full border-2 flex items-center justify-center shrink-0", on ? "border-primary bg-primary" : "border-muted-foreground/30")}>
-                  {on && <span className="w-1 h-1 rounded-full bg-white" />}
-                </span>
-                {t("activation.plan.offerTag", { pct: o.pct, months: o.months })}
+                <span className="block text-sm font-bold leading-tight">{t("activation.plan.offerPct", { pct: o.pct })}</span>
+                <span className="block text-[10px] font-medium leading-tight mt-0.5">{t("activation.plan.offerFor", { months: o.months })}</span>
               </button>
             );
           })}
