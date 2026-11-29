@@ -1701,13 +1701,6 @@ const NewActivation3 = () => {
         {/* ── Step 1 — Subscription Type ── */}
         {step === 1 && (
           <>
-            {fulfilmentLocked && (
-              <div className="rounded-2xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-900/20 dark:border-emerald-700 px-4 py-3">
-                <p className="text-[13px] font-medium text-emerald-700 dark:text-emerald-400">
-                  This customer already chose everything and paid online — just enter the KIT code and hand over the SIM.
-                </p>
-              </div>
-            )}
             {/* 1. SIM Type — locked to P-SIM on Continue Activation, since it's always a
                 physical handover there; only the KIT code is entered. Interactive pSIM/eSIM
                 choice otherwise. */}
