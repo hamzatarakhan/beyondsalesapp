@@ -76,7 +76,7 @@ const Banner = ({ label, value, tone: toneIn = "good", badge, note: noteIn, esti
       </div>
       {updating ? <UpdatingPill /> : estimate ? <EstimatePill /> : badge && <Pill>{badge}</Pill>}
     </div>
-    {updating ? <p className="text-2xl font-bold mt-2 text-muted-foreground"><NoValue /></p> : <p className={cn("text-2xl font-bold mt-2", tone === "bad" ? "text-rose-600" : tone === "none" ? "text-muted-foreground" : tone === "risk" ? "text-amber-700 dark:text-amber-300" : POS)}><Money v={value} /></p>}
+    {updating ? <p className={cn("text-2xl font-bold mt-2", POS)}><NoValue /></p> : <p className={cn("text-2xl font-bold mt-2", tone === "bad" ? "text-rose-600" : tone === "none" ? "text-muted-foreground" : tone === "risk" ? "text-amber-700 dark:text-amber-300" : POS)}><Money v={value} /></p>}
     {note && <p className={cn("text-xs mt-1", tone === "bad" ? "text-rose-600" : tone === "risk" ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>{note}</p>}
     {estimate && <MonthProgress tone={tone} />}
   </div>
@@ -858,7 +858,7 @@ const Overview = ({ go }: { go: (s: Screen) => void }) => {
       <div>
         <div className="rounded-2xl bg-sky-50 border border-sky-200 dark:bg-sky-500/10 dark:border-sky-500/30 p-3">
           <div className="flex items-center gap-2"><div className="w-7 h-7 rounded-lg bg-sky-100 text-sky-600 dark:bg-sky-500/20 flex items-center justify-center shrink-0"><Banknote className="w-4 h-4" /></div><p className="text-xs font-semibold text-foreground leading-tight">{t("commissionReport.myCommission")}</p>{period.estimate && <span className="ms-auto">{period.updating ? <UpdatingPill /> : <EstimatePill />}</span>}</div>
-          {period.updating ? <p className="text-xl font-bold mt-2 text-muted-foreground"><NoValue /></p> : <p className="text-xl font-bold mt-2 text-sky-600 dark:text-sky-400"><Money v={Math.round(11230 * period.factor)} /></p>}
+          {period.updating ? <p className="text-xl font-bold mt-2 text-sky-600 dark:text-sky-400"><NoValue /></p> : <p className="text-xl font-bold mt-2 text-sky-600 dark:text-sky-400"><Money v={Math.round(11230 * period.factor)} /></p>}
           {period.estimate && <MonthProgress tone="sky" />}
         </div>
       </div>
