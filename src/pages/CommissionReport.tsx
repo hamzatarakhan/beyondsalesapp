@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { addMonths, format, subDays } from "date-fns";
-import { ArrowDown, ArrowLeft, Banknote, Check, ChevronRight, Info, Search, SlidersHorizontal, User, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, Banknote, Check, ChevronRight, Info, Loader2, RefreshCw, Search, SlidersHorizontal, User, X } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import RiyalSymbol from "@/components/RiyalSymbol";
 import BrandLoadingOverlay from "@/components/BrandLoadingOverlay";
@@ -62,39 +62,49 @@ const IconBox = ({ tone = "good", children }: { tone?: "good" | "bad" | "none"; 
 );
 
 // `estimate`: month-in-progress figures. The Approved badge becomes "Estimated, not final" and the note says how fresh the data is.
-const Banner = ({ label, value, tone = "good", badge, note, estimate }: { label: string; value: number; tone?: "good" | "bad" | "none" | "risk"; badge?: string; note?: string; estimate?: boolean }) => (
+const Banner = ({ label, value, tone: toneIn = "good", badge, note: noteIn, estimate }: { label: string; value: number; tone?: "good" | "bad" | "none" | "risk"; badge?: string; note?: string; estimate?: boolean }) => {
+  const { t } = useTranslation();
+  const updating = useUpdating() && !!estimate;
+  const tone = toneIn;
+  const note = updating ? t("commissionReport.updatingNote") : noteIn;
+  return (
   <div className={cn("rounded-2xl px-4 py-3 border", tone === "good" ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/30" : tone === "none" ? "bg-card border-border" : tone === "risk" ? "bg-amber-50 border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/30" : "bg-rose-50 border-rose-200 dark:bg-rose-500/10 dark:border-rose-500/30")}>
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2">
         <IconBox tone={tone === "risk" ? "none" : tone}><Banknote className="w-4 h-4" /></IconBox>
         <span className="text-xs font-medium text-foreground">{label}</span>
       </div>
-      {estimate ? <EstimatePill /> : badge && <Pill>{badge}</Pill>}
+      {updating ? <UpdatingPill /> : estimate ? <EstimatePill /> : badge && <Pill>{badge}</Pill>}
     </div>
-    <p className={cn("text-2xl font-bold mt-2", tone === "bad" ? "text-rose-600" : tone === "none" ? "text-muted-foreground" : tone === "risk" ? "text-amber-700 dark:text-amber-300" : POS)}><Money v={value} /></p>
+    {updating ? <p className="text-2xl font-bold mt-2 text-muted-foreground"><NoValue /></p> : <p className={cn("text-2xl font-bold mt-2", tone === "bad" ? "text-rose-600" : tone === "none" ? "text-muted-foreground" : tone === "risk" ? "text-amber-700 dark:text-amber-300" : POS)}><Money v={value} /></p>}
     {note && <p className={cn("text-xs mt-1", tone === "bad" ? "text-rose-600" : tone === "risk" ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>{note}</p>}
     {estimate && <MonthProgress tone={tone} />}
   </div>
-);
+  );
+};
 
 const Chev = () => <ChevronRight className="w-4 h-4 text-primary shrink-0 rtl:rotate-180" />;
 
 const WeightChip = () => <span className="mt-1 inline-block px-2 py-0.5 rounded-md text-[10px] font-medium bg-sky-50 text-sky-700 border-[0.5px] border-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/30">Weight 100%</span>;
 
 // One plan line. `plain` = white card (My Plans list); default = grey inner card (My Plan card).
-const PlanRow = ({ title, sub, weight, value, onClick, danger, plain, missed, risk }: { title: string; sub?: string; weight?: boolean; value: number; onClick?: () => void; danger?: boolean; plain?: boolean; missed?: boolean; risk?: boolean }) => (
+const PlanRow = ({ title, sub, weight, value, onClick: onClickIn, danger, plain, missed, risk }: { title: string; sub?: string; weight?: boolean; value: number; onClick?: () => void; danger?: boolean; plain?: boolean; missed?: boolean; risk?: boolean }) => {
+  const updating = useUpdating();
+  const onClick = updating ? undefined : onClickIn;
+  return (
   <button type="button" onClick={onClick} disabled={!onClick}
     className={cn("w-full text-start flex items-center gap-3 rounded-xl px-3 py-3 disabled:cursor-default", plain ? "bg-card shadow-sm" : "bg-muted/50 border border-border/50")}>
     {danger && <IconBox tone="bad"><ArrowDown className="w-4 h-4" /></IconBox>}
     <div className="flex-1 min-w-0">
       <p className="text-[13px] font-medium text-foreground truncate">{title}</p>
-      {sub && <p className={cn("text-[11px] truncate mt-0.5", missed ? "text-rose-600" : risk ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>{sub}</p>}
+      {sub && !updating && <p className={cn("text-[11px] truncate mt-0.5", missed ? "text-rose-600" : risk ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>{sub}</p>}
       {weight && <WeightChip />}
     </div>
-    <span className="text-xs font-semibold">{missed ? <Money v={0} className="text-rose-600" /> : risk ? <Money v={0} className="text-muted-foreground" /> : value === 0 ? <Money v={0} className="text-muted-foreground" /> : <Money v={value} sign />}</span>
+    {updating ? <span className="text-xs font-semibold text-muted-foreground"><NoValue /></span> : <span className="text-xs font-semibold">{missed ? <Money v={0} className="text-rose-600" /> : risk ? <Money v={0} className="text-muted-foreground" /> : value === 0 ? <Money v={0} className="text-muted-foreground" /> : <Money v={value} sign />}</span>}
     {onClick && <Chev />}
   </button>
-);
+  );
+};
 
 // `fill` makes the chips share the row equally instead of scrolling, so a short fixed set always fits.
 // `clearable`: the first item means "no filter"; any other selected item shows as a red outline chip with ×, and tapping it
@@ -209,6 +219,15 @@ type ProgressStatus = "ready" | "updating" | "unavailable" | "off";
 // Demo: the nightly progress run's state (Off = progress switched off for the cycle plan, so no This month chip).
 const PROGRESS_DEMO: [string, ProgressStatus][] = [["Ready", "ready"], ["Updating", "updating"], ["Unavailable", "unavailable"], ["Off", "off"]];
 
+// The nightly run deletes and recalculates the running month (about 3 AM). Until it finishes there are no figures:
+// "--" instead of amounts (never a 0), an Updating tag, and no drill-downs or ranking.
+const useUpdating = () => useContext(PeriodContext)?.updating ?? false;
+// "--" in place of an amount: no value right now (never a 0, which is a real result).
+const NoValue = () => <span className="inline-flex items-center gap-1 tabular-nums"><RiyalSymbol /> --</span>;
+const UpdatingPill = () => {
+  const { t } = useTranslation();
+  return <Pill tone="wait"><Loader2 className="w-3 h-3 animate-spin" />{t("commissionReport.updating")}</Pill>;
+};
 const EstimatePill = () => {
   const { t } = useTranslation();
   return <Pill tone="wait">{t("commissionReport.estimate")}</Pill>;
@@ -283,7 +302,8 @@ const useCustomMonth = (first: string, { delayed, join, progress }: { delayed: b
     // An estimate covers the month so far, so its figures are that share of a full month.
     factor: estimate ? monthFactor(month) * (PROGRESS_DAY / PROGRESS_DAYS) : monthFactor(month),
     estimate,
-    progressReady: !estimate || progress === "ready",
+    progressReady: !estimate || progress !== "unavailable",
+    updating: estimate && progress === "updating",
     monthName: format(month, "MMMM"),
     join,
     // Last month's calculation can be delayed; the chip gets a dot and the report shows a Pending state.
@@ -430,7 +450,7 @@ const MyCommission = ({ go, member }: { go: (s: Screen) => void; member?: boolea
   const [size, setSize] = useState<keyof typeof PAYOUT_DEMO>("normal");
   const end = PAYOUT.findIndex((p) => p.date.getTime() === period.month.getTime());
   const payout = DEMO_NO_DATA ? [] : PAYOUT.map((p, i) => ({ ...p, v: PAYOUT_DEMO[size](p.v, i) }))
-    .map((p) => (period.estimate && p.date.getTime() === PROGRESS_MONTH.getTime() ? { ...p, v: Math.round((p.v * PROGRESS_DAY) / PROGRESS_DAYS) } : p)).slice(0, (end === -1 ? 11 : end) + 1).filter((p) => !period.join || p.date.getTime() >= period.join.getTime()).slice(-Number(range));
+    .map((p) => (period.estimate && p.date.getTime() === PROGRESS_MONTH.getTime() ? { ...p, v: Math.round((p.v * PROGRESS_DAY) / PROGRESS_DAYS) } : p)).slice(0, (end === -1 ? 11 : end) + 1).filter((p) => !(period.updating && p.date.getTime() === PROGRESS_MONTH.getTime())).filter((p) => !period.join || p.date.getTime() >= period.join.getTime()).slice(-Number(range));
   const rangeTitle = t(`commissionReport.${RANGES.find(([k]) => k === range)![1]}`);
   const pending = period.pending;
   const max = Math.max(...payout.filter((p) => !(pending && p.date.getTime() === period.month.getTime())).map((p) => p.v));
@@ -473,7 +493,7 @@ const MyCommission = ({ go, member }: { go: (s: Screen) => void; member?: boolea
       <Card>
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-base font-semibold text-foreground">{t("commissionReport.myPlan")}</h3>
-          <button type="button" onClick={() => go("plans")} className="text-sm font-medium text-blue-600 dark:text-blue-400 [[data-brand=friendi]_&]:text-primary dark:[[data-brand=friendi]_&]:text-primary flex items-center gap-0.5">{t("commissionReport.seeAll")} <ChevronRight className="w-4 h-4 rtl:rotate-180" /></button>
+          {!period.updating && <button type="button" onClick={() => go("plans")} className="text-sm font-medium text-blue-600 dark:text-blue-400 [[data-brand=friendi]_&]:text-primary dark:[[data-brand=friendi]_&]:text-primary flex items-center gap-0.5">{t("commissionReport.seeAll")} <ChevronRight className="w-4 h-4 rtl:rotate-180" /></button>}
         </div>
         {DEMO_NO_DATA ? <EmptyState title={t("commissionReport.noPlansTitle")} hint={t("commissionReport.noPlansHint")} compact /> : (
         <div className="space-y-3">
@@ -837,20 +857,27 @@ const Overview = ({ go }: { go: (s: Screen) => void }) => {
       <>
       <div>
         <div className="rounded-2xl bg-sky-50 border border-sky-200 dark:bg-sky-500/10 dark:border-sky-500/30 p-3">
-          <div className="flex items-center gap-2"><div className="w-7 h-7 rounded-lg bg-sky-100 text-sky-600 dark:bg-sky-500/20 flex items-center justify-center shrink-0"><Banknote className="w-4 h-4" /></div><p className="text-xs font-semibold text-foreground leading-tight">{t("commissionReport.myCommission")}</p>{period.estimate && <span className="ms-auto"><EstimatePill /></span>}</div>
-          <p className="text-xl font-bold mt-2 text-sky-600 dark:text-sky-400"><Money v={Math.round(11230 * period.factor)} /></p>
+          <div className="flex items-center gap-2"><div className="w-7 h-7 rounded-lg bg-sky-100 text-sky-600 dark:bg-sky-500/20 flex items-center justify-center shrink-0"><Banknote className="w-4 h-4" /></div><p className="text-xs font-semibold text-foreground leading-tight">{t("commissionReport.myCommission")}</p>{period.estimate && <span className="ms-auto">{period.updating ? <UpdatingPill /> : <EstimatePill />}</span>}</div>
+          {period.updating ? <p className="text-xl font-bold mt-2 text-muted-foreground"><NoValue /></p> : <p className="text-xl font-bold mt-2 text-sky-600 dark:text-sky-400"><Money v={Math.round(11230 * period.factor)} /></p>}
           {period.estimate && <MonthProgress tone="sky" />}
         </div>
       </div>
-      <div className="rounded-2xl bg-amber-50 border border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/30 px-3 py-3 flex items-center gap-3">
+      {!period.updating && <div className="rounded-2xl bg-amber-50 border border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/30 px-3 py-3 flex items-center gap-3">
         <div className="w-7 h-7 rounded-full bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center shrink-0"><Info className="w-4 h-4 text-amber-600" /></div>
         <div><p className="text-xs font-semibold text-amber-600 dark:text-amber-300">{t("commissionReport.needsAttention")}</p><p className="text-xs text-foreground/80">{t(period.estimate ? "commissionReport.needsAttentionSubSoFar" : "commissionReport.needsAttentionSub", { n: 6 })}</p></div>
-      </div>
+      </div>}
       <Card>
         <div className="flex items-center justify-between mb-2">
           <h3 className="text-base font-semibold text-foreground">{t("commissionReport.dealersCommission")}</h3>
-          <button type="button" onClick={() => go("members")} className="text-sm font-medium text-blue-600 dark:text-blue-400 [[data-brand=friendi]_&]:text-primary dark:[[data-brand=friendi]_&]:text-primary flex items-center gap-0.5">{t("commissionReport.seeAll")} <ChevronRight className="w-4 h-4 rtl:rotate-180" /></button>
+          {!period.updating && <button type="button" onClick={() => go("members")} className="text-sm font-medium text-blue-600 dark:text-blue-400 [[data-brand=friendi]_&]:text-primary dark:[[data-brand=friendi]_&]:text-primary flex items-center gap-0.5">{t("commissionReport.seeAll")} <ChevronRight className="w-4 h-4 rtl:rotate-180" /></button>}
         </div>
+        {period.updating ? (
+          <div className="flex flex-col items-center text-center py-6">
+            <div className="w-11 h-11 rounded-full bg-amber-50 dark:bg-amber-500/15 flex items-center justify-center"><RefreshCw className="w-5 h-5 text-amber-600" /></div>
+            <p className="mt-3 text-sm font-semibold text-foreground">{t("commissionReport.updatingRanking")}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t("commissionReport.progressUpdatingHint")}</p>
+          </div>
+        ) : <>
         <Tabs items={[["top", t("commissionReport.top5")], ["low", t("commissionReport.lowest5")]]} value={top} onChange={setTop} />
         {list.length === 0 && <EmptyState title={t("commissionReport.noDealersTitle")} hint={t("commissionReport.noDealersHint")} compact />}
         <div className="mt-3 space-y-2.5">
@@ -862,6 +889,7 @@ const Overview = ({ go }: { go: (s: Screen) => void }) => {
             </div>
           ))}
         </div>
+        </>}
       </Card>
       </>
       {sheetEl}
