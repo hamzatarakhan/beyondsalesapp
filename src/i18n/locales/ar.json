@@ -634,7 +634,8 @@
     "raiseTechTicket": "فتح تذكرة فنية",
     "techTicketRaised": "تم فتح التذكرة الفنية",
     "techTicketDesc": "سيقوم فريقنا الفني بمراجعة هذه العملية غير الناجحة والتواصل معك.",
-    "ticket": "التذكرة:"
+    "ticket": "التذكرة:",
+    "accountType": "نوع الحساب"
   },
   "customerRecharge": {
     "title": "شحن رصيد العميل",

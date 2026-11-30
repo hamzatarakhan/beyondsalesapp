@@ -631,7 +631,8 @@
     "raiseTechTicket": "Raise Tech Ticket",
     "techTicketRaised": "Tech Ticket Raised",
     "techTicketDesc": "Our technical team will look into this failed payment and follow up with you.",
-    "ticket": "Ticket:"
+    "ticket": "Ticket:",
+    "accountType": "Account type"
   },
   "customerRecharge": {
     "title": "Customer Recharge",
