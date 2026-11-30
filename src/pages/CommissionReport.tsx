@@ -63,10 +63,9 @@ const IconBox = ({ tone = "good", children }: { tone?: "good" | "bad" | "none"; 
 
 // `estimate`: month-in-progress figures. The Approved badge becomes "Estimated, not final" and the note says how fresh the data is.
 const Banner = ({ label, value, tone: toneIn = "good", badge, note: noteIn, estimate }: { label: string; value: number; tone?: "good" | "bad" | "none" | "risk"; badge?: string; note?: string; estimate?: boolean }) => {
-  const { t } = useTranslation();
   const updating = useUpdating() && !!estimate;
   const tone = toneIn;
-  const note = updating ? t("commissionReport.updatingNote") : noteIn;
+  const note = updating ? undefined : noteIn;
   return (
   <div className={cn("rounded-2xl px-4 py-3 border", tone === "good" ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/30" : tone === "none" ? "bg-card border-border" : tone === "risk" ? "bg-amber-50 border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/30" : "bg-rose-50 border-rose-200 dark:bg-rose-500/10 dark:border-rose-500/30")}>
     <div className="flex items-center justify-between">
