@@ -1098,8 +1098,8 @@
     "cancel": "Cancel"
   },
   "customerSearch": {
-    "tabId": "By ID",
-    "tabMsisdn": "By MSISDN",
+    "tabId": "ID",
+    "tabMsisdn": "MSISDN",
     "testIdsHeading": "test IDs",
     "testMsisdnDescription": "Use these to try every case. OTP 1111 is wrong, any other code passes. This box won't appear in the real implementation.",
     "testNoteAllStatuses": "Overdue, Vnet, terminated, disconnected and suspended lines",
@@ -1142,7 +1142,8 @@
     "msisdn": "MSISDN",
     "iccid": "ICCID",
     "email": "Email",
-    "activationDate": "Activation Date"
+    "activationDate": "Activation Date",
+    "searchBy": "Search by"
   },
   "simStatusCheck": {
     "title": "SIM Status Check",

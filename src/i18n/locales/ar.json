@@ -1115,8 +1115,8 @@
     "otpSentTo": "لقد أرسلنا رمزاً مكوناً من 4 أرقام إلى {{number}}."
   },
   "customerSearch": {
-    "tabId": "برقم الهوية",
-    "tabMsisdn": "برقم MSISDN",
+    "tabId": "الهوية",
+    "tabMsisdn": "MSISDN",
     "testIdsHeading": "هويات تجريبية",
     "testMsisdnDescription": "استخدم هذه الأرقام لتجربة كل الحالات. رمز التحقق 1111 خاطئ وأي رمز آخر صحيح. لن يظهر هذا المربع في النسخة الفعلية.",
     "testNoteAllStatuses": "خطوط متأخرة السداد وVnet ومنتهية ومفصولة وموقوفة",
@@ -1159,7 +1159,8 @@
     "msisdn": "رقم الجوال",
     "iccid": "رقم الشريحة (ICCID)",
     "email": "البريد الإلكتروني",
-    "activationDate": "تاريخ التفعيل"
+    "activationDate": "تاريخ التفعيل",
+    "searchBy": "البحث بواسطة"
   },
   "simStatusCheck": {
     "title": "التحقق من حالة الشريحة",

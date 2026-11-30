@@ -10,7 +10,7 @@ import SematiVerification from "@/components/SematiVerification";
 import RiyalSymbol from "@/components/RiyalSymbol";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import SimCard from "@/components/activation/SimCard";
 import { cn } from "@/lib/utils";
 import { BILL_STATUS_STYLE, DEMO_ACCOUNTS, STATUS_STYLE, billTotal, totalDueOf, type BillAccount } from "@/lib/billAccounts";
 import { offersOf } from "@/lib/cvmOffers";
@@ -257,7 +257,7 @@ const CustomerSearch = () => {
     setLookupError(null);
     setOpenHistory([]);
   };
-  const changeTab = (v: string) => { setTab(v as SearchTab); clearResult(); };
+  const changeTab = (v: SearchTab) => { if (v === tab) return; setTab(v); clearResult(); };
   const changeIdNumber = (v: string) => { setIdNumber(v); clearResult(); };
   const changeMsisdn = (v: string) => { setMsisdn(v); clearResult(); };
 
@@ -440,20 +440,14 @@ const CustomerSearch = () => {
       <AppHeader title={t("customerSearch.title")} showBack onBackClick={() => navigate("/")} />
 
       <div className="px-4 space-y-4">
-        {/* The app's underline tabs (same as Orders History / Broadcast) */}
-        <Tabs value={tab} onValueChange={changeTab}>
-          <TabsList className="w-full grid grid-cols-2 bg-transparent p-0 h-auto border-b border-border rounded-none">
-            {(["id", "msisdn"] as SearchTab[]).map((v) => (
-              <TabsTrigger
-                key={v}
-                value={v}
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-2.5 text-sm font-medium text-muted-foreground data-[state=active]:text-primary"
-              >
-                {t(v === "id" ? "customerSearch.tabId" : "customerSearch.tabMsisdn")}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        {/* Same selector cards as Bill Payment's "Search bills by". */}
+        <section className="space-y-3">
+          <h3 className="text-sm font-semibold text-foreground">{t("customerSearch.searchBy")}</h3>
+          <div className="grid grid-cols-2 gap-3">
+            <SimCard active={tab === "id"} label={t("customerSearch.tabId")} icon={IdCard} onClick={() => changeTab("id")} />
+            <SimCard active={tab === "msisdn"} label={t("customerSearch.tabMsisdn")} icon={Phone} onClick={() => changeTab("msisdn")} />
+          </div>
+        </section>
 
         {tab === "id" ? (
           <Field label={t("customerSearch.idNumber")}>
