@@ -794,7 +794,7 @@ const SubscriptionMigration = () => {
 
             {/* A customer with offers starts on the first shared one — same chips as Customer Offers. */}
             {offerGroups.filters.length > 0 && (
-              <OfferPlanChips filters={offerGroups.filters} value={activeFilter} total={planList.length} onChange={pickOfferFilter} />
+              <OfferPlanChips filters={offerGroups.filters} value={activeFilter} showAll onChange={pickOfferFilter} />
             )}
 
             {/* Search + View all plans, side by side — same pattern as SIM Activation's

@@ -452,7 +452,7 @@ const CustomerOffers3 = () => {
   const isChosen = (title: string) => title === migPlan && shownMigrationOffer(offers, title, activeMigFilter, offerChoice)?.id === chosenOffer?.id;
   const shownPlans = activeMigFilter === "all" ? migPlans : migPlans.filter((p) => p.offer);
   const migChips = offerGroups.filters.length > 0 && (
-    <OfferPlanChips filters={offerGroups.filters} value={activeMigFilter} total={migPlans.length} onChange={pickMigFilter} />
+    <OfferPlanChips filters={offerGroups.filters} value={activeMigFilter} showAll onChange={pickMigFilter} />
   );
   const specialPlans = activeMigFilter !== "all" && (
     <SpecialPlanOffers

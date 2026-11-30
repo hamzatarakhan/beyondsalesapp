@@ -4,34 +4,35 @@ import type { Plan } from "@/components/activation/PlanSelector";
 import type { MigrationOffer, OfferFilter, OfferFilterOption } from "@/lib/cvmOffers";
 import { cn } from "@/lib/utils";
 
-/** A shared offer's name: "10% for 6 months", or only the duration when plans differ in discount. */
+/** A shared offer's short name: "10% off · 6 mo", or only the duration when plans differ in discount. */
 export const useOfferFilterLabel = () => {
   const { t } = useTranslation();
   return (f: OfferFilterOption) =>
     f.pct != null ? t("subscriptionMigration.offerFilter", { pct: f.pct, months: f.months }) : t("subscriptionMigration.monthsFilter", { months: f.months });
 };
 
-/** Filters a Prepaid to Postpaid plan list by the offers its plans share. Pass `total` where the
- * list must still be able to show every plan. */
+/** Compact one-row filters for the offers Prepaid to Postpaid plans share. Pass `showAll` where
+ * the list must still be able to show every plan. */
 const OfferPlanChips = ({
   filters,
   value,
-  total,
+  showAll,
   onChange,
 }: {
   filters: OfferFilterOption[];
   value: OfferFilter;
-  total?: number;
+  showAll?: boolean;
   onChange: (value: OfferFilter) => void;
 }) => {
   const { t } = useTranslation();
   const label = useOfferFilterLabel();
-  const chips: { value: OfferFilter; label: string; count: number }[] = [
-    ...filters.map((f) => ({ value: f.months, label: label(f), count: f.plans })),
-    ...(total != null ? [{ value: "all" as const, label: t("subscriptionMigration.chipAll"), count: total }] : []),
+  // The short label is read out in full by screen readers.
+  const chips: { value: OfferFilter; label: string; full?: string }[] = [
+    ...filters.map((f) => ({ value: f.months, label: label(f), full: f.pct != null ? t("activation.plan.offerTag", { pct: f.pct, months: f.months }) : undefined })),
+    ...(showAll ? [{ value: "all" as const, label: t("subscriptionMigration.chipAll") }] : []),
   ];
   return (
-    <div className="flex gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+    <div className="flex gap-1.5 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
       {chips.map((c) => {
         const on = value === c.value;
         return (
@@ -39,14 +40,14 @@ const OfferPlanChips = ({
             key={c.value}
             type="button"
             aria-pressed={on}
+            aria-label={c.full}
             onClick={() => onChange(c.value)}
             className={cn(
-              "px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5",
+              "px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors",
               on ? "bg-primary text-white" : "bg-card text-foreground shadow-sm",
             )}
           >
             {c.label}
-            <span className={cn("min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-semibold flex items-center justify-center", on ? "bg-white/25 text-white" : "bg-primary text-primary-foreground")}>{c.count}</span>
           </button>
         );
       })}
