@@ -82,6 +82,8 @@ const LineSuspension = () => {
   const [otpError, setOtpError] = useState(false);
   const [otpSecondsLeft, setOtpSecondsLeft] = useState(30);
   const [understood, setUnderstood] = useState(false);
+  // Suspension only: another number to reach the customer on, since this line goes quiet.
+  const [contact, setContact] = useState("");
   const [successOpen, setSuccessOpen] = useState(false);
   const [failureOpen, setFailureOpen] = useState(false);
   const [orderId, setOrderId] = useState("");
@@ -95,6 +97,7 @@ const LineSuspension = () => {
     setVerified(false);
     setOtpVerified(false);
     setUnderstood(false);
+    setContact("");
   };
 
   const changeMsisdn = (v: string) => {
@@ -158,7 +161,10 @@ const LineSuspension = () => {
     (document.getElementById("line-suspension-otp-0") as HTMLInputElement | null)?.focus();
   };
 
-  const canConfirm = !!line && verified && otpVerified && (!suspending || understood);
+  // Optional, but if entered it must be a mobile number other than the one being suspended.
+  const contactError = !contact ? null : !/^05\d{8}$/.test(contact) ? "contactInvalid" : contact === line?.msisdn ? "contactSameAsLine" : null;
+  // A suspended line can't receive an OTP, so restoring needs customer verification only.
+  const canConfirm = !!line && verified && (!suspending || (otpVerified && understood && !contactError));
 
   const resolve = () => {
     setFailureOpen(false);
@@ -206,6 +212,15 @@ const LineSuspension = () => {
 
         {line && (
           <>
+            {!suspending && (
+              <div className="rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-4 py-3 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <p className="text-xs text-amber-700 dark:text-amber-300 leading-snug">
+                  {t("lineSuspension.alreadySuspended", { date: formatDate(line.suspensionStart! + VALIDITY_DAYS * DAY) })}
+                </p>
+              </div>
+            )}
+
             <Card title={t("lineSuspension.lineDetails")} icon={Phone}>
               <Row label={t("lineSuspension.msisdn")} value={line.msisdn} />
               <Row label={t("lineSuspension.lineType")} value={kindLabel(line.kind)} />
@@ -226,6 +241,15 @@ const LineSuspension = () => {
               </Card>
             )}
 
+            {suspending && (
+              <Card title={t("lineSuspension.contactTitle")} icon={Phone}>
+                <PhoneNumberInput value={contact} onChange={setContact} error={!!contactError && contact.length === 10} icon={<Phone className="w-4 h-4" />} />
+                <p className={cn("text-[11px] mt-2", contactError && contact.length === 10 ? "text-destructive" : "text-muted-foreground")}>
+                  {t(`lineSuspension.${contactError && contact.length === 10 ? contactError : "contactHint"}`)}
+                </p>
+              </Card>
+            )}
+
             <Card title={t("lineSuspension.customerVerification")} icon={Phone}>
               {verified ? (
                 <VerifiedBanner label={t("lineSuspension.customerVerified")} />
@@ -234,18 +258,20 @@ const LineSuspension = () => {
               )}
             </Card>
 
-            <Card title={t("lineSuspension.otp")} icon={Phone}>
-              {otpVerified ? (
-                <VerifiedBanner label={t("lineSuspension.otpVerified")} />
-              ) : (
-                <>
-                  <Button variant="outline" className="w-full disabled:opacity-50" disabled={!verified} onClick={() => setOtpOpen(true)}>{t("lineSuspension.sendOtp")}</Button>
-                  <p className="text-[11px] text-muted-foreground mt-2">
-                    {verified ? t("lineSuspension.codeSentTo", { number: msisdn }) : t("lineSuspension.completeVerificationFirst")}
-                  </p>
-                </>
-              )}
-            </Card>
+            {suspending && (
+              <Card title={t("lineSuspension.otp")} icon={Phone}>
+                {otpVerified ? (
+                  <VerifiedBanner label={t("lineSuspension.otpVerified")} />
+                ) : (
+                  <>
+                    <Button variant="outline" className="w-full disabled:opacity-50" disabled={!verified} onClick={() => setOtpOpen(true)}>{t("lineSuspension.sendOtp")}</Button>
+                    <p className="text-[11px] text-muted-foreground mt-2">
+                      {verified ? t("lineSuspension.codeSentTo", { number: msisdn }) : t("lineSuspension.completeVerificationFirst")}
+                    </p>
+                  </>
+                )}
+              </Card>
+            )}
 
             {suspending && (
               <section className="bg-card rounded-2xl p-4 shadow-sm">
