@@ -1453,7 +1453,8 @@ const NewActivation3 = () => {
     if (showHandoverOption && isDealerHandover && !deviceSerialNumber.trim()) missing.push(t("activation3.handover.deviceSerialNumber"));
     if (!customerVerified) missing.push(t("activation3.checkout.customerVerification"));
     if (otpRequired && !otpVerified) missing.push(t("activation3.checkout.otp"));
-    if (showNafith && !nafithVerified) missing.push(t("activation3.checkout.nafath"));
+    // Nafith no longer blocks Pay: it opens right after Pay is tapped (was required here before).
+    // if (showNafith && !nafithVerified) missing.push(t("activation3.checkout.nafath"));
     if (!customerSig) missing.push(t("activation3.checkout.customerSig"));
     if (!dealerSig) missing.push(t("activation3.checkout.dealerSig"));
     if (!terms) missing.push(t("activation3.checkout.terms"));
@@ -3070,7 +3071,8 @@ const NewActivation3 = () => {
               </SectionCard>
             )}
 
-            {/* Nafith Verification — Switch Postpaid (vanity + commitment) or Vnet only; enabled only after OTP Verification */}
+            {/* Nafith Verification card hidden: Nafith now opens after the dealer taps Pay (see the Pay
+                button below). Kept commented in case we need to bring the checkout step back.
             {showNafith && (
               <SectionCard title={t("activation3.checkout.nafath")} required>
                 {nafithVerified ? (
@@ -3087,6 +3089,7 @@ const NewActivation3 = () => {
                 )}
               </SectionCard>
             )}
+            */}
 
             {/* Allow Promotional Calls — every mobile line except 5G MBB and Vnet */}
             {showPromoCalls && (
@@ -3168,7 +3171,7 @@ const NewActivation3 = () => {
               <Button className="w-full h-12 text-sm font-semibold rounded-full" disabled={!canContinue} onClick={onContinue}>{t("activation3.continue")}</Button>
             </>
           ) : (
-            <Button className="w-full h-12 text-sm font-semibold rounded-full" disabled={!canPay} onClick={() => setPayConfirmOpen(true)}>
+            <Button className="w-full h-12 text-sm font-semibold rounded-full" disabled={!canPay} onClick={() => (showNafith && !nafithVerified ? setNafithVerifyOpen(true) : setPayConfirmOpen(true))}>
               {total === 0 ? t("activation3.checkout.submit") : <>{t("activation3.checkout.pay")} <RiyalSymbol /> {total.toFixed(2)}</>}
             </Button>
           )}
@@ -3179,7 +3182,12 @@ const NewActivation3 = () => {
       <SematiVerification open={customerVerifyOpen} audience="customer" allowedMethods={ID_TYPE_VERIFICATION_METHODS[idType]} onClose={() => setCustomerVerifyOpen(false)} onVerified={() => { setCustomerVerifyOpen(false); setCustomerVerified(true); }} />
 
       <BrandLoadingOverlay open={optionSwitching || activationSubmitting} />
-      <NafithVerificationModal open={nafithVerifyOpen} onClose={() => setNafithVerifyOpen(false)} onVerified={() => { setNafithVerifyOpen(false); setNafithVerified(true); }} />
+      <NafithVerificationModal open={nafithVerifyOpen} onClose={() => setNafithVerifyOpen(false)} onVerified={() => {
+        // Nafith is opened from Pay, so once it's verified carry straight on to the payment confirmation.
+        setNafithVerifyOpen(false);
+        setNafithVerified(true);
+        window.setTimeout(() => setPayConfirmOpen(true), 250);
+      }} />
 
       {/* Fulfilment: QR scan lookup — full-screen camera-style view, no hardware access */}
       {qrScanOpen && (
