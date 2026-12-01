@@ -862,6 +862,10 @@ const NewActivation3 = () => {
   // Change held back while the dealer confirms losing the free-with-commitment offer
   // (plan / subscription / line type changed after picking a committed vanity number).
   const [commitmentLossAction, setCommitmentLossAction] = useState<(() => void) | null>(null);
+  // Set once the dealer confirms that popup: the number is no longer tied to the plan, so it stays
+  // paid and the free/paid "Change" link is hidden. Cleared when a different number is picked.
+  const [commitmentReleased, setCommitmentReleased] = useState(false);
+  useEffect(() => { setCommitmentReleased(false); }, [phone]);
 
   // ---------- Derived flags ----------
   // Plans catalogue — Line Type (Mobile/Data) and Subscription (Prepaid/Postpaid) are two
@@ -2425,13 +2429,15 @@ const NewActivation3 = () => {
                                   {t("activation3.vanity.paidOption")}
                                 </span>
                               )}
-                              <button
-                                type="button"
-                                onClick={() => { setVanityCommitmentDraft(vanityCommitment); setChangeOptionOpen(true); }}
-                                className="text-link text-[11px] font-semibold"
-                              >
-                                {t("activation3.vanity.change")}
-                              </button>
+                              {!commitmentReleased && (
+                                <button
+                                  type="button"
+                                  onClick={() => { setVanityCommitmentDraft(vanityCommitment); setChangeOptionOpen(true); }}
+                                  className="text-link text-[11px] font-semibold"
+                                >
+                                  {t("activation3.vanity.change")}
+                                </button>
+                              )}
                             </div>
                           </div>
                         );
@@ -3316,6 +3322,7 @@ const NewActivation3 = () => {
                 setCommitmentLossAction(null);
                 setVanityCommitment(false);
                 setVanityCommitmentDraft(false);
+                setCommitmentReleased(true);
                 action?.();
               }}
               className="w-full py-3 rounded-full bg-[#E30613] text-white font-semibold text-sm"
