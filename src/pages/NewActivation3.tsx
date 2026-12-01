@@ -3473,8 +3473,8 @@ const NewActivation3 = () => {
               </h4>
               <p className="text-xs text-muted-foreground mb-4">{t("activation3.vanity.choosePrompt")}</p>
               {/* The only place the commitment rule is explained: changing plan / prepaid later drops it. */}
-              <div className="rounded-2xl bg-muted p-3 mb-4">
-                {/* <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" /> */}
+              <div className="flex items-start gap-2 rounded-2xl bg-muted p-3 mb-4 text-start">
+                <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   <Trans
                     i18nKey="activation3.vanity.commitmentNotice"
