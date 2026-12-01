@@ -5047,7 +5047,7 @@
       },
       "commitmentNotice": "Free with commitment is tied to this plan. Changing the plan or switching to prepaid removes the <b>{{months}}‑month commitment</b>, and the number is charged at full price.",
       "confirmCommitment": {
-        "title": "Confirm Commitment",
+        "title": "Commitment Conditions",
         "description": "Any changes to your current selection will remove <b>the commitment</b>, and the number will revert to its original price.",
         "confirm": "Confirm",
         "cancel": "Cancel"
