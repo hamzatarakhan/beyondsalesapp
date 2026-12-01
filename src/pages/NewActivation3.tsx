@@ -859,6 +859,9 @@ const NewActivation3 = () => {
   // free-with-commitment and paid without releasing it. Draft holds the radio choice until Confirm.
   const [changeOptionOpen, setChangeOptionOpen] = useState(false);
   const [vanityCommitmentDraft, setVanityCommitmentDraft] = useState(true);
+  // Change held back while the dealer confirms losing the free-with-commitment offer
+  // (plan / subscription / line type changed after picking a committed vanity number).
+  const [commitmentLossAction, setCommitmentLossAction] = useState<(() => void) | null>(null);
 
   // ---------- Derived flags ----------
   // Plans catalogue — Line Type (Mobile/Data) and Subscription (Prepaid/Postpaid) are two
@@ -1284,6 +1287,14 @@ const NewActivation3 = () => {
   const pickedCategoryEligibleFree = !!pickedVanityCat && eligibleVanityCategories.some((c) => c.key === pickedVanityCat.key);
   // Option 2 only: the Change action is offered when the picked number supports both free-with-commitment and paid.
   const canChangeVanityOption = isPostpaidMobile && !!pickedVanityCat && pickedVanityCat.months > 0 && pickedCategoryEligibleFree;
+  // Picked vanity number is currently free with a commitment. The offer is tied to the chosen
+  // plan, so changing the plan, subscription type or line type drops it: ask first, then the
+  // number goes back to its original price (no commitment).
+  const commitmentActive = canChangeVanityOption && vanityCommitment;
+  const guardCommitment = (action: () => void) => {
+    if (commitmentActive) setCommitmentLossAction(() => action);
+    else action();
+  };
   const bookedTopupAmount = bookedTopupManual ? Number(bookedTopupManual) : 0;
   const topupAmount = subType === "booked" ? bookedTopupAmount : (topupManual ? Number(topupManual) : topupDenom ?? 0);
   // Plan and top-up can be combined (prepaid): sum both when top-up is active.
@@ -1915,7 +1926,7 @@ const NewActivation3 = () => {
                   <h3 className="text-sm font-semibold text-foreground">{t("activation3.subscription.lineTypeTitle")}</h3>
                   <div className="grid grid-cols-2 gap-3">
                     {lineTypeOptions.map(({ key, label, Icon, disabled }) => (
-                      <SimCard key={key} active={lineType === key} label={label} icon={Icon} disabled={disabled} onClick={() => selectLineType(key)} />
+                      <SimCard key={key} active={lineType === key} label={label} icon={Icon} disabled={disabled} onClick={() => { if (key !== lineType) guardCommitment(() => selectLineType(key)); }} />
                     ))}
                   </div>
                 </div>
@@ -1931,7 +1942,7 @@ const NewActivation3 = () => {
                       key={key}
                       type="button"
                       disabled={disabled}
-                      onClick={() => selectPayType(key)}
+                      onClick={() => (key === payType ? selectPayType(key) : guardCommitment(() => selectPayType(key)))}
                       className={cn(
                         "flex-auto min-w-0 flex items-center justify-center gap-1.5 px-2 py-2 rounded-full text-[13px] font-medium transition-colors",
                         payType === key && !disabled ? "bg-primary text-white" : "bg-card text-foreground shadow-sm border border-border/60",
@@ -1960,7 +1971,7 @@ const NewActivation3 = () => {
                           key={key}
                           type="button"
                           disabled={disabled}
-                          onClick={() => selectPayType(key)}
+                          onClick={() => (key === payType ? selectPayType(key) : guardCommitment(() => selectPayType(key)))}
                           className={cn(
                             "flex flex-col items-center justify-center gap-1.5 rounded-xl transition-colors",
                             compact ? "py-2.5 px-1" : "py-3 px-1.5",
@@ -2007,7 +2018,7 @@ const NewActivation3 = () => {
                 {activePlanChips.map(chip => (
                   <button
                     key={chip.value}
-                    onClick={() => { flashSwitchLoader(); setPlanTypeChip(chip.value); setSelectedPlan(null); }}
+                    onClick={() => { const go = () => { flashSwitchLoader(); setPlanTypeChip(chip.value); setSelectedPlan(null); }; if (selectedPlan != null && chip.value !== planTypeChip) guardCommitment(go); else go(); }}
                     className={cn(
                       "px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap shrink-0 transition-colors",
                       planTypeChip === chip.value ? "bg-primary text-white" : "bg-card text-foreground shadow-sm"
@@ -2079,7 +2090,7 @@ const NewActivation3 = () => {
             <PlanSelector
               key={`${brand}-${payType}-${planTypeChip}-${lineType}`}
               selectedPlan={selectedPlan}
-              onSelect={(i) => setSelectedPlan((prev) => (prev === i ? null : i))}
+              onSelect={(i) => { const go = () => setSelectedPlan((prev) => (prev === i ? null : i)); if (selectedPlan != null) guardCommitment(go); else go(); }}
               plans={activePlansForType}
               categoryFilter={showPlanTypeChips ? planTypeChip : undefined}
               isMnpEligible={isFriendi ? undefined : isPlanMnpEligible}
@@ -3268,6 +3279,40 @@ const NewActivation3 = () => {
               className="w-full py-3 rounded-full bg-[#E30613] text-white font-semibold text-sm"
             >
               {t("activation.prepaidLimit.cta")}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Changing plan / subscription / line type after taking a vanity number free with
+          commitment: warn that the number goes back to its original price, and why. */}
+      <Dialog open={commitmentLossAction !== null} onOpenChange={(o) => !o && setCommitmentLossAction(null)}>
+        <DialogContent className="max-w-[320px] rounded-3xl border-0 p-6 text-center [&>button]:hidden">
+          <div className="mx-auto mb-2 relative w-16 h-16 flex items-center justify-center">
+            <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full" fill="none" stroke="#E30613" strokeWidth="6" strokeLinejoin="round">
+              <polygon points="50,6 91,28 91,72 50,94 9,72 9,28" />
+            </svg>
+            <Info className="w-7 h-7 text-[#E30613] relative" strokeWidth={2} />
+          </div>
+          <DialogTitle className="font-semibold text-[#E30613] mb-1 text-lg">{t("activation3.vanity.commitmentLoss.title")}</DialogTitle>
+          <p className="text-sm text-muted-foreground mb-4 leading-relaxed">
+            {t("activation3.vanity.commitmentLoss.description", { number: phone })}
+          </p>
+          <div className="space-y-2">
+            <button
+              onClick={() => {
+                const action = commitmentLossAction;
+                setCommitmentLossAction(null);
+                setVanityCommitment(false);
+                setVanityCommitmentDraft(false);
+                action?.();
+              }}
+              className="w-full py-3 rounded-full bg-[#E30613] text-white font-semibold text-sm"
+            >
+              {t("activation3.vanity.commitmentLoss.confirm")}
+            </button>
+            <button onClick={() => setCommitmentLossAction(null)} className="w-full py-2.5 text-[#E30613] font-semibold text-sm">
+              {t("activation3.vanity.commitmentLoss.keep")}
             </button>
           </div>
         </DialogContent>

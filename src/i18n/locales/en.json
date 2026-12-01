@@ -5039,6 +5039,12 @@
         "silver": "Silver",
         "bronze": "Bronze",
         "standard": "Standard"
+      },
+      "commitmentLoss": {
+        "title": "Number price will change",
+        "description": "Number {{number}} is free only with the commitment that comes with the plan you picked. If you change the plan or subscription type, the commitment is removed and the number goes back to its original price.",
+        "confirm": "Change anyway",
+        "keep": "Keep current selection"
       }
     },
     "signature": {
