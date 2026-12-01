@@ -2411,7 +2411,9 @@ const NewActivation3 = () => {
                             </div>
                             <div className="flex items-center justify-center gap-2">
                               {vanityCommitment ? (
-                                <span className="text-[11px] font-semibold text-emerald-600">
+                                // Original number price struck through, so the dealer sees what the commitment saved.
+                                <span className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600">
+                                  <span className="text-muted-foreground line-through font-normal"><RiyalSymbol /> {pickedVanityCat.price.toFixed(2)}</span>
                                   {t("activation3.vanity.commitmentOn", { months: pickedVanityCat.months })}
                                 </span>
                               ) : (
