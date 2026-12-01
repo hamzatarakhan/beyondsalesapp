@@ -2408,17 +2408,21 @@ const NewActivation3 = () => {
                             <div className="flex items-center justify-center gap-1.5">
                               {tab.color && <span className="w-1.5 h-1.5 rounded-full" style={{ background: tab.color }} />}
                               <span className="text-[11px] font-semibold" style={{ color: tab.color ?? undefined }}>{t(`activation.subscription.numberTabs.${tab.value}`, tab.label)}</span>
+                              {/* Number price next to the tier: struck through when taken free with
+                                  commitment (shows what it saved), plain when the dealer pays for it. */}
+                              <span className="w-1 h-1 rounded-full bg-muted-foreground" />
+                              <span className={cn("text-[11px]", vanityCommitment ? "text-muted-foreground line-through" : "font-semibold text-foreground")}>
+                                <RiyalSymbol /> {pickedVanityCat.price.toFixed(2)}
+                              </span>
                             </div>
                             <div className="flex items-center justify-center gap-2">
                               {vanityCommitment ? (
-                                // Original number price struck through, so the dealer sees what the commitment saved.
-                                <span className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600">
-                                  <span className="text-muted-foreground line-through font-normal"><RiyalSymbol /> {pickedVanityCat.price.toFixed(2)}</span>
+                                <span className="text-[11px] font-semibold text-emerald-600">
                                   {t("activation3.vanity.commitmentOn", { months: pickedVanityCat.months })}
                                 </span>
                               ) : (
                                 <span className="text-[11px] font-semibold text-foreground">
-                                  {t("activation3.vanity.paidOption")} · <RiyalSymbol /> {pickedVanityCat.price.toFixed(2)}
+                                  {t("activation3.vanity.paidOption")}
                                 </span>
                               )}
                               <button
