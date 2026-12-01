@@ -1,6 +1,8 @@
 // Postpaid accounts and bills (demo data), shared by Bill Payment and Customer Search so both
 // always show the same balances.
 
+import type { CvmOffer } from "@/lib/cvmOffers";
+
 export type AccountType = "switch-postpaid" | "vnet";
 /** SD = soft disconnect, HD = hard disconnect — both still owe their outstanding bills. */
 export type AccountStatus = "active" | "sd" | "hd" | "terminated";
@@ -25,6 +27,8 @@ export interface BillAccount {
   contactNumber?: string;
   /** Newest bill first. Total due is the sum of every unpaid bill's amount. */
   bills: Bill[];
+  /** The customer's bill offer (from Pelatro), shown on the bill in Bill Payment. */
+  offer?: CvmOffer;
 }
 
 const makeBill = (over: Partial<Bill> & Pick<Bill, "number" | "cycle">): Bill => ({
@@ -137,6 +141,31 @@ export const DEMO_ACCOUNTS: BillAccount[] = [
     bills: [
       makeBill({ number: "BL-2026-07-6602", cycle: "1st July – 31st July, 2026", status: "Paid", currentBalance: -100 }),
     ],
+  },
+  // Lines with a bill offer, one per offer type.
+  {
+    msisdn: "0502222311",
+    type: "switch-postpaid",
+    status: "active",
+    civilId: "1223334445",
+    bills: [makeBill({ number: "BL-2026-07-7101", cycle: "1st July – 31st July, 2026", currentBalance: 300 })],
+    offer: { id: "BP-1", kind: "billFull", discountPct: 20, months: 3, planPrice: 120, validUntil: "30 Nov 2027" },
+  },
+  {
+    msisdn: "0502222322",
+    type: "switch-postpaid",
+    status: "active",
+    civilId: "1334445556",
+    bills: [makeBill({ number: "BL-2026-07-7102", cycle: "1st July – 31st July, 2026", status: "Overdue", currentBalance: 300 })],
+    offer: { id: "BP-2", kind: "billWaiver", payPct: 70, validUntil: "30 Nov 2027" },
+  },
+  {
+    msisdn: "0502222333",
+    type: "switch-postpaid",
+    status: "active",
+    civilId: "1445556667",
+    bills: [makeBill({ number: "BL-2026-07-7103", cycle: "1st July – 31st July, 2026", status: "Overdue", currentBalance: 300 })],
+    offer: { id: "BP-3", kind: "billWaiverDiscount", payPct: 80, discountPct: 10, months: 2, planPrice: 120, validUntil: "30 Nov 2027" },
   },
 ];
 

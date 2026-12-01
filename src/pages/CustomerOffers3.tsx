@@ -541,7 +541,7 @@ const CustomerOffers3 = () => {
               description={t("customerOffers.testDescription")}
               items={[
                 { value: "0501234567", note: t("customerOffers.testPrepaid"), group: t("customerOffers.testGroupOffers") },
-                { value: "0502222211", note: t("customerOffers.testPostpaid"), group: t("customerOffers.testGroupOffers") },
+                { value: "0502222211", note: t("customerOffers.testPostpaid"), group: t("customerOffers.testGroupOther") },
                 { value: "0501234544", note: t("customerOffers.testFriendi"), group: t("customerOffers.testGroupOffers") },
                 { value: "0501234599", note: t("customerOffers.testPelatroDown"), group: t("customerOffers.testGroupOther") },
                 { value: "0501234512", note: t("customerOffers.testNoOffers"), group: t("customerOffers.testGroupOther") },

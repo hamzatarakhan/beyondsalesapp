@@ -1,6 +1,6 @@
 import { withErrorCode } from "@/lib/errorCode";
-import { CvmOfferSuccessNote } from "@/components/CvmOfferBanner";
-import { cvmExit, useCvmOffer, cvmBillRequired } from "@/lib/cvmOffers";
+import CvmOfferBanner, { CvmOfferSuccessNote, useCvmOfferText } from "@/components/CvmOfferBanner";
+import { cvmBillRequired, isOfferOpen, markOffersUsed, type CarriedCvmOffer } from "@/lib/cvmOffers";
 import { useEffect, useMemo, useState } from "react";
 import { PaymentLinkOption, PaymentLinkSheet } from "@/components/PaymentLink";
 import { CANCEL_REASONS } from "@/lib/cancelReasons";
@@ -129,17 +129,13 @@ const BillPayment = () => {
   // Opened from a notification's deep link → backing out of the whole flow (step 0) returns
   // to Notifications instead of Home.
   const backTo = (location.state as { from?: string } | null)?.from === "notifications" ? "/notifications" : "/";
-  // Opened from Customer Offers: that customer's number is looked up straight away (already
-  // OTP-verified there) and the amount due follows the offer — full bill, or X% on a waiver.
-  const offer = useCvmOffer();
+  const offerText = useCvmOfferText();
   // Opened from Customer Search → that account is looked up straight away, and every exit goes
   // back to the same search result.
   const [lookup] = useState(() => (location.state as { billLookup?: BillLookup } | null)?.billLookup ?? null);
   const leave = (to = "/") =>
     lookup ? navigate("/customer-search", { state: { resume: lookup.resume } }) : navigate(to);
-  const finish = () => (lookup ? leave() : navigate(...cvmExit(offer)));
-  const offerRequired = (a: BillAccount) =>
-    offer && a.msisdn === offer.msisdn ? Math.round(cvmBillRequired(offer, totalDueOf(a)) * 100) / 100 : null;
+  const finish = () => leave();
 
   const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
     "switch-postpaid": t("billPayment.accountTypeSwitchPostpaid"),
@@ -168,14 +164,17 @@ const BillPayment = () => {
   useEffect(() => { if (step > 0) setEverProgressed(true); }, [step]);
 
   // Step 0 — Lookup
-  const [method, setMethod] = useState<LookupMethod>(lookup?.method ?? (offer ? "msisdn" : "civil-id"));
-  const [msisdn, setMsisdn] = useState(lookup?.method === "msisdn" ? lookup.value : offer?.msisdn ?? "0502222211");
+  const [method, setMethod] = useState<LookupMethod>(lookup?.method ?? "civil-id");
+  const [msisdn, setMsisdn] = useState(lookup?.method === "msisdn" ? lookup.value : "0502222211");
   const [civilId, setCivilId] = useState(lookup?.method === "civil-id" ? lookup.value : "1876543210");
   const [checking, setChecking] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
   // Separate from lookupError: "nothing owed" is a good outcome, not a failed lookup.
   const [noBillsMessage, setNoBillsMessage] = useState<string | null>(null);
   const [accounts, setAccounts] = useState<BillAccount[] | null>(null);
+  // Bill offers of the looked-up lines, and the ones the successful payment used.
+  const [offers, setOffers] = useState<Record<string, CarriedCvmOffer>>({});
+  const [paidOffers, setPaidOffers] = useState<CarriedCvmOffer[]>([]);
 
   // Step 1 — Bills. Amounts are kept as strings so the dealer can clear/retype freely.
   const [amounts, setAmounts] = useState<Record<string, string>>({});
@@ -190,7 +189,7 @@ const BillPayment = () => {
   const [payMethod, setPayMethod] = useState<"wallet" | "pos" | "link">("wallet");
   const [linkOpen, setLinkOpen] = useState(false);
   const [otpOpen, setOtpOpen] = useState(false);
-  const [otpVerified, setOtpVerified] = useState(!!offer || !!lookup?.otpVerified);
+  const [otpVerified, setOtpVerified] = useState(!!lookup?.otpVerified);
   const [otpDigits, setOtpDigits] = useState<string[]>(["", "", "", ""]);
   const [otpError, setOtpError] = useState(false);
   const [otpSecondsLeft, setOtpSecondsLeft] = useState(30);
@@ -214,6 +213,7 @@ const BillPayment = () => {
 
   const resetLookup = () => {
     setAccounts(null);
+    setOffers({});
     setLookupError(null);
     setNoBillsMessage(null);
     setAmounts({});
@@ -235,6 +235,14 @@ const BillPayment = () => {
   };
 
   // ---------- Lookup ----------
+  /** What the amount field starts with: the offer's amount, otherwise the full due. */
+  const startingAmount = (a: BillAccount, o: CarriedCvmOffer | undefined) =>
+    o ? Math.round(cvmBillRequired(o, totalDueOf(a)) * 100) / 100 : totalDueOf(a);
+  const openOffersOf = (found: BillAccount[]) =>
+    Object.fromEntries(
+      found.flatMap((a) => (a.offer && isOfferOpen(a.msisdn, a.offer) ? [[a.msisdn, { ...a.offer, msisdn: a.msisdn }]] : [])),
+    ) as Record<string, CarriedCvmOffer>;
+
   const handleSearch = () => {
     if (!inputValid) return;
     setChecking(true);
@@ -261,8 +269,10 @@ const BillPayment = () => {
           setNoBillsMessage(t("billPayment.noBillsForNumber"));
           return;
         }
+        const open = openOffersOf([found]);
         setAccounts([found]);
-        setAmounts({ [found.msisdn]: money(offerRequired(found) ?? totalDueOf(found)) });
+        setOffers(open);
+        setAmounts({ [found.msisdn]: money(startingAmount(found, open[found.msisdn])) });
         setSelected({ [found.msisdn]: true });
         initExpandedAccounts([found]);
         return;
@@ -279,8 +289,10 @@ const BillPayment = () => {
         }
         return;
       }
+      const open = openOffersOf(found);
       setAccounts(found);
-      setAmounts(Object.fromEntries(found.map((a) => [a.msisdn, money(totalDueOf(a))])));
+      setOffers(open);
+      setAmounts(Object.fromEntries(found.map((a) => [a.msisdn, money(startingAmount(a, open[a.msisdn]))])));
       // Pre-select everything so a dealer settling the whole ID can just continue.
       setSelected(Object.fromEntries(found.map((a) => [a.msisdn, true])));
       // Several accounts on one ID: all selected but collapsed so the list stays scannable.
@@ -290,7 +302,7 @@ const BillPayment = () => {
   };
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (offer || lookup) handleSearch(); }, []);
+  useEffect(() => { if (lookup) handleSearch(); }, []);
 
   // ---------- Derived ----------
   const isMulti = (accounts?.length ?? 0) > 1;
@@ -302,8 +314,11 @@ const BillPayment = () => {
   const grandTotalDue = (accounts ?? []).reduce((sum, a) => sum + totalDueOf(a), 0);
 
   /** Pay between MIN_PAY and the account's total amount due (min drops to the total if it is smaller than MIN_PAY). */
-  const maxFor = (a: BillAccount) => offerRequired(a) ?? totalDueOf(a);
-  const minFor = (a: BillAccount) => offerRequired(a) ?? Math.min(MIN_PAY, totalDueOf(a));
+  const maxFor = (a: BillAccount) => totalDueOf(a);
+  const minFor = (a: BillAccount) => Math.min(MIN_PAY, totalDueOf(a));
+  /** The offer is optional: it applies only when exactly its amount is paid. */
+  const appliedOffer = (a: BillAccount) =>
+    offers[a.msisdn] && Number(amounts[a.msisdn]) === startingAmount(a, offers[a.msisdn]) ? offers[a.msisdn] : undefined;
 
   const amountErrorFor = (a: BillAccount): string | null => {
     // Nothing owed (fully paid, or paid with a leftover advance balance) — trivially valid,
@@ -389,6 +404,9 @@ const BillPayment = () => {
     const ok = Math.random() < 0.85;
     if (ok) {
       setOrderId(`BP-${Math.floor(100000 + Math.random() * 900000)}`);
+      const used = payingAccounts.flatMap((a) => appliedOffer(a) ?? []);
+      used.forEach((o) => markOffersUsed(o.msisdn, [o.id]));
+      setPaidOffers(used);
       setSuccessOpen(true);
     } else {
       setFailureOpen(true);
@@ -407,7 +425,6 @@ const BillPayment = () => {
 
   const handleBack = () => {
     if (step === 0) {
-      if (offer) return navigate(...cvmExit(offer, false));
       leave(backTo);
       return;
     }
@@ -543,6 +560,12 @@ const BillPayment = () => {
           </div>
         </Field>
         {err && <p className="text-xs font-medium text-destructive" role="alert">{err}</p>}
+        {offers[a.msisdn] && (
+          // Not the brand red, which reads as an error under an amount field.
+          <p className={cn("text-[11px] font-medium", appliedOffer(a) ? "text-emerald-700 dark:text-emerald-300" : "text-foreground")}>
+            {appliedOffer(a) ? t("billPayment.offerApplies") : t("billPayment.offerPayAmount", { amount: money(startingAmount(a, offers[a.msisdn])) })}
+          </p>
+        )}
         {/* Fixed range hint — never changes with the entered amount, default colour always. */}
         <p className="text-[11px] text-muted-foreground">
           {t("billPayment.amountRangeHint", { min: money(minFor(a)), max: money(maxFor(a)) })}
@@ -651,6 +674,9 @@ const BillPayment = () => {
                 method === "msisdn"
                   ? [
                       { value: "0502222211", note: t("billPayment.testNoteOneOpenBill") },
+                      { value: "0502222311", note: t("billPayment.testNoteOfferFull") },
+                      { value: "0502222322", note: t("billPayment.testNoteOfferWaiver") },
+                      { value: "0502222333", note: t("billPayment.testNoteOfferWaiverDiscount") },
                       { value: "0502222222", note: t("billPayment.testNoteTwoOpenBills") },
                       { value: "0502222233444", note: t("billPayment.testNoteVnet") },
                       { value: "0502222244", note: t("billPayment.testNoteTerminated") },
@@ -737,7 +763,7 @@ const BillPayment = () => {
                             // Unchecking empties the amount; checking with nothing typed refills the full due.
                             setAmounts((prev) => ({
                               ...prev,
-                              [a.msisdn]: turningOn ? (prev[a.msisdn]?.trim() ? prev[a.msisdn] : money(totalDueOf(a))) : "",
+                              [a.msisdn]: turningOn ? (prev[a.msisdn]?.trim() ? prev[a.msisdn] : money(startingAmount(a, offers[a.msisdn]))) : "",
                             }));
                             // Checking a collapsed account opens it too — no point selecting
                             // one for payment while its bills/amount stay tucked away.
@@ -785,6 +811,7 @@ const BillPayment = () => {
 
                     {isExpanded && renderAmountInput(a)}
                   </div>
+                  <CvmOfferBanner offer={offers[a.msisdn] ?? null} />
                 </section>
               );
             })}
@@ -800,6 +827,9 @@ const BillPayment = () => {
               <div>
                 {payingAccounts.map((a) => (
                   <SummaryRow key={a.msisdn} label={a.msisdn} value={<><RiyalSymbol /> {money(Number(amounts[a.msisdn]) || 0)}</>} />
+                ))}
+                {payingAccounts.flatMap((a) => appliedOffer(a) ?? []).map((o) => (
+                  <SummaryRow key={o.id + o.msisdn} label={t("customerOffers.offer")} value={offerText(o).title} />
                 ))}
               </div>
               <div className="flex items-center justify-between pt-3 mt-1 border-t border-border">
@@ -991,7 +1021,7 @@ const BillPayment = () => {
             <p className="text-xs text-muted-foreground mt-1">
               {t("billPayment.reference")} <span className="font-semibold text-foreground">{orderId}</span>
             </p>
-            <CvmOfferSuccessNote offer={offer} />
+            {paidOffers.map((o) => <CvmOfferSuccessNote key={o.id + o.msisdn} offer={o} />)}
           </div>
           <Button className="w-full h-12 rounded-full font-semibold" onClick={() => { setSuccessOpen(false); resetAll(); finish(); }}>
             {t("billPayment.done")}

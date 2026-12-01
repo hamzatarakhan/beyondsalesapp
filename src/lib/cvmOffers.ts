@@ -150,11 +150,16 @@ export const MIN_TRANSFER_AMOUNT = 10;
 /** Monthly price after a percentage discount, to 2 decimals. */
 export const discounted = (price: number, pct: number) => Math.round(price * (100 - pct)) / 100;
 
+/** Neither used this session nor past its date. */
+export const isOfferOpen = (msisdn: string, o: CvmOffer) => !usedOfferIds(msisdn).includes(o.id) && !isExpired(o);
+
+// Not offered here: Customer Care handles retention outside the app, there are no postpaid plan
+// offers for now, and bill offers show on the customer's bill in Bill Payment.
+const HIDDEN_KINDS: CvmOfferKind[] = ["retention", "postpaidPlan", "billFull", "billWaiver", "billWaiverDiscount"];
+
 /** The offers an active customer can still take. */
-export const offersOf = (msisdn: string) => {
-  const used = usedOfferIds(msisdn);
-  return CVM_CUSTOMERS.find((c) => c.msisdn === msisdn && c.status === "active")?.offers.filter((o) => !used.includes(o.id) && !isExpired(o));
-};
+export const offersOf = (msisdn: string) =>
+  CVM_CUSTOMERS.find((c) => c.msisdn === msisdn && c.status === "active")?.offers.filter((o) => !HIDDEN_KINDS.includes(o.kind) && isOfferOpen(msisdn, o));
 
 export type MigrationOffer = Extract<CvmOffer, { kind: "migration" }>;
 /** The offer the dealer picked on each plan, by plan title. */
