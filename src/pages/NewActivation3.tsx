@@ -1295,9 +1295,16 @@ const NewActivation3 = () => {
   // plan, so changing the plan, subscription type or line type drops it: ask first, then the
   // number goes back to its original price (no commitment).
   const commitmentActive = canChangeVanityOption && vanityCommitment;
+  // The user is told about this once, in the number's pay/free popup, so the change now
+  // drops the commitment silently instead of asking again (loss popup below stays unused).
   const guardCommitment = (action: () => void) => {
-    if (commitmentActive) setCommitmentLossAction(() => action);
-    else action();
+    // if (commitmentActive) setCommitmentLossAction(() => action);
+    if (commitmentActive) {
+      setVanityCommitment(false);
+      setVanityCommitmentDraft(false);
+      setCommitmentReleased(true);
+    }
+    action();
   };
   const bookedTopupAmount = bookedTopupManual ? Number(bookedTopupManual) : 0;
   const topupAmount = subType === "booked" ? bookedTopupAmount : (topupManual ? Number(topupManual) : topupDenom ?? 0);
@@ -3465,6 +3472,17 @@ const NewActivation3 = () => {
                 {t(`activation.vanity.tiers.${cat.tier}`)} · {pendingVanityNumber.number}
               </h4>
               <p className="text-xs text-muted-foreground mb-4">{t("activation3.vanity.choosePrompt")}</p>
+              {/* The only place the commitment rule is explained: changing plan / prepaid later drops it. */}
+              <div className="flex items-start gap-2 rounded-2xl bg-muted p-3 mb-4 text-start">
+                <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  <Trans
+                    i18nKey="activation3.vanity.commitmentNotice"
+                    values={{ months: cat.months }}
+                    components={{ b: <span className="font-semibold text-foreground" /> }}
+                  />
+                </p>
+              </div>
               <div className="flex flex-col gap-2">
                 <button
                   onClick={() => { setPhone(pendingVanityNumber.number); setNumberExplicitlySelected(true); setReservationError(""); setVanityCommitment(true); setPendingVanityNumber(null); setNumberPickerOpen(false); }}
