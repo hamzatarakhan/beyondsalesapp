@@ -2316,8 +2316,10 @@ const NewActivation3 = () => {
               </section>
             )}
 
-            {/* Number — Mobile only. Shown by default; the Vanity Number overview inside appears once a plan is selected. */}
-            {showNumber && (
+            {/* Number — Mobile only. Hidden until a plan is picked (or a top-up, for prepaid top-up / PAYG).
+                Booked stays visible: its number decides whether a plan applies at all.
+                Was: {showNumber && ( — shown by default before a plan. */}
+            {showNumber && (!!selectedPlanObj || topupActive || subType === "booked") && (
               <section className="bg-card rounded-2xl p-4 shadow-sm">
                 <div className="flex items-center gap-2 mb-3">
                   <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
