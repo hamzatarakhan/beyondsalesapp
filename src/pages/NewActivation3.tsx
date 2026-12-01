@@ -3,7 +3,7 @@ import { CANCEL_REASONS } from "@/lib/cancelReasons";
 import { bookingCodeSchema, canActivateBookedNumber } from "@/lib/bookedNumber";
 import { BOOKED_ACTIVATION_CONFIG, bookedModeHasPlan, bookedModeHasTopup, validateBookedActivation } from "@/lib/bookedActivation";
 import { DifferentBrandReservationError, uatNumberReservations, type UatReservation, type ReservationMessage } from "@/lib/uatNumberReservations";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import EmailVerifyInput, { isEmailVerified } from "@/components/EmailVerifyInput";
 import MapPicker from "@/components/MapPicker";
 import { useDragScroll } from "@/hooks/useDragScroll";
@@ -3302,7 +3302,12 @@ const NewActivation3 = () => {
           </div>
           <DialogTitle className="font-semibold text-[#E30613] mb-1 text-lg">{t("activation3.vanity.commitmentLoss.title")}</DialogTitle>
           <p className="text-sm text-muted-foreground mb-4 leading-relaxed">
-            {t("activation3.vanity.commitmentLoss.description", { number: phone, months: pickedVanityCat?.months ?? 0 })}
+            {/* Key facts (number, commitment period, what gets removed) in darker bold so they stand out. */}
+            <Trans
+              i18nKey="activation3.vanity.commitmentLoss.description"
+              values={{ number: phone, months: pickedVanityCat?.months ?? 0 }}
+              components={{ b: <span className="font-semibold text-foreground" />, num: <span dir="ltr" className="font-semibold text-foreground" /> }}
+            />
           </p>
           <div className="space-y-2">
             <button
