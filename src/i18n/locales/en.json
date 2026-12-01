@@ -5041,10 +5041,10 @@
         "standard": "Standard"
       },
       "commitmentLoss": {
-        "title": "Number price will change",
-        "description": "Number {{number}} is free only with the commitment that comes with the plan you picked. If you change the plan or subscription type, the commitment is removed and the number goes back to its original price.",
-        "confirm": "Change anyway",
-        "keep": "Keep current selection"
+        "title": "Lose the free number?",
+        "description": "{{number}} is free because of the {{months}}‑month commitment on your current plan. Changing the plan or subscription type removes the commitment, and the number will be charged at its full price.",
+        "confirm": "Change and pay for number",
+        "keep": "Keep free number"
       }
     },
     "signature": {

@@ -3302,7 +3302,7 @@ const NewActivation3 = () => {
           </div>
           <DialogTitle className="font-semibold text-[#E30613] mb-1 text-lg">{t("activation3.vanity.commitmentLoss.title")}</DialogTitle>
           <p className="text-sm text-muted-foreground mb-4 leading-relaxed">
-            {t("activation3.vanity.commitmentLoss.description", { number: phone })}
+            {t("activation3.vanity.commitmentLoss.description", { number: phone, months: pickedVanityCat?.months ?? 0 })}
           </p>
           <div className="space-y-2">
             <button
