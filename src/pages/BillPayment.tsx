@@ -796,14 +796,12 @@ const BillPayment = () => {
         {step === 1 && accounts && (
           <>
             <CardSection title={t("billPayment.paymentSummary")} icon={ReceiptText}>
-              {/* One line per detail, as on the other checkouts. Each account is its own block, so
-                  SummaryRow's `last:border-0` ends a block and a divider starts the next. */}
-              {payingAccounts.map((a, i) => (
-                <div key={a.msisdn} className={cn(i > 0 && "mt-1 pt-1 border-t border-border")}>
-                  <SummaryRow label={t("billPayment.msisdn")} value={a.msisdn} />
-                  <SummaryRow label={t("billPayment.amountToPay")} value={<><RiyalSymbol /> {money(Number(amounts[a.msisdn]) || 0)}</>} />
-                </div>
-              ))}
+              {/* Own wrapper so SummaryRow's `last:border-0` leaves only the Total's divider below. */}
+              <div>
+                {payingAccounts.map((a) => (
+                  <SummaryRow key={a.msisdn} label={a.msisdn} value={<><RiyalSymbol /> {money(Number(amounts[a.msisdn]) || 0)}</>} />
+                ))}
+              </div>
               <div className="flex items-center justify-between pt-3 mt-1 border-t border-border">
                 <span className="text-sm font-semibold text-foreground">{t("billPayment.total")}</span>
                 <span className="text-base font-bold text-primary">
