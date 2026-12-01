@@ -801,7 +801,6 @@ const BillPayment = () => {
               {payingAccounts.map((a, i) => (
                 <div key={a.msisdn} className={cn(i > 0 && "mt-1 pt-1 border-t border-border")}>
                   <SummaryRow label={t("billPayment.msisdn")} value={a.msisdn} />
-                  <SummaryRow label={t("billPayment.accountType")} value={ACCOUNT_TYPE_LABEL[a.type]} />
                   <SummaryRow label={t("billPayment.amountToPay")} value={<><RiyalSymbol /> {money(Number(amounts[a.msisdn]) || 0)}</>} />
                 </div>
               ))}
