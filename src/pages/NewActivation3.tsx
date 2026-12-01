@@ -2424,7 +2424,9 @@ const NewActivation3 = () => {
                                 <span className="text-[11px] font-semibold text-emerald-600">
                                   {t("activation3.vanity.commitmentOn", { months: pickedVanityCat.months })}
                                 </span>
-                              ) : (
+                              ) : !commitmentReleased && (
+                                // "Paid" label hidden once the commitment was released via the popup
+                                // (no options left, the price next to the tier says it all).
                                 <span className="text-[11px] font-semibold text-foreground">
                                   {t("activation3.vanity.paidOption")}
                                 </span>
