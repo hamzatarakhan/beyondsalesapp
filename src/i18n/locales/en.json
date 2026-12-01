@@ -5043,7 +5043,7 @@
       "commitmentLoss": {
         "title": "Lose the free number?",
         "description": "<num>{{number}}</num> is free because of the <b>{{months}}‑month commitment</b> on your current plan. Changing the plan or subscription type <b>removes the commitment</b>, and the number will be charged at its full price.",
-        "confirm": "Change and pay for number",
+        "confirm": "Change",
         "keep": "Keep free number"
       }
     },
