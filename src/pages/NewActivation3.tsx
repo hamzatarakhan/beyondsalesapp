@@ -2345,8 +2345,8 @@ const NewActivation3 = () => {
 
                 {/* Vanity availability for the selected plan — generic notice in the same
                     concept as the MNP eligibility note. The real vanity tier per plan can't be
-                    resolved from the catalogue yet, so we only tell the dealer that this plan
-                    offers a vanity number with a commitment option, never which tiers. */}
+                    resolved from the API, so the notice stays general: postpaid plans may come with
+                    commitment vanity numbers. It never says which plan or tier. */}
                 {!isOption2 && subType === "sim" && isPostpaidMobile && selectedPlanObj && (
                   <div className="mb-3 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200/70 dark:border-amber-500/25 p-3 flex items-start gap-2.5">
                     <Sparkles className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
