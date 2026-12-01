@@ -5045,7 +5045,13 @@
         "confirm": "Change",
         "keep": "Cancel change"
       },
-      "commitmentNotice": "Free with commitment is tied to this plan. Changing the plan or switching to prepaid removes the <b>{{months}}‑month commitment</b>, and the number is charged at full price."
+      "commitmentNotice": "Free with commitment is tied to this plan. Changing the plan or switching to prepaid removes the <b>{{months}}‑month commitment</b>, and the number is charged at full price.",
+      "confirmCommitment": {
+        "title": "Confirm Commitment",
+        "description": "This free number is tied to your selected plan. Changing the plan or switching to prepaid will remove the <b>{{months}}‑month commitment</b>, and the number will be charged at full price.",
+        "confirm": "Confirm",
+        "cancel": "Cancel"
+      }
     },
     "signature": {
       "change": "Change",

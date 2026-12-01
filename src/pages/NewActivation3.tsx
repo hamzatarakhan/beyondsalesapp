@@ -786,6 +786,8 @@ const NewActivation3 = () => {
   const [numberSearch, setNumberSearch] = useState("");
   // Number awaiting a "free with commitment / pay number price" choice from the popup.
   const [pendingVanityNumber, setPendingVanityNumber] = useState<{ number: string; tier: string } | null>(null);
+  // Second step after "Get it free with commitment": confirm the commitment rule before applying it.
+  const [confirmCommitmentFor, setConfirmCommitmentFor] = useState<{ number: string; tier: string } | null>(null);
   const [portNumber, setPortNumber] = useState("0512345678");
   const [bookedNumber, setBookedNumber] = useState("0551234567");
   const [bookingRef, setBookingRef] = useState("BK20261045");
@@ -3472,7 +3474,7 @@ const NewActivation3 = () => {
                 {t(`activation.vanity.tiers.${cat.tier}`)} · {pendingVanityNumber.number}
               </h4>
               <p className="text-xs text-muted-foreground mb-4">{t("activation3.vanity.choosePrompt")}</p>
-              {/* The only place the commitment rule is explained: changing plan / prepaid later drops it. */}
+              {/* Commitment rule moved to the separate Confirm Commitment popup below.
               <div className="flex items-start gap-2 rounded-2xl bg-muted p-3 mb-4 text-start">
                 <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                 <p className="text-xs text-muted-foreground leading-relaxed">
@@ -3483,9 +3485,10 @@ const NewActivation3 = () => {
                   />
                 </p>
               </div>
+              */}
               <div className="flex flex-col gap-2">
                 <button
-                  onClick={() => { setPhone(pendingVanityNumber.number); setNumberExplicitlySelected(true); setReservationError(""); setVanityCommitment(true); setPendingVanityNumber(null); setNumberPickerOpen(false); }}
+                  onClick={() => { setConfirmCommitmentFor(pendingVanityNumber); setPendingVanityNumber(null); }}
                   className="w-full py-3 rounded-full bg-primary text-primary-foreground font-semibold text-sm"
                 >
                   {t("activation3.vanity.getFreeWithCommitment", { months: cat.months })}
@@ -3498,6 +3501,41 @@ const NewActivation3 = () => {
                 </button>
                 <button onClick={() => setPendingVanityNumber(null)} className="text-primary text-sm font-medium mt-1">
                   {t("activation3.checkout.cancelBtn")}
+                </button>
+              </div>
+            </DialogContent>
+          </Dialog>
+        );
+      })()}
+
+      {/* Confirm Commitment popup — the only place the commitment rule is shown */}
+      {confirmCommitmentFor && (() => {
+        const cat = VANITY_CATEGORIES.find(c => c.tier === confirmCommitmentFor.tier);
+        if (!cat) return null;
+        const backToChoice = () => { setPendingVanityNumber(confirmCommitmentFor); setConfirmCommitmentFor(null); };
+        return (
+          <Dialog open onOpenChange={(o) => !o && backToChoice()}>
+            <DialogContent className="max-w-[320px] rounded-3xl border-0 p-6 text-center [&>button]:hidden">
+              <DialogTitle className="font-semibold text-primary mb-1 text-base">{t("activation3.vanity.confirmCommitment.title")}</DialogTitle>
+              <p className="text-xs text-muted-foreground mb-4 leading-relaxed">
+                <Trans
+                  i18nKey="activation3.vanity.confirmCommitment.description"
+                  values={{ months: cat.months }}
+                  components={{ b: <span className="font-semibold text-foreground" /> }}
+                />
+              </p>
+              <div className="flex flex-col gap-2">
+                <button
+                  onClick={() => { setPhone(confirmCommitmentFor.number); setNumberExplicitlySelected(true); setReservationError(""); setVanityCommitment(true); setConfirmCommitmentFor(null); setNumberPickerOpen(false); }}
+                  className="w-full py-3 rounded-full bg-primary text-primary-foreground font-semibold text-sm"
+                >
+                  {t("activation3.vanity.confirmCommitment.confirm")}
+                </button>
+                <button
+                  onClick={backToChoice}
+                  className="w-full py-3 rounded-full border-[0.5px] border-primary/10 bg-primary/10 text-foreground font-semibold text-sm"
+                >
+                  {t("activation3.vanity.confirmCommitment.cancel")}
                 </button>
               </div>
             </DialogContent>
