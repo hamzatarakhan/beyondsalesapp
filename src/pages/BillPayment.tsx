@@ -50,6 +50,7 @@ import {
   FileText,
   LifeBuoy,
   ShieldCheck,
+  Gift,
   X,
 } from "lucide-react";
 
@@ -796,6 +797,12 @@ const BillPayment = () => {
                           <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold", STATUS_STYLE[a.status])}>
                             {STATUS_LABEL[a.status]}
                           </span>
+                          {offers[a.msisdn] && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border-[0.5px] border-primary/20 bg-primary/10 text-primary text-[10px] font-semibold">
+                              <Gift className="w-3 h-3" />
+                              {t("customerOffers.offer")}
+                            </span>
+                          )}
                         </div>
                         <p className="text-xs text-muted-foreground mt-0.5">
                           {ACCOUNT_TYPE_LABEL[a.type]}
@@ -812,6 +819,9 @@ const BillPayment = () => {
                       </div>
                     </div>
 
+                    {/* The offer first, right under the account, so the dealer sees it without scrolling. */}
+                    <CvmOfferBanner offer={offers[a.msisdn] ?? null} />
+
                     {/* White is reserved for "this is the one I've actively picked among
                         several" — a single-account lookup has no such choice being made,
                         so it stays soft grey like an unselected multi-account one would. */}
@@ -824,7 +834,6 @@ const BillPayment = () => {
 
                     {isExpanded && renderAmountInput(a)}
                   </div>
-                  <CvmOfferBanner offer={offers[a.msisdn] ?? null} />
                 </section>
               );
             })}
