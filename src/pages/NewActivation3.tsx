@@ -2407,13 +2407,14 @@ const NewActivation3 = () => {
                     )}
                     {/* Option 2: the commitment rule sits here, above the number, once it's taken free. */}
                     {commitmentNoteOption === "2" && canChangeVanityOption && vanityCommitment && pickedVanityCat && (
-                      <div className="flex items-start gap-2 rounded-2xl bg-muted p-3 mb-3 text-start">
-                        <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                        <p className="text-xs text-muted-foreground leading-relaxed">
+                      // Same info-note pattern as the reservation message in this section.
+                      <div role="status" className="info-note">
+                        <Info className="w-4 h-4 text-info shrink-0 mt-px" strokeWidth={2.2} />
+                        <p className="text-[12px] leading-snug font-medium text-info">
                           <Trans
                             i18nKey="activation3.vanity.commitmentNotice"
                             values={{ months: pickedVanityCat.months }}
-                            components={{ b: <span className="font-semibold text-foreground" /> }}
+                            components={{ b: <span className="font-bold" /> }}
                           />
                         </p>
                       </div>
