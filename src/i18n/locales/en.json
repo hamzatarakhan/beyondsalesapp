@@ -1064,7 +1064,8 @@
     "applyFailedDesc": "We couldn't apply the offer. Nothing was charged. Please try again.",
     "validUntilShort": "Valid until",
     "benefitDays": "valid for {{days}} days",
-    "offerValidUntil": "Offer valid until"
+    "offerValidUntil": "Offer valid until",
+    "benefitRenewals": "for {{count}} renewals"
   },
   "customerComplaint": {
     "title": "Raise Customer Complaint",

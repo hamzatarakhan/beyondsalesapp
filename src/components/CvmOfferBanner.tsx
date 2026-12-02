@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Gift } from "lucide-react";
-import type { CvmOffer, CarriedCvmOffer } from "@/lib/cvmOffers";
+import { benefitTerm, type CvmOffer, type CarriedCvmOffer } from "@/lib/cvmOffers";
 import { cn } from "@/lib/utils";
 
 /** Offer headline, benefits line and footnote — shared by the offers page and the flows it opens. */
@@ -24,7 +24,7 @@ export const useCvmOfferText = () => {
     })();
     const benefits =
       "benefits" in o
-        ? o.benefits.map((b) => t(`${k}.benefit.${b.kind}`, { amount: b.amount }) + (b.days ? ` (${t(`${k}.benefitDays`, { days: b.days })})` : "")).join(" · ")
+        ? o.benefits.map((b) => t(`${k}.benefit.${b.kind}`, { amount: b.amount }) + (benefitTerm(b) ? ` (${t(`${k}.${benefitTerm(b)!.key}`, { days: benefitTerm(b)!.n, count: benefitTerm(b)!.n })})` : "")).join(" · ")
         : o.kind === "btl"
         ? t(`${k}.btlPrice`, { price: o.price })
         : null;

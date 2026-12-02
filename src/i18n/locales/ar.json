@@ -1068,7 +1068,8 @@
     "applyFailedDesc": "تعذّر تطبيق العرض. لم يتم خصم أي مبلغ. يرجى المحاولة مرة أخرى.",
     "validUntilShort": "صالح حتى",
     "benefitDays": "صالح لمدة {{days}} يوم",
-    "offerValidUntil": "العرض صالح حتى"
+    "offerValidUntil": "العرض صالح حتى",
+    "benefitRenewals": "لمدة {{count}} تجديدات"
   },
   "customerComplaint": {
     "title": "تقديم شكوى عميل",

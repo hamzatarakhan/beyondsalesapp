@@ -14,8 +14,12 @@ export function validInDays(days: number): string {
 
 
 export type CvmBenefitKind = "minutes" | "data" | "social" | "idd" | "cashback" | "discount";
-/** days = how long the benefit lasts once given (data, minutes); cashback and discounts have none. */
-export interface CvmBenefit { kind: CvmBenefitKind; amount: string; days?: number }
+/** One-time offer: days = how long the benefit lasts. Recurrent offer: renewals = how many renewals it repeats for.
+ * Cashback and discounts have neither. */
+export interface CvmBenefit { kind: CvmBenefitKind; amount: string; days?: number; renewals?: number }
+/** The "for 3 days" / "for 3 renewals" part of a benefit, as a translation key and its value. */
+export const benefitTerm = (b: CvmBenefit) =>
+  b.renewals ? { key: "benefitRenewals", n: b.renewals } : b.days ? { key: "benefitDays", n: b.days } : null;
 
 export type CvmOffer = {
   id: string;
@@ -70,7 +74,7 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
       { id: "R-4", kind: "recharge", rule: "exact", goneOnAccept: "expired", minAmount: 200, validUntil: validInDays(5), benefits: [{ kind: "data", amount: "10 GB", days: 7 }] },
       { id: "B-1", kind: "btl", planTitle: "Baqah 70", price: 70, validUntil: validInDays(2) },
       { id: "B-2", kind: "btl", planTitle: "Baqah Flex 60", price: 60, failsOptIn: true, validUntil: validInDays(3) },
-      { id: "C-1", kind: "changePlan", planTitle: "Baqah 150", validUntil: validInDays(4), benefits: [{ kind: "data", amount: "20 GB", days: 30 }, { kind: "discount", amount: "10" }] },
+      { id: "C-1", kind: "changePlan", planTitle: "Baqah 150", validUntil: validInDays(4), benefits: [{ kind: "data", amount: "20 GB", renewals: 3 }, { kind: "discount", amount: "10" }] },
       { id: "C-2", kind: "changePlan", planTitle: "Baqah 100", renew: true, validUntil: validInDays(5), benefits: [{ kind: "minutes", amount: "500", days: 7 }] },
       { id: "D-1", kind: "direct", validUntil: validInDays(2), benefits: [{ kind: "social", amount: "2 GB", days: 7 }] },
       { id: "D-2", kind: "direct", failsOptIn: true, validUntil: validInDays(3), benefits: [{ kind: "idd", amount: "30", days: 30 }] },
@@ -109,7 +113,7 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
     planName: "Bundleha 45GB",
     offers: [
       { id: "FR-1", kind: "recharge", rule: "range", minAmount: 30, maxAmount: 99, validUntil: validInDays(3), benefits: [{ kind: "data", amount: "10 GB", days: 7 }] },
-      { id: "FC-1", kind: "changePlan", planTitle: "Bundleha 55GB", validUntil: validInDays(4), benefits: [{ kind: "data", amount: "5 GB", days: 3 }, { kind: "discount", amount: "10" }] },
+      { id: "FC-1", kind: "changePlan", planTitle: "Bundleha 55GB", validUntil: validInDays(4), benefits: [{ kind: "data", amount: "5 GB", renewals: 2 }, { kind: "discount", amount: "10" }] },
       { id: "FD-1", kind: "direct", validUntil: validInDays(5), benefits: [{ kind: "social", amount: "1 GB", days: 7 }] },
     ],
   },
