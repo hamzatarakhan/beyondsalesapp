@@ -1171,7 +1171,9 @@
     "iccid": "رقم الشريحة (ICCID)",
     "email": "البريد الإلكتروني",
     "activationDate": "تاريخ التفعيل",
-    "searchBy": "البحث بواسطة"
+    "searchBy": "البحث بواسطة",
+    "smartBill": "فاتورة مستحقة",
+    "smartOffers": "عروض متاحة"
   },
   "simStatusCheck": {
     "title": "التحقق من حالة الشريحة",

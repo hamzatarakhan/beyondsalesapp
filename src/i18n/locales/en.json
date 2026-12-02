@@ -1154,7 +1154,9 @@
     "iccid": "ICCID",
     "email": "Email",
     "activationDate": "Activation Date",
-    "searchBy": "Search by"
+    "searchBy": "Search by",
+    "smartBill": "Bill due",
+    "smartOffers": "Offers available"
   },
   "simStatusCheck": {
     "title": "SIM Status Check",

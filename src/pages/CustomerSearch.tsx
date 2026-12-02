@@ -353,10 +353,36 @@ const CustomerSearch = () => {
     (document.getElementById("search-otp-0") as HTMLInputElement | null)?.focus();
   };
 
+  // Smart buttons: what this customer has right now, each one opens its own feature.
+  // To add one (suspension, complaints...), add an entry here: a test for the line, a label and where it goes.
+  const smartButtons = (sub: DemoSubscription, status: LineStatus, due: number, account?: BillAccount) => [
+    ...(account && due > 0
+      ? [{
+          id: "bill",
+          icon: Receipt,
+          label: t("customerSearch.smartBill"),
+          value: <><RiyalSymbol /> {due.toFixed(2)}</>,
+          tone: billStatusOf(account) === "Overdue" ? "border-destructive/30 bg-destructive/10 text-destructive" : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+          onClick: () => (serviceInMaintenance("/bill-payment") ? navigate("/bill-payment") : setBillsFor(sub)),
+        }]
+      : []),
+    ...(status === "active" && hasOffers(sub.msisdn)
+      ? [{
+          id: "offers",
+          icon: Gift,
+          label: t("customerSearch.smartOffers"),
+          value: null,
+          tone: "border-primary/20 bg-primary/10 text-primary",
+          onClick: () => navigate("/customer-offers-3"),
+        }]
+      : []),
+  ];
+
   const renderLine = (sub: DemoSubscription) => {
     const status = statusOf(sub);
     const account = accountOf(sub.msisdn);
     const due = account ? totalDueOf(account) : 0;
+    const smart = smartButtons(sub, status, due, account);
     const historyOpen = openHistory.includes(sub.msisdn);
     return (
       <div key={sub.msisdn} className="bg-card rounded-2xl p-4 shadow-sm border border-border/60">
@@ -367,10 +393,16 @@ const CustomerSearch = () => {
           </div>
           <img src={BRAND_LOGO[sub.brand]} alt="" className="h-6 w-auto shrink-0" />
         </div>
-        {status === "active" && hasOffers(sub.msisdn) && (
-          <div className="mb-1 inline-flex items-center gap-1 rounded-full bg-primary/10 border-[0.5px] border-primary/20 px-2.5 py-1 text-[11px] font-semibold text-primary">
-            <Gift className="w-3 h-3" />
-            {t("customerSearch.offersTag")}
+        {smart.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-2">
+            {smart.map(({ id, icon: Icon, label, value, tone, onClick }) => (
+              <button key={id} type="button" onClick={onClick} className={cn("inline-flex items-center gap-1.5 rounded-full border-[0.5px] ps-2.5 pe-2 py-1.5 text-[11px] font-semibold active:opacity-70", tone)}>
+                <Icon className="w-3.5 h-3.5" />
+                {label}
+                {value && <span className="font-bold">{value}</span>}
+                <ChevronRight className="w-3 h-3 rtl:rotate-180 opacity-70" />
+              </button>
+            ))}
           </div>
         )}
         <SummaryRow label={t("customerSearch.msisdn")} value={sub.msisdn} />
@@ -422,12 +454,6 @@ const CustomerSearch = () => {
                   <p className="text-[11px] text-muted-foreground py-2">{t("customerSearch.noPayments")}</p>
                 )}
               </div>
-            )}
-            {due > 0 && (
-              <Button variant="outline" className="w-full mt-3 rounded-full border-primary text-primary" onClick={() => (serviceInMaintenance("/bill-payment") ? navigate("/bill-payment") : setBillsFor(sub))}>
-                <Receipt className="w-4 h-4 me-2" />
-                {t("customerSearch.checkBills")}
-              </Button>
             )}
           </>
         )}
