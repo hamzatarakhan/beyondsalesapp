@@ -322,7 +322,7 @@
     "codeSentTo": "سيتم إرسال رمز إلى {{number}}.",
     "completeVerificationFirst": "تحقق من العميل أولًا.",
     "otpSentTo": "أرسلنا رمزًا إلى {{number}}.",
-    "understood": "أفهم كيف يعمل التعليق.",
+    "understood": "قرأت التفاصيل أعلاه.",
     "confirm": {
       "suspend": "تأكيد الإيقاف",
       "restore": "تأكيد إعادة التشغيل"
