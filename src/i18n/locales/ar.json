@@ -303,7 +303,7 @@
       "data": "بيانات مسبقة الدفع",
       "postpaid": "فوترة"
     },
-    "beforeYouSuspend": "قبل الإيقاف",
+    "howItWorks": "كيف يعمل الإيقاف المؤقت",
     "ruleOffTitle": "لا مكالمات ولا رسائل ولا بيانات",
     "ruleOffTitleData": "لا بيانات جوال",
     "ruleOffSub": "من الآن حتى {{date}} ({{days}} أيام)",
@@ -321,7 +321,7 @@
     "otpVerified": "تم التحقق من الرمز",
     "completeVerificationFirst": "أكمل خطوة التحقق السابقة لفتح هذا التحقق.",
     "otpSentTo": "أرسلنا رمزًا إلى {{number}}.",
-    "understood": "قرأت التفاصيل أعلاه.",
+    "understood": "أفهم كيف يعمل التعليق.",
     "confirm": {
       "suspend": "تأكيد الإيقاف",
       "restore": "تأكيد إعادة التشغيل"

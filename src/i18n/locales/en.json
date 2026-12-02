@@ -303,7 +303,7 @@
       "data": "Prepaid data",
       "postpaid": "Postpaid"
     },
-    "beforeYouSuspend": "Before you suspend",
+    "howItWorks": "How suspension works",
     "ruleOffTitle": "No calls, SMS or data",
     "ruleOffTitleData": "No mobile data",
     "ruleOffSub": "From now until {{date}} ({{days}} days)",
@@ -321,7 +321,7 @@
     "otpVerified": "OTP verified",
     "completeVerificationFirst": "Complete the previous verification to unlock this verification.",
     "otpSentTo": "We sent a code to {{number}}.",
-    "understood": "I've read the details above.",
+    "understood": "I understand how suspension works.",
     "confirm": {
       "suspend": "Confirm suspension",
       "restore": "Confirm restore"

@@ -310,7 +310,7 @@ const LineSuspension = () => {
             </Card>
 
             {suspending && (
-              <Card title={t("lineSuspension.beforeYouSuspend")} icon={Info}>
+              <Card title={t("lineSuspension.howItWorks")} icon={Info}>
                 <RuleRow icon={PhoneOff} tone="bad" title={t(line.kind === "data" ? "lineSuspension.ruleOffTitleData" : "lineSuspension.ruleOffTitle")}
                   sub={t("lineSuspension.ruleOffSub", { date: formatDate(Date.now() + VALIDITY_DAYS * DAY), days: VALIDITY_DAYS })} />
                 <RuleRow icon={RefreshCw} tone="good" title={t("lineSuspension.ruleRestoreTitle", { date: formatDate(Date.now() + VALIDITY_DAYS * DAY) })} sub={t("lineSuspension.ruleRestoreSub")} />
