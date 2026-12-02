@@ -866,6 +866,9 @@ const NewActivation3 = () => {
   // paid and the free/paid "Change" link is hidden. Cleared when a different number is picked.
   const [commitmentReleased, setCommitmentReleased] = useState(false);
   useEffect(() => { setCommitmentReleased(false); }, [phone]);
+  // Prototype switch for where the commitment rule is explained:
+  // "1" = inside the pay/free pop-up, "2" = in the number section after choosing free.
+  const [commitmentNoteOption, setCommitmentNoteOption] = useState<"1" | "2">("1");
 
   // ---------- Derived flags ----------
   // Plans catalogue — Line Type (Mobile/Data) and Subscription (Prepaid/Postpaid) are two
@@ -2480,6 +2483,34 @@ const NewActivation3 = () => {
                       {t("activation3.subscription.pickDifferent")} <ArrowRight className="w-4 h-4 rtl:rotate-180" />
                     </button>
 
+                    {/* Option 2: the commitment rule sits here, under the number, once it's taken free. */}
+                    {commitmentNoteOption === "2" && canChangeVanityOption && vanityCommitment && pickedVanityCat && (
+                      <div className="flex items-start gap-2 rounded-2xl bg-muted p-3 mt-3 text-start">
+                        <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          <Trans
+                            i18nKey="activation3.vanity.commitmentNotice"
+                            values={{ months: pickedVanityCat.months }}
+                            components={{ b: <span className="font-semibold text-foreground" /> }}
+                          />
+                        </p>
+                      </div>
+                    )}
+
+                    {isPostpaidMobile && (
+                      <div className="mt-3">
+                        <PrototypeTestBox
+                          heading="commitment change"
+                          description="Where the dealer is told that changing the plan or switching to prepaid removes the free-with-commitment offer."
+                          items={[
+                            { value: "Option 1", note: `Message inside the pay / free pop-up${commitmentNoteOption === "1" ? " (active)" : ""}` },
+                            { value: "Option 2", note: `Message under the number after choosing free${commitmentNoteOption === "2" ? " (active)" : ""}` },
+                          ]}
+                          onSelect={(v) => setCommitmentNoteOption(v === "Option 2" ? "2" : "1")}
+                        />
+                      </div>
+                    )}
+
                     {SHOW_VANITY_OVERVIEW && isPostpaidMobile && !selectedPlanObj && (
                       <p className="text-[11px] text-muted-foreground text-center mt-2">{t("activation3.vanity.selectPlanFirst")}</p>
                     )}
@@ -3473,6 +3504,7 @@ const NewActivation3 = () => {
               </h4>
               <p className="text-xs text-muted-foreground mb-4">{t("activation3.vanity.choosePrompt")}</p>
               {/* The only place the commitment rule is explained: changing plan / prepaid later drops it. */}
+              {commitmentNoteOption === "1" && (
               <div className="flex items-start gap-2 rounded-2xl bg-muted p-3 mb-4 text-start">
                 <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                 <p className="text-xs text-muted-foreground leading-relaxed">
@@ -3483,6 +3515,7 @@ const NewActivation3 = () => {
                   />
                 </p>
               </div>
+              )}
               <div className="flex flex-col gap-2">
                 <button
                   onClick={() => { setPhone(pendingVanityNumber.number); setNumberExplicitlySelected(true); setReservationError(""); setVanityCommitment(true); setPendingVanityNumber(null); setNumberPickerOpen(false); }}
