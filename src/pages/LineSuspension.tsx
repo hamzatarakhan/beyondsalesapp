@@ -289,10 +289,9 @@ const LineSuspension = () => {
             {suspending && (
               <Card title={t("lineSuspension.howItWorks")} icon={Info}>
                 <ul className="text-xs text-foreground space-y-2 list-disc ps-4 leading-relaxed">
-                  <li>{t("lineSuspension.rule1")}</li>
-                  <li>{t("lineSuspension.rule2")}</li>
-                  <li>{t("lineSuspension.rule3", { days: VALIDITY_DAYS })}</li>
-                  <li>{t("lineSuspension.rule4")}</li>
+                  <li>{t("lineSuspension.rule1", { days: VALIDITY_DAYS })}</li>
+                  <li>{t("lineSuspension.rule2", { days: VALIDITY_DAYS })}</li>
+                  <li>{t("lineSuspension.rule3")}</li>
                   <li>{t("lineSuspension.rule5", { days: REPEAT_AFTER_DAYS })}</li>
                 </ul>
               </Card>
@@ -348,7 +347,7 @@ const LineSuspension = () => {
                   <div className={cn("w-4 h-4 mt-0.5 rounded border-2 shrink-0 flex items-center justify-center", understood ? "bg-primary border-primary" : "border-primary")}>
                     {understood && <Check className="w-3 h-3 text-primary-foreground" />}
                   </div>
-                  <p className="text-sm text-foreground text-start flex-1 leading-snug">{t("lineSuspension.understood", { days: VALIDITY_DAYS })}</p>
+                  <p className="text-sm text-foreground text-start flex-1 leading-snug">{t("lineSuspension.understood")}</p>
                 </div>
               </section>
             )}

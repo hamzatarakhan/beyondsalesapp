@@ -304,10 +304,9 @@
       "postpaid": "Postpaid"
     },
     "howItWorks": "How suspension works",
-    "rule1": "The line can't make or receive calls or SMS and can't use data while suspended.",
-    "rule2": "The number and the remaining balance are kept.",
-    "rule3": "The suspension lasts {{days}} days. The line is restored automatically when it ends.",
-    "rule4": "The customer can restore it earlier at any time by visiting a dealer to verify their identity. No OTP is needed.",
+    "rule1": "Your line will be suspended for {{days}} days, during which you will not be able to make or receive calls or SMS or use mobile data.",
+    "rule2": "Your line will be automatically restored after {{days}} days, or you can reactivate it earlier at any time.",
+    "rule3": "No charges apply for suspension or unsuspension.",
     "customerVerification": "Customer verification",
     "verifyCustomer": "Verify customer",
     "customerVerified": "Customer verified",
@@ -317,7 +316,7 @@
     "codeSentTo": "A code will be sent to {{number}}.",
     "completeVerificationFirst": "Verify the customer first.",
     "otpSentTo": "We sent a code to {{number}}.",
-    "understood": "The customer understands that calls, SMS and data stop until the line is restored, automatically after {{days}} days or earlier through a dealer.",
+    "understood": "I understand how suspension works.",
     "confirm": {
       "suspend": "Confirm suspension",
       "restore": "Confirm restore"
