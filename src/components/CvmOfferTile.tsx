@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
-import { ChevronRight, ArrowLeftRight, BadgeCheck, CalendarClock, Globe, Percent, Phone, PhoneOutgoing, Plug, Receipt, Signal, Wallet } from "lucide-react";
+import { ChevronRight, ArrowLeftRight, BadgeCheck, CalendarClock, Globe, Clock, Percent, Phone, PhoneOutgoing, Plug, Receipt, Repeat, Signal, Wallet } from "lucide-react";
 import RiyalSymbol from "@/components/RiyalSymbol";
 import { benefitTerm, type CvmBenefitKind, type CvmOffer } from "@/lib/cvmOffers";
 import { useCvmOfferText } from "@/components/CvmOfferBanner";
@@ -18,10 +18,12 @@ const BENEFIT_ICON: Record<CvmBenefitKind, typeof Signal> = {
   discount: Percent,
 };
 
-const Row = ({ icon: Icon, children }: { icon: typeof Signal; children: React.ReactNode }) => (
+// tag = how long a benefit lasts (days, or renewals), as a small pill at the end of its row.
+const Row = ({ icon: Icon, children, tag }: { icon: typeof Signal; children: React.ReactNode; tag?: React.ReactNode }) => (
   <div className="flex items-start gap-3">
     <Icon className="w-4 h-4 mt-0.5 shrink-0 text-muted-foreground" strokeWidth={2} />
     <p className="flex-1 text-[13px] text-foreground leading-snug">{children}</p>
+    {tag}
   </div>
 );
 
@@ -72,10 +74,19 @@ const CvmOfferTile = ({ offer: o, action, selected, onSelect }: { offer: CvmOffe
   const benefitRows =
     "benefits" in o
       ? o.benefits.map((b) => (
-          <Row key={b.kind + b.amount} icon={BENEFIT_ICON[b.kind]}>
+          <Row key={b.kind + b.amount} icon={BENEFIT_ICON[b.kind]} tag={(() => {
+            const term = benefitTerm(b);
+            if (!term) return null;
+            const Icon = b.renewals ? Repeat : Clock;
+            return (
+              <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                <Icon className="w-3 h-3" />
+                {t(`customerOffers.${term.key}`, { days: term.n, count: term.n })}
+              </span>
+            );
+          })()}>
             <B>{b.kind === "cashback" ? <><RiyalSymbol /> {b.amount}</> : b.kind === "discount" ? `${b.amount}%` : `+${b.amount}`}</B>{" "}
             {t(`${k}.benefit.${b.kind}`)}
-            {benefitTerm(b) && <span className="block text-[11px] text-muted-foreground">{t(`customerOffers.${benefitTerm(b)!.key}`, { days: benefitTerm(b)!.n, count: benefitTerm(b)!.n })}</span>}
           </Row>
         ))
       : null;
