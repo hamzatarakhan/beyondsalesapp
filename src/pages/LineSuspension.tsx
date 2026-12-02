@@ -127,7 +127,7 @@ const LineSuspension = () => {
   };
 
   const handleSearch = () => {
-    if (!/^\d{10}$/.test(msisdn)) return;
+    if (!/^\d{10}$/.test(msisdn) || !idOk) return;
     clearLine();
     setChecking(true);
     setTimeout(() => {
@@ -141,6 +141,7 @@ const LineSuspension = () => {
       }
       setMode(found.suspended ? "restore" : "suspend");
       setLine(found);
+      setStep(1);
     }, 800);
   };
 
@@ -245,12 +246,7 @@ const LineSuspension = () => {
         {step === 0 && (
         <div className="space-y-1.5">
           <label className="text-xs font-medium text-muted-foreground">{t("lineSuspension.msisdn")}</label>
-          <div className="flex gap-2">
-            <PhoneNumberInput value={msisdn} onChange={changeMsisdn} icon={<Phone className="w-4 h-4" />} className="flex-1" />
-            <Button type="button" className="h-12 w-20 rounded-xl shrink-0" disabled={!/^\d{10}$/.test(msisdn) || checking} onClick={handleSearch}>
-              {t("lineSuspension.search")}
-            </Button>
-          </div>
+          <PhoneNumberInput value={msisdn} onChange={changeMsisdn} icon={<Phone className="w-4 h-4" />} />
           <p className="text-[11px] text-muted-foreground">{t("lineSuspension.prepaidOnly")}</p>
         </div>
         )}
@@ -271,7 +267,7 @@ const LineSuspension = () => {
         />
         )}
 
-        {line && step === 0 && (
+        {line && step === 1 && (
           <>
             {!suspending && (
               <div className="rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-4 py-3 flex items-start gap-2">
@@ -307,11 +303,6 @@ const LineSuspension = () => {
 
         {line && step === 1 && (
           <>
-            <Card title={t("lineSuspension.lineDetails")} icon={Phone}>
-              <Row label={t("lineSuspension.msisdn")} value={line.msisdn} />
-              <Row label={t("lineSuspension.status")} value={line.suspended ? t("lineSuspension.statusSuspended") : t("lineSuspension.statusActive")} />
-            </Card>
-
             {suspending && (
               <Card title={t("lineSuspension.contactTitle")} icon={Phone}>
                 <PhoneNumberInput value={contact} onChange={setContact} error={!!contactError && contact.length === 10} icon={<Phone className="w-4 h-4" />} />
@@ -366,11 +357,11 @@ const LineSuspension = () => {
       </div>
 
       {/* Sticky bottom — Continue once the line is found, then the action its status names, enabled after the checks */}
-      {line && (
+      {(step === 0 || line) && (
         <div className="fixed bottom-0 start-0 end-0 bg-background border-t border-border px-4 py-3">
           <div className="sm:max-w-[390px] mx-auto">
             {step === 0 ? (
-              <Button className="w-full h-12 text-sm font-semibold rounded-full" disabled={!idOk} onClick={() => setStep(1)}>
+              <Button className="w-full h-12 text-sm font-semibold rounded-full" disabled={!idOk || !/^\d{10}$/.test(msisdn) || checking} onClick={handleSearch}>
                 {t("lineSuspension.continue")}
               </Button>
             ) : (
