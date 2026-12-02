@@ -221,11 +221,11 @@ interface PlanSelectorProps {
   /** Locks every card in the carousel: the section stays visible but nothing can be picked.
    * Passed by the Booked tab when the brand's activation option leaves the plan out. */
   disabled?: boolean;
-  /** Shows only the plans carrying a customer offer. */
-  offersOnly?: boolean;
+  /** The dealer switched a plan to another of its customer offers. */
+  onOfferChange?: (planTitle: string, offerId: string) => void;
 }
 
-const PlanSelector = ({ selectedPlan, onSelect, plans = PLANS, categoryFilter, isMnpEligible, searchQuery, disabled = false, offersOnly = false }: PlanSelectorProps) => {
+const PlanSelector = ({ selectedPlan, onSelect, plans = PLANS, categoryFilter, isMnpEligible, searchQuery, disabled = false, onOfferChange }: PlanSelectorProps) => {
   const { t } = useTranslation();
   const { isRtl } = useLanguage();
   const [planType, setPlanType] = useState<string>("all");
@@ -257,7 +257,7 @@ const PlanSelector = ({ selectedPlan, onSelect, plans = PLANS, categoryFilter, i
       const pMins = parsePlanMins(p.mins);
       const matchesMins = pMins >= planFilters.mins[0] && pMins <= planFilters.mins[1];
       const matchesSearch = !normalizedSearch || p.title.toLowerCase().includes(normalizedSearch);
-      return (!offersOnly || !!p.offer) && matchesType && matchesValidity && matchesPrice && matchesData && matchesMins && matchesSearch;
+      return matchesType && matchesValidity && matchesPrice && matchesData && matchesMins && matchesSearch;
     })
     // In "All": group families richest-first (Aman → Baqa → Flex → 5G Data →
     // Switch Postpaid → Vnet). In a specific chip: richest plan first.
@@ -268,7 +268,7 @@ const PlanSelector = ({ selectedPlan, onSelect, plans = PLANS, categoryFilter, i
       }
       return b.price - a.price;
     });
-  }, [plans, activePlanType, planFilters, normalizedSearch, offersOnly]);
+  }, [plans, activePlanType, planFilters, normalizedSearch]);
 
   const [emblaRef, emblaApi] = useEmblaCarousel({ align: "center", containScroll: "trimSnaps", loop: false, direction: isRtl ? "rtl" : "ltr" });
   const [activeSnap, setActiveSnap] = useState(0);
@@ -431,6 +431,7 @@ const PlanSelector = ({ selectedPlan, onSelect, plans = PLANS, categoryFilter, i
                       selected={selectedPlan === originalIdx}
                       active={activeSnap === i}
                       onSelect={() => onSelect(originalIdx, p)}
+                      onOfferChange={(id) => onOfferChange?.(p.title, id)}
                       disabled={disabled}
                       minsLabel={cats.includes("switch-postpaid") ? t("activation.plan.localMins") : t("activation.plan.flexMins")}
                       layout={layout}
