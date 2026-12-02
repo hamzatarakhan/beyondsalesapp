@@ -41,6 +41,7 @@ import WalletAnalytics from "./pages/WalletAnalytics";
 import EVoucher, { EVoucherSms, EVoucherPrint } from "./pages/EVoucher";
 import CustomerComplaint from "./pages/CustomerComplaint";
 import CustomerSearch from "./pages/CustomerSearch";
+import CustomerSearchPhase2 from "./pages/CustomerSearchPhase2";
 import SimStatusCheck from "./pages/SimStatusCheck";
 import SearchSubscription from "./pages/SearchSubscription";
 import SearchCustomer from "./pages/SearchCustomer";
@@ -196,6 +197,7 @@ const App = () => {
           <Route path="/e-voucher/print" element={<EVoucherPrint />} />
           <Route path="/customer-complaint" element={<CustomerComplaint />} />
           <Route path="/customer-search" element={<CustomerSearch />} />
+          <Route path="/customer-search-phase-2" element={<CustomerSearchPhase2 />} />
           <Route path="/customer-offers" element={<CustomerOffers />} />
           <Route path="/customer-offers-2" element={<CustomerOffers2 />} />
           <Route path="/customer-offers-3" element={<CustomerOffers3 />} />

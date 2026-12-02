@@ -41,6 +41,7 @@ import {
   Boxes,
   Search,
   Gift,
+  PauseCircle,
   LucideIcon,
 } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
@@ -70,6 +71,16 @@ const Menu = () => {
   const sections: { title: string; items: ServiceItem[] }[] = [
     // The seven service groups follow the Services Categories proposal, in the same order as Home.
     // Customer Recharge and Wallet Top-Up are hidden (same as Home).
+    // Phase 3 options come first, as on Home: the features with their new requirements.
+    {
+      title: t("home.catPhase3"),
+      items: [
+        ...(postpaid ? [{ icon: BillIcon, label: t("home.billPayment"), path: "/bill-payment?option=2&phase=3" }] : []),
+        { icon: IdCard, label: t("home.customerSearch"), path: "/customer-search" },
+        { icon: PauseCircle, label: t("home.lineSuspension"), path: "/line-suspension" },
+        { icon: Gift, label: t("home.customerOffers"), path: "/customer-offers-3" },
+      ],
+    },
     {
       title: t("home.catSimNumbers"),
       items: [
@@ -92,10 +103,6 @@ const Menu = () => {
               { icon: ArrowLeftRight, label: t("home.subscriptionMigrationOptions.postToPre"), path: "/subscription-migration?direction=post-to-pre" },
             ]
           : []),
-        // { icon: Gift, label: `${t("home.customerOffers")} (${t("home.badgeOption1")})`, path: "/customer-offers" },
-        // { icon: Gift, label: `${t("home.customerOffers")} (${t("home.badgeOption2")})`, path: "/customer-offers-2" },
-        { icon: Gift, label: t("home.customerOffers"), path: "/customer-offers-3" },
-        // { icon: Gift, label: `${t("home.customerOffers")} (${t("home.badgeOption4")})`, path: "/customer-offers-4" },
       ],
     },
     {
@@ -115,7 +122,7 @@ const Menu = () => {
       items: [
         { icon: Users, label: t("home.changeOwner"), path: "/change-owner" },
         { icon: UserCog, label: t("home.updateId"), path: "/update-id" },
-        { icon: IdCard, label: t("home.customerSearch"), path: "/customer-search" },
+        { icon: IdCard, label: t("home.customerSearch"), path: "/customer-search-phase-2" },
         { icon: MessageSquareWarning, label: t("home.customerComplaint"), path: "/customer-complaint" },
       ],
     },

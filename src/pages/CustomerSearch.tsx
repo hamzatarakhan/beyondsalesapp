@@ -297,7 +297,7 @@ const CustomerSearch = () => {
 
   const openBillPayment = (method: BillLookup["method"], value: string, otpVerified: boolean, resumeState: SearchState) => {
     const billLookup: BillLookup = { method, value, otpVerified, resume: resumeState };
-    navigate("/bill-payment?option=2", { state: { billLookup } });
+    navigate("/bill-payment?option=2&phase=3", { state: { billLookup } });
   };
 
   const afterDealerNafath = () => {

@@ -9,6 +9,8 @@ export interface WidgetConfig {
 // today. Widgets still commented out there (Tickets) aren't listed since there's
 // nothing on Home for the dealer to toggle/reorder yet.
 const DEFAULT_WIDGETS: WidgetConfig[] = [
+  // Phase 3 options: the features with their new requirements, shown first for review.
+  { id: "phase-3", enabled: true },
   // The seven service widgets follow the Services Categories proposal, in that order.
   { id: "sim-numbers", enabled: true },
   { id: "plans-subscription", enabled: true },
@@ -34,6 +36,7 @@ const DEFAULT_WIDGETS: WidgetConfig[] = [
 // widgets everywhere immediately instead of leaving stale text baked into storage.
 export const WIDGET_LABEL_KEYS: Record<string, string> = {
   "working-shift": "home.workingShift.title",
+  "phase-3": "home.catPhase3",
   "sim-numbers": "home.catSimNumbers",
   "plans-subscription": "home.catPlansSubscription",
   "billing-credit": "home.catBillingCredit",

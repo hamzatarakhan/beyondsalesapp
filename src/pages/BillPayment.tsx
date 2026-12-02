@@ -125,6 +125,8 @@ const BillPayment = () => {
   // a separate breakdown under every invoice (option 1).
   const [searchParams] = useSearchParams();
   const breakdownPerAccount = searchParams.get("option") === "2";
+  // Phase 3 (?phase=3): bill offers show on the bill. Without it Bill Payment is the version before them.
+  const phase3 = searchParams.get("phase") === "3";
   const { balance: DEALER_WALLET_BALANCE, justToppedUp } = useWalletBalance();
   // Opened from a notification's deep link → backing out of the whole flow (step 0) returns
   // to Notifications instead of Home.
@@ -239,7 +241,7 @@ const BillPayment = () => {
   const startingAmount = (a: BillAccount, o: CarriedCvmOffer | undefined) =>
     o ? Math.round(cvmBillRequired(o, totalDueOf(a)) * 100) / 100 : totalDueOf(a);
   const openOffersOf = (found: BillAccount[]) =>
-    Object.fromEntries(
+    !phase3 ? {} : Object.fromEntries(
       found.flatMap((a) => (a.offer && isOfferOpen(a.msisdn, a.offer) ? [[a.msisdn, { ...a.offer, msisdn: a.msisdn }]] : [])),
     ) as Record<string, CarriedCvmOffer>;
 
@@ -674,9 +676,13 @@ const BillPayment = () => {
                 method === "msisdn"
                   ? [
                       { value: "0502222211", note: t("billPayment.testNoteOneOpenBill") },
-                      { value: "0502222311", note: t("billPayment.testNoteOfferFull") },
-                      { value: "0502222322", note: t("billPayment.testNoteOfferWaiver") },
-                      { value: "0502222333", note: t("billPayment.testNoteOfferWaiverDiscount") },
+                      ...(phase3
+                        ? [
+                            { value: "0502222311", note: t("billPayment.testNoteOfferFull") },
+                            { value: "0502222322", note: t("billPayment.testNoteOfferWaiver") },
+                            { value: "0502222333", note: t("billPayment.testNoteOfferWaiverDiscount") },
+                          ]
+                        : []),
                       { value: "0502222222", note: t("billPayment.testNoteTwoOpenBills") },
                       { value: "0502222233444", note: t("billPayment.testNoteVnet") },
                       { value: "0502222244", note: t("billPayment.testNoteTerminated") },

@@ -327,7 +327,8 @@ const Home = () => {
           creditLimitOptions[4],
         ]),
     // Client requirements — applicable to both VM and FM, so no operator filter.
-    { id: "customer-search", icon: IdCard, label: t("home.customerSearch"), path: "/customer-search", badge: t("home.badgeConfirmed"), badgeTone: "approved" as const },
+    // The version before the Mini CRM requirement; the new one is in Phase 3 options.
+    { id: "customer-search", icon: IdCard, label: t("home.customerSearch"), path: "/customer-search-phase-2", badge: t("home.badgeConfirmed"), badgeTone: "approved" as const },
     // CVM offers from Pelatro (client requirement, VM and FM). Shown to dealers with the permission.
     // Only Option 3 is shown; Options 1, 2 and 4 are hidden for now (routes and pages kept) — uncomment to bring them back.
     // Option 1: every offer opens its own flow. Option 2: one feature with stages (Number > Offers > [Plan] > Review).
@@ -350,6 +351,15 @@ const Home = () => {
     { id: "cancel-port-in", icon: Ban, label: t("home.cancelPortIn"), path: "/cancel-port-in", badge: t("home.badgeConfirmed"), badgeTone: "approved" as const },
     { id: "update-id", icon: UserCog, label: t("home.updateId"), path: "/update-id", badge: t("home.badgeConfirmed"), badgeTone: "approved" as const },
     { id: "change-owner", icon: Users, label: t("home.changeOwner"), path: "/change-owner", badge: t("home.badgeConfirmed"), badgeTone: "approved" as const },
+  ];
+
+  // Phase 3 options: the features with their new requirements. Bill Payment and Customer Search
+  // keep their earlier versions in their own widgets (Billing & Credit, Customer Care) to compare.
+  const phase3Options = [
+    ...(activeOperator === "friendi"
+      ? []
+      : [{ id: "p3-bill-payment", icon: Receipt, label: t("home.billPayment"), path: "/bill-payment?option=2&phase=3" }]),
+    { id: "p3-customer-search", icon: IdCard, label: t("home.customerSearch"), path: "/customer-search" },
   ];
 
   // Dealer-wallet actions plus the wallet-related browsing features (E-Wallet
@@ -525,11 +535,12 @@ const Home = () => {
     { id: "broadcast-received", icon: Inbox, label: t("home.broadcastReceived"), path: "/broadcast/received" },
   ];
   const tileById: Record<string, Tile> = Object.fromEntries(
-    [...activities, ...simReplacementOptions, ...simTerminationOptions, lineSuspensionOption, simStatusCheckOption, ...eWalletOptions, ...otherServicesOptions, ...otherWidgetsOptions, ...broadcastOptions].map((x) => [x.id, x as Tile]),
+    [...activities, ...simReplacementOptions, ...simTerminationOptions, lineSuspensionOption, ...phase3Options, simStatusCheckOption, ...eWalletOptions, ...otherServicesOptions, ...otherWidgetsOptions, ...broadcastOptions].map((x) => [x.id, x as Tile]),
   );
   const categories: { id: string; title: string; ids: string[]; walletBalance?: boolean; color: ActivityColor }[] = [
-    { id: "sim-numbers", color: "primary", title: t("home.catSimNumbers"), ids:["sim-3", "sim-3-option-2", "fulfilment", "sim-status-check", "sim-replacement-2", "sim-termination-3", "line-suspension", "cancel-port-in"] },
-    { id: "plans-subscription", color: "violet", title: t("home.catPlansSubscription"), ids: ["change-prepaid-bundle", "change-postpaid-plan", "migration-pre-to-post", "migration-post-to-pre", "customer-offers-3"] },
+    { id: "phase-3", color: "amber", title: t("home.catPhase3"), ids: ["p3-bill-payment", "p3-customer-search", "line-suspension", "customer-offers-3"] },
+    { id: "sim-numbers", color: "primary", title: t("home.catSimNumbers"), ids:["sim-3", "sim-3-option-2", "fulfilment", "sim-status-check", "sim-replacement-2", "sim-termination-3", "cancel-port-in"] },
+    { id: "plans-subscription", color: "violet", title: t("home.catPlansSubscription"), ids: ["change-prepaid-bundle", "change-postpaid-plan", "migration-pre-to-post", "migration-post-to-pre"] },
     { id: "billing-credit", color: "emerald", title: t("home.catBillingCredit"), ids: ["credit-transfer", "bill-payment-2", "credit-limit-5"] },
     { id: "customer-care", color: "rose", title: t("home.catCustomerCare"), ids: ["change-owner", "update-id", "customer-search", "customer-complaint"] },
     { id: "wallet-topup", color: "teal", title: t("home.catWalletTopup"), ids: ["wallet-recharge", "e-voucher", "ewallet-transactions", "e-wallet-analytics"], walletBalance: true },
