@@ -75,6 +75,7 @@ const CvmOfferTile = ({ offer: o, action, selected, onSelect }: { offer: CvmOffe
           <Row key={b.kind + b.amount} icon={BENEFIT_ICON[b.kind]}>
             <B>{b.kind === "cashback" ? <><RiyalSymbol /> {b.amount}</> : b.kind === "discount" ? `${b.amount}%` : `+${b.amount}`}</B>{" "}
             {t(`${k}.benefit.${b.kind}`)}
+            {b.days && <span className="block text-[11px] text-muted-foreground">{t("customerOffers.benefitDays", { days: b.days })}</span>}
           </Row>
         ))
       : null;

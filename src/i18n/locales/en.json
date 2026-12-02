@@ -1062,7 +1062,8 @@
     "seeAll": "See all",
     "applyFailedTitle": "Offer not applied",
     "applyFailedDesc": "We couldn't apply the offer. Nothing was charged. Please try again.",
-    "validUntilShort": "Valid until"
+    "validUntilShort": "Valid until",
+    "benefitDays": "valid for {{days}} days"
   },
   "customerComplaint": {
     "title": "Raise Customer Complaint",

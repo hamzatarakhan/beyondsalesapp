@@ -24,7 +24,7 @@ export const useCvmOfferText = () => {
     })();
     const benefits =
       "benefits" in o
-        ? o.benefits.map((b) => t(`${k}.benefit.${b.kind}`, { amount: b.amount })).join(" · ")
+        ? o.benefits.map((b) => t(`${k}.benefit.${b.kind}`, { amount: b.amount }) + (b.days ? ` (${t(`${k}.benefitDays`, { days: b.days })})` : "")).join(" · ")
         : o.kind === "btl"
         ? t(`${k}.btlPrice`, { price: o.price })
         : null;

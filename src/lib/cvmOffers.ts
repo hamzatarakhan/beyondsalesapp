@@ -14,7 +14,8 @@ export function validInDays(days: number): string {
 
 
 export type CvmBenefitKind = "minutes" | "data" | "social" | "idd" | "cashback" | "discount";
-export interface CvmBenefit { kind: CvmBenefitKind; amount: string }
+/** days = how long the benefit lasts once given (data, minutes); cashback and discounts have none. */
+export interface CvmBenefit { kind: CvmBenefitKind; amount: string; days?: number }
 
 export type CvmOffer = {
   id: string;
@@ -63,16 +64,16 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
     status: "active",
     planName: "Baqah 100",
     offers: [
-      { id: "R-1", kind: "recharge", rule: "exact", minAmount: 50, validUntil: validInDays(2), benefits: [{ kind: "data", amount: "5 GB" }, { kind: "idd", amount: "100" }] },
+      { id: "R-1", kind: "recharge", rule: "exact", minAmount: 50, validUntil: validInDays(2), benefits: [{ kind: "data", amount: "5 GB", days: 3 }, { kind: "idd", amount: "100", days: 30 }] },
       { id: "R-2", kind: "recharge", rule: "range", minAmount: 100, maxAmount: 199, validUntil: validInDays(3), benefits: [{ kind: "cashback", amount: "15" }] },
-      { id: "R-3", kind: "recharge", rule: "any", minAmount: 0, validUntil: validInDays(4), benefits: [{ kind: "minutes", amount: "30" }] },
-      { id: "R-4", kind: "recharge", rule: "exact", goneOnAccept: "expired", minAmount: 200, validUntil: validInDays(5), benefits: [{ kind: "data", amount: "10 GB" }] },
+      { id: "R-3", kind: "recharge", rule: "any", minAmount: 0, validUntil: validInDays(4), benefits: [{ kind: "minutes", amount: "30", days: 7 }] },
+      { id: "R-4", kind: "recharge", rule: "exact", goneOnAccept: "expired", minAmount: 200, validUntil: validInDays(5), benefits: [{ kind: "data", amount: "10 GB", days: 7 }] },
       { id: "B-1", kind: "btl", planTitle: "Baqah 70", price: 70, validUntil: validInDays(2) },
       { id: "B-2", kind: "btl", planTitle: "Baqah Flex 60", price: 60, failsOptIn: true, validUntil: validInDays(3) },
-      { id: "C-1", kind: "changePlan", planTitle: "Baqah 150", validUntil: validInDays(4), benefits: [{ kind: "data", amount: "20 GB" }, { kind: "discount", amount: "10" }] },
-      { id: "C-2", kind: "changePlan", planTitle: "Baqah 100", renew: true, validUntil: validInDays(5), benefits: [{ kind: "minutes", amount: "500" }] },
-      { id: "D-1", kind: "direct", validUntil: validInDays(2), benefits: [{ kind: "social", amount: "2 GB" }] },
-      { id: "D-2", kind: "direct", failsOptIn: true, validUntil: validInDays(3), benefits: [{ kind: "idd", amount: "30" }] },
+      { id: "C-1", kind: "changePlan", planTitle: "Baqah 150", validUntil: validInDays(4), benefits: [{ kind: "data", amount: "20 GB", days: 30 }, { kind: "discount", amount: "10" }] },
+      { id: "C-2", kind: "changePlan", planTitle: "Baqah 100", renew: true, validUntil: validInDays(5), benefits: [{ kind: "minutes", amount: "500", days: 7 }] },
+      { id: "D-1", kind: "direct", validUntil: validInDays(2), benefits: [{ kind: "social", amount: "2 GB", days: 7 }] },
+      { id: "D-2", kind: "direct", failsOptIn: true, validUntil: validInDays(3), benefits: [{ kind: "idd", amount: "30", days: 30 }] },
       { id: "M-120A", kind: "migration", planTitle: "Switch Postpaid 120", discountPct: 10, months: 6, validUntil: validInDays(4) },
       { id: "M-150B", kind: "migration", planTitle: "Switch Postpaid 150", discountPct: 20, months: 3, validUntil: validInDays(3) },
       { id: "M-180A", kind: "migration", planTitle: "Switch Postpaid 180", discountPct: 10, months: 6, validUntil: validInDays(4) },
@@ -92,7 +93,7 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
       { id: "RT-1", kind: "retention", planPrice: 120, discountPct: 20, months: 3, validUntil: validInDays(4) },
       { id: "RT-2", kind: "retention", planPrice: 120, discountPct: 50, months: 4, validUntil: validInDays(5) },
       { id: "RT-3", kind: "retention", planPrice: 120, discountPct: 70, months: 6, validUntil: validInDays(2) },
-      { id: "P-1", kind: "postpaidPlan", planTitle: "Switch Postpaid 150", validUntil: validInDays(3), benefits: [{ kind: "data", amount: "10 GB" }, { kind: "discount", amount: "15" }] },
+      { id: "P-1", kind: "postpaidPlan", planTitle: "Switch Postpaid 150", validUntil: validInDays(3), benefits: [{ kind: "data", amount: "10 GB", days: 7 }, { kind: "discount", amount: "15" }] },
       { id: "BP-1", kind: "billFull", discountPct: 20, months: 3, planPrice: 120, validUntil: validInDays(4) },
       { id: "BP-2", kind: "billWaiver", payPct: 70, validUntil: validInDays(5) },
       { id: "BP-3", kind: "billWaiverDiscount", payPct: 80, discountPct: 10, months: 2, planPrice: 120, validUntil: validInDays(2) },
@@ -107,9 +108,9 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
     status: "active",
     planName: "Bundleha 45GB",
     offers: [
-      { id: "FR-1", kind: "recharge", rule: "range", minAmount: 30, maxAmount: 99, validUntil: validInDays(3), benefits: [{ kind: "data", amount: "10 GB" }] },
-      { id: "FC-1", kind: "changePlan", planTitle: "Bundleha 55GB", validUntil: validInDays(4), benefits: [{ kind: "data", amount: "5 GB" }, { kind: "discount", amount: "10" }] },
-      { id: "FD-1", kind: "direct", validUntil: validInDays(5), benefits: [{ kind: "social", amount: "1 GB" }] },
+      { id: "FR-1", kind: "recharge", rule: "range", minAmount: 30, maxAmount: 99, validUntil: validInDays(3), benefits: [{ kind: "data", amount: "10 GB", days: 7 }] },
+      { id: "FC-1", kind: "changePlan", planTitle: "Bundleha 55GB", validUntil: validInDays(4), benefits: [{ kind: "data", amount: "5 GB", days: 3 }, { kind: "discount", amount: "10" }] },
+      { id: "FD-1", kind: "direct", validUntil: validInDays(5), benefits: [{ kind: "social", amount: "1 GB", days: 7 }] },
     ],
   },
   // Pelatro times out on the first load — "Couldn't load offers" with Try again.
@@ -121,8 +122,8 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
     planName: "Virgin Mobile Aman 60",
     offersFailFirst: true,
     offers: [
-      { id: "T-1", kind: "recharge", rule: "exact", minAmount: 30, validUntil: validInDays(2), benefits: [{ kind: "data", amount: "3 GB" }] },
-      { id: "T-2", kind: "direct", validUntil: validInDays(3), benefits: [{ kind: "minutes", amount: "50" }] },
+      { id: "T-1", kind: "recharge", rule: "exact", minAmount: 30, validUntil: validInDays(2), benefits: [{ kind: "data", amount: "3 GB", days: 3 }] },
+      { id: "T-2", kind: "direct", validUntil: validInDays(3), benefits: [{ kind: "minutes", amount: "50", days: 7 }] },
     ],
   },
   { msisdn: "0501234512", brand: "virgin", type: "prepaid", status: "active", planName: "Baqah Flex 100", offers: [] },

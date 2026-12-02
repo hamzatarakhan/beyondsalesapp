@@ -1066,7 +1066,8 @@
     "seeAll": "عرض الكل",
     "applyFailedTitle": "لم يتم تطبيق العرض",
     "applyFailedDesc": "تعذّر تطبيق العرض. لم يتم خصم أي مبلغ. يرجى المحاولة مرة أخرى.",
-    "validUntilShort": "صالح حتى"
+    "validUntilShort": "صالح حتى",
+    "benefitDays": "صالح لمدة {{days}} يوم"
   },
   "customerComplaint": {
     "title": "تقديم شكوى عميل",
