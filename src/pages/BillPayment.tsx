@@ -693,6 +693,13 @@ const BillPayment = () => {
                       { value: "0500000099", note: t("billPayment.testNoteNotFound") },
                     ]
                   : [
+                      ...(phase3
+                        ? [
+                            { value: "1223334445", note: t("billPayment.testNoteOfferFull") },
+                            { value: "1334445556", note: t("billPayment.testNoteOfferWaiver") },
+                            { value: "1445556667", note: t("billPayment.testNoteOfferWaiverDiscount") },
+                          ]
+                        : []),
                       { value: "1324567896", note: t("billPayment.testNoteSaudiSingle") },
                       { value: "1876543210", note: t("billPayment.testNoteSaudiFour") },
                       { value: "2345678901", note: t("billPayment.testNoteIqamaNoOutstanding") },
