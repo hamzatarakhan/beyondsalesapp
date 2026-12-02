@@ -2405,6 +2405,19 @@ const NewActivation3 = () => {
                         </p>
                       </div>
                     )}
+                    {/* Option 2: the commitment rule sits here, above the number, once it's taken free. */}
+                    {commitmentNoteOption === "2" && canChangeVanityOption && vanityCommitment && pickedVanityCat && (
+                      <div className="flex items-start gap-2 rounded-2xl bg-muted p-3 mb-3 text-start">
+                        <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          <Trans
+                            i18nKey="activation3.vanity.commitmentNotice"
+                            values={{ months: pickedVanityCat.months }}
+                            components={{ b: <span className="font-semibold text-foreground" /> }}
+                          />
+                        </p>
+                      </div>
+                    )}
                     <div className="bg-muted/40 rounded-2xl border-2 border-dashed border-border/70 py-4 px-4 mb-3 flex flex-col items-center gap-1">
                       <span className="text-xl font-bold tracking-wide text-foreground">{phone}</span>
                       {/* OLD approach: flat tier fee shown here, commitment decided afterwards via the
@@ -2492,20 +2505,6 @@ const NewActivation3 = () => {
                     <button onClick={() => setNumberPickerOpen(true)} className="w-full flex items-center justify-center gap-1.5 text-link text-sm font-semibold">
                       {t("activation3.subscription.pickDifferent")} <ArrowRight className="w-4 h-4 rtl:rotate-180" />
                     </button>
-
-                    {/* Option 2: the commitment rule sits here, under the number, once it's taken free. */}
-                    {commitmentNoteOption === "2" && canChangeVanityOption && vanityCommitment && pickedVanityCat && (
-                      <div className="flex items-start gap-2 rounded-2xl bg-muted p-3 mt-3 text-start">
-                        <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                        <p className="text-xs text-muted-foreground leading-relaxed">
-                          <Trans
-                            i18nKey="activation3.vanity.commitmentNotice"
-                            values={{ months: pickedVanityCat.months }}
-                            components={{ b: <span className="font-semibold text-foreground" /> }}
-                          />
-                        </p>
-                      </div>
-                    )}
 
                     {SHOW_VANITY_OVERVIEW && isPostpaidMobile && !selectedPlanObj && (
                       <p className="text-[11px] text-muted-foreground text-center mt-2">{t("activation3.vanity.selectPlanFirst")}</p>
