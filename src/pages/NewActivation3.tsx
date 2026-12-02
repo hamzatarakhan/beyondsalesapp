@@ -1685,6 +1685,16 @@ const NewActivation3 = () => {
                 { value: "1444444404", note: "On Virgin: friendi reservation, cancellation denied" },
                 { value: "1555555505", note: "On Virgin: friendi reservation, cancellation allowed" },
               ]} onSelect={setIdNumber} />
+              {/* Where the dealer is told the free-with-commitment offer is tied to the plan (Option 1 / Option 2). */}
+              <PrototypeTestBox
+                heading="commitment change"
+                description="Where the dealer is told that changing the plan or switching to prepaid removes the free-with-commitment offer."
+                items={[
+                  { value: "Option 1", note: `Message inside the pay / free pop-up${commitmentNoteOption === "1" ? " (active)" : ""}` },
+                  { value: "Option 2", note: `Message under the number after choosing free${commitmentNoteOption === "2" ? " (active)" : ""}` },
+                ]}
+                onSelect={(v) => setCommitmentNoteOption(v === "Option 2" ? "2" : "1")}
+              />
               </>
             )}
 
@@ -2494,20 +2504,6 @@ const NewActivation3 = () => {
                             components={{ b: <span className="font-semibold text-foreground" /> }}
                           />
                         </p>
-                      </div>
-                    )}
-
-                    {isPostpaidMobile && (
-                      <div className="mt-3">
-                        <PrototypeTestBox
-                          heading="commitment change"
-                          description="Where the dealer is told that changing the plan or switching to prepaid removes the free-with-commitment offer."
-                          items={[
-                            { value: "Option 1", note: `Message inside the pay / free pop-up${commitmentNoteOption === "1" ? " (active)" : ""}` },
-                            { value: "Option 2", note: `Message under the number after choosing free${commitmentNoteOption === "2" ? " (active)" : ""}` },
-                          ]}
-                          onSelect={(v) => setCommitmentNoteOption(v === "Option 2" ? "2" : "1")}
-                        />
                       </div>
                     )}
 
