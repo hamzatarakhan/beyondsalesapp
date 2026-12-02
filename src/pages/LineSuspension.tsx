@@ -94,7 +94,7 @@ const VerifyCard = ({ title, children }: { title: string; children: React.ReactN
     {children}
   </div>
 );
-const VERIFY_BUTTON = "w-full bg-primary/10 hover:bg-primary/20 text-foreground border-[0.5px] border-primary/10 rounded-full disabled:!opacity-100 disabled:!bg-muted disabled:!text-muted-foreground";
+const VERIFY_BUTTON = "w-full bg-primary/10 hover:bg-primary/20 text-foreground border-[0.5px] border-primary/10 rounded-full disabled:!opacity-100 disabled:!bg-muted disabled:!text-muted-foreground disabled:!border-border";
 
 const LineSuspension = () => {
   const navigate = useNavigate();
