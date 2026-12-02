@@ -776,42 +776,7 @@ const CustomerOffers3 = () => {
 
               {currentPlanEnds && <PlanChangeWarning date={currentPlanEnds} />}
 
-              {/* The one decision comes first, right under the offer. Payment details show once it is made. */}
-              {o.kind === "migration" && (
-                <CardSection title={t(`${k}.choosePlan`)} icon={Repeat}>
-                  {migPlanObj ? (
-                    <div className="flex items-center gap-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-foreground truncate">{migPlanObj.title}</p>
-                        <p className="text-[11px] text-muted-foreground truncate">
-                          {migPlanObj.internet} · {migOffer && <s className="me-1">{migPlanObj.price.toFixed(2)}</s>}
-                          <RiyalSymbol /> {(migOffer ? discounted(migPlanObj.price, migOffer.discountPct) : migPlanObj.price).toFixed(2)}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => { setPlanSearch(""); setPlanPickerOpen(true); }}
-                        className="h-9 px-4 rounded-full border-[0.5px] border-primary/10 bg-primary/10 text-primary text-xs font-semibold shrink-0 active:opacity-70"
-                      >
-                        {t(`${k}.change`)}
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => { setPlanSearch(""); setPlanPickerOpen(true); }}
-                        className="w-full h-12 rounded-xl border border-dashed border-primary/40 bg-primary/5 text-primary text-sm font-semibold flex items-center justify-center gap-1 active:opacity-70"
-                      >
-                        {t(`${k}.chooseCta`)}
-                        <ChevronRight className="w-4 h-4 rtl:rotate-180" />
-                      </button>
-                      <p className="text-[11px] text-muted-foreground mt-2">{t(`${k}.choosePlanHint`)}</p>
-                    </>
-                  )}
-                </CardSection>
-              )}
-
+              {/* Migration: the plan is the one picked on its card (back to change it); the customer ID is not asked here. */}
               {o.kind === "recharge" && o.rule !== "exact" && (
                 <CardSection title={t(`${k}.amount`)} icon={Send}>
                   <div className="space-y-3">
@@ -847,50 +812,6 @@ const CustomerOffers3 = () => {
                         </button>
                       ))}
                     </div>
-                  </div>
-                </CardSection>
-              )}
-
-              {(o.kind === "postpaidPlan" || o.kind === "migration") && (
-                <CardSection title={t(`${k}.customerId`)} icon={User}>
-                  <div className="space-y-3">
-                    <Field label={t(`${idKeys}.idType`)}>
-                      <Select value={idType} onValueChange={(v) => { setIdType(v); setIdNumber(demoIdFor(ID_TYPE_RULES[v])); setCustomerVerified(false); }}>
-                        <SelectTrigger className="w-full bg-card rounded-xl h-12"><SelectValue /></SelectTrigger>
-                        <SelectContent className="bg-card">
-                          {(o.kind === "migration" ? ID_TYPE_ORDER : POSTPAID_ID_TYPES).map((key) => (
-                            <SelectItem key={key} value={key}>{t(`${idKeys}.idType_${ID_TYPE_RULES[key].labelKey}`)}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                    <Field label={t(`${idKeys}.idField_${idRule?.fieldLabelKey ?? "idNumber"}`)}>
-                      <Input
-                        value={idNumber}
-                        onChange={(e) => setIdNumber(e.target.value)}
-                        placeholder={t(`${idKeys}.idNumberPlaceholder`)}
-                        className={cn("h-12 bg-card rounded-xl", idNumber.trim().length > 0 && !idOk && "border-destructive focus-visible:ring-destructive")}
-                      />
-                      {idNumber.trim().length > 0 && !idOk && idRule && (
-                        <p className="text-xs text-destructive">
-                          {idRule.startDigits
-                            ? t(`${idKeys}.idNumberRuleStart`, { digits: idRule.startDigits.join(", "), length: idRule.length })
-                            : t(`${idKeys}.idNumberRuleLength`, { length: idRule.length })}
-                        </p>
-                      )}
-                    </Field>
-                    {o.kind === "migration" && (
-                      <Field label={t("subscriptionMigration.nationality")}>
-                        <Select value={nationality} onValueChange={setNationality}>
-                          <SelectTrigger className="w-full bg-card rounded-xl h-12"><SelectValue /></SelectTrigger>
-                          <SelectContent className="bg-card">
-                            {NATIONALITIES.map(([value, key]) => (
-                              <SelectItem key={value} value={value}>{t(`subscriptionMigration.nationality${key}`)}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </Field>
-                    )}
                   </div>
                 </CardSection>
               )}
