@@ -275,7 +275,7 @@
     "tooSoonTitle": "Can't suspend yet",
     "tooSoon": "The last suspension started on {{start}}. A new suspension can be requested from {{date}}.",
     "rule5": "A new suspension can be requested only {{days}} days after the last suspension started.",
-    "title": "Line Suspension",
+    "title": "Suspend & Reconnect Line",
     "msisdn": "MSISDN",
     "search": "Search",
     "prepaidOnly": "Prepaid mobile or prepaid data lines only.",
@@ -3107,7 +3107,7 @@
     "onboardingRequests": "Onboarding Requests",
     "simReplacement": "SIM Replacement",
     "simTermination": "SIM Termination",
-    "lineSuspension": "Line Suspension",
+    "lineSuspension": "Suspend & Reconnect Line",
     "subscriptionMigration": "Subscription Migration",
     "subscriptionMigrationOptions": {
       "preToPost": "Prepaid to Postpaid",

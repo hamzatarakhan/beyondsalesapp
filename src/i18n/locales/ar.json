@@ -275,7 +275,7 @@
     "tooSoonTitle": "لا يمكن الإيقاف الآن",
     "tooSoon": "بدأ آخر إيقاف في {{start}}. يمكن طلب إيقاف جديد ابتداءً من {{date}}.",
     "rule5": "يمكن طلب إيقاف جديد فقط بعد {{days}} يومًا من بدء آخر إيقاف.",
-    "title": "إيقاف الخط مؤقتًا",
+    "title": "تعليق وإعادة تفعيل الخط",
     "msisdn": "رقم الجوال",
     "search": "بحث",
     "prepaidOnly": "خطوط الجوال والبيانات المسبقة الدفع فقط.",
@@ -3042,7 +3042,7 @@
     "onboardingRequests": "طلبات التأهيل",
     "simReplacement": "استبدال الشريحة",
     "simTermination": "إنهاء الشريحة",
-    "lineSuspension": "إيقاف الخط مؤقتًا",
+    "lineSuspension": "تعليق وإعادة تفعيل الخط",
     "subscriptionMigration": "ترحيل الاشتراك",
     "subscriptionMigrationOptions": {
       "preToPost": "مسبق الدفع إلى الفوترة",
