@@ -36,7 +36,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { primeKeyboard, releaseKeyboard } from "@/lib/keyboard";
 import { CVM_CUSTOMERS, cvmRechargeBounds, cvmBillRequired, discounted, markOffersUsed, migrationOfferFor, migrationOffersOn, offerOption, offersOf, withMigrationOffers, type OfferChoice, type CvmCustomer, type CvmOffer, type CvmOfferKind } from "@/lib/cvmOffers";
-import { AlertCircle, ArrowLeftRight, Check, ChevronRight, ClipboardList, CreditCard, Gift, Phone, Receipt, ReceiptText, Repeat, RotateCcw, Search, Send, User, UserCheck, Wallet, X, XCircle } from "lucide-react";
+import { AlertCircle, ArrowLeftRight, Check, ChevronRight, CalendarClock, ClipboardList, CreditCard, Gift, Phone, Receipt, ReceiptText, Repeat, RotateCcw, Search, Send, User, UserCheck, Wallet, X, XCircle } from "lucide-react";
 
 // Customer Offers (CVM, from Pelatro): MSISDN → OTP → every offer Pelatro has for the customer.
 // Built only from the same pieces as the other customer flows (Change Prepaid Plan etc.):
@@ -444,9 +444,20 @@ const CustomerOffers3 = () => {
       {kicker ? `${kicker} • ` : ""}{t("customerOffers.validUntilShort")} <span className="font-medium text-foreground">{date}</span>
     </span>
   );
-  // Validity under the plan name; a label only where it says something the section heading doesn't.
-  const offerSubtitle = (o: CvmOffer) =>
-    validity(o.validUntil, o.kind === "btl" ? t("customerOffers.tile.kickerSpecial") : o.kind === "changePlan" && o.renew ? t("customerOffers.renewRibbon") : undefined);
+  // The offer's own expiry, in a strip at the bottom of the card so it isn't read as the plan's validity.
+  // A label only where it says something the section heading doesn't.
+  const offerFooter = (o: CvmOffer) => {
+    const kicker = o.kind === "btl" ? t("customerOffers.tile.kickerSpecial") : o.kind === "changePlan" && o.renew ? t("customerOffers.renewRibbon") : undefined;
+    return (
+      <div className="border-t border-dashed border-border pt-3 flex items-center justify-between gap-2 text-[11px]">
+        <span className="flex items-center gap-1 text-muted-foreground min-w-0">
+          <CalendarClock className="w-3 h-3 shrink-0" />
+          <span className="truncate">{kicker ? `${kicker} • ` : ""}{t("customerOffers.offerValidUntil")}</span>
+        </span>
+        <span className="font-semibold text-foreground whitespace-nowrap">{o.validUntil}</span>
+      </div>
+    );
+  };
   const sections = SECTIONS.map((s) => ({ ...s, offers: offers.filter((o) => s.kinds.includes(o.kind)) })).filter((s) => s.offers.length);
   const q = search.trim().toLowerCase();
   const matches = (o: CvmOffer) => {
@@ -646,7 +657,7 @@ const CustomerOffers3 = () => {
                         onOfferChange={setPick}
                         layout={layoutOf(card.categories)}
                         minsLabel={card.categories.includes("switch-postpaid") ? t("activation.plan.localMins") : t("activation.plan.flexMins")}
-                        subtitle={offerSubtitle(shown ?? o)}
+                        footer={offerFooter(shown ?? o)}
                       />
                     );
                   };
