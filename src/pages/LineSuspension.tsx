@@ -15,7 +15,7 @@ import { VerifiedBanner, NATIONALITY_CODES, ID_TYPE_ORDER, ID_TYPE_RULES, ID_TYP
 import { demoIdFor, isIdNumberValid } from "@/pages/ChangePostpaidPlan";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertCircle, Check, ChevronDown, Info, Phone, X, XCircle } from "lucide-react";
+import { AlertCircle, CalendarClock, Check, ChevronDown, Info, Phone, PhoneOff, ReceiptText, RefreshCw, X, XCircle } from "lucide-react";
 
 type Mode = "suspend" | "restore";
 type Kind = "mobile" | "data" | "postpaid";
@@ -71,6 +71,21 @@ const Card = ({ title, icon: Icon, children }: { title: string; icon: typeof Pho
     </div>
     {children}
   </section>
+);
+
+const RULE_TONE = {
+  bad: "bg-rose-50 text-rose-600 dark:bg-rose-500/15",
+  good: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15",
+  wait: "bg-amber-50 text-amber-600 dark:bg-amber-500/15",
+} as const;
+const RuleRow = ({ icon: Icon, tone, title, sub }: { icon: typeof Phone; tone: keyof typeof RULE_TONE; title: string; sub: string }) => (
+  <div className="flex items-start gap-3 py-2.5 border-t border-border/40 first:border-0 first:pt-0 last:pb-0">
+    <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center shrink-0", RULE_TONE[tone])}><Icon className="w-3.5 h-3.5" /></div>
+    <div className="min-w-0">
+      <p className="text-[13px] font-medium text-foreground">{title}</p>
+      <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">{sub}</p>
+    </div>
+  </div>
 );
 
 const LineSuspension = () => {
@@ -287,13 +302,12 @@ const LineSuspension = () => {
             </Card>
 
             {suspending && (
-              <Card title={t("lineSuspension.howItWorks")} icon={Info}>
-                <ul className="text-xs text-foreground space-y-2 list-disc ps-4 leading-relaxed">
-                  <li>{t("lineSuspension.rule1", { days: VALIDITY_DAYS })}</li>
-                  <li>{t("lineSuspension.rule2", { days: VALIDITY_DAYS })}</li>
-                  <li>{t("lineSuspension.rule3")}</li>
-                  <li>{t("lineSuspension.rule5", { days: REPEAT_AFTER_DAYS })}</li>
-                </ul>
+              <Card title={t("lineSuspension.beforeYouSuspend")} icon={Info}>
+                <RuleRow icon={PhoneOff} tone="bad" title={t(line.kind === "data" ? "lineSuspension.ruleOffTitleData" : "lineSuspension.ruleOffTitle")}
+                  sub={t("lineSuspension.ruleOffSub", { date: formatDate(Date.now() + VALIDITY_DAYS * DAY), days: VALIDITY_DAYS })} />
+                <RuleRow icon={RefreshCw} tone="good" title={t("lineSuspension.ruleRestoreTitle", { date: formatDate(Date.now() + VALIDITY_DAYS * DAY) })} sub={t("lineSuspension.ruleRestoreSub")} />
+                <RuleRow icon={ReceiptText} tone="good" title={t("lineSuspension.ruleFreeTitle")} sub={t("lineSuspension.ruleFreeSub")} />
+                <RuleRow icon={CalendarClock} tone="wait" title={t("lineSuspension.ruleRepeatTitle", { date: formatDate(Date.now() + REPEAT_AFTER_DAYS * DAY) })} sub={t("lineSuspension.ruleRepeatSub", { days: REPEAT_AFTER_DAYS })} />
               </Card>
             )}
 
