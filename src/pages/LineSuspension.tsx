@@ -11,8 +11,11 @@ import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { withErrorCode } from "@/lib/errorCode";
-import { VerifiedBanner } from "@/pages/NewActivation";
-import { AlertCircle, Check, Info, Phone, XCircle } from "lucide-react";
+import { VerifiedBanner, NATIONALITY_CODES, ID_TYPE_ORDER, ID_TYPE_RULES, ID_TYPE_VERIFICATION_METHODS } from "@/pages/NewActivation";
+import { demoIdFor, isIdNumberValid } from "@/pages/ChangePostpaidPlan";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertCircle, Check, ChevronDown, Info, Phone, X, XCircle } from "lucide-react";
 
 type Mode = "suspend" | "restore";
 type Kind = "mobile" | "data" | "postpaid";
@@ -51,6 +54,13 @@ const Row = ({ label, value }: { label: string; value: React.ReactNode }) => (
   </div>
 );
 
+const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
+  <div className="space-y-1.5">
+    <label className="text-xs font-medium text-muted-foreground">{label}</label>
+    {children}
+  </div>
+);
+
 const Card = ({ title, icon: Icon, children }: { title: string; icon: typeof Phone; children: React.ReactNode }) => (
   <section className="bg-card rounded-2xl p-4 shadow-sm">
     <div className="flex items-center gap-2 mb-3">
@@ -69,6 +79,14 @@ const LineSuspension = () => {
 
   // Set by the search from the line's status: an active line is suspended, a suspended one restored.
   const [mode, setMode] = useState<Mode>("suspend");
+  // Two stages: 0 = number and line details, 1 = contact, verification and the final action.
+  const [step, setStep] = useState<0 | 1>(0);
+  // The customer's identity, captured first like the other features (ID type, nationality, ID number).
+  const [idType, setIdType] = useState("saudi-id");
+  const [nationality, setNationality] = useState("sa");
+  const [nationalityOpen, setNationalityOpen] = useState(false);
+  const [nationalitySearch, setNationalitySearch] = useState("");
+  const [idNumber, setIdNumber] = useState(demoIdFor(ID_TYPE_RULES["saudi-id"]));
   const [msisdn, setMsisdn] = useState("0501120001");
   const [checking, setChecking] = useState(false);
   const [line, setLine] = useState<DemoLine | null>(null);
@@ -89,9 +107,12 @@ const LineSuspension = () => {
   const [orderId, setOrderId] = useState("");
 
   const suspending = mode === "suspend";
+  const idRule = ID_TYPE_RULES[idType];
+  const idOk = isIdNumberValid(idType, idNumber);
 
   // Verification belongs to one line and one action — any change to either starts it over.
   const clearLine = () => {
+    setStep(0);
     setLine(null);
     setLookupError(null);
     setVerified(false);
@@ -182,9 +203,46 @@ const LineSuspension = () => {
 
   return (
     <div className="mobile-container min-h-screen bg-background pb-32">
-      <AppHeader title={t("lineSuspension.title")} showBack onBackClick={() => navigate("/")} />
+      <AppHeader title={t("lineSuspension.title")} showBack onBackClick={() => (step === 1 ? setStep(0) : navigate("/"))} />
 
       <div className="px-4 space-y-4">
+        {step === 0 && (
+          <>
+            <Field label={t("activation.identity.idType")}>
+              <Select value={idType} onValueChange={(v) => { setIdType(v); if (v === "saudi-id") setNationality("sa"); setIdNumber(demoIdFor(ID_TYPE_RULES[v])); setVerified(false); }}>
+                <SelectTrigger className="w-full bg-card rounded-xl h-12"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-card">
+                  {ID_TYPE_ORDER.map((key) => (
+                    <SelectItem key={key} value={key}>{t(`activation.identity.idTypes.${ID_TYPE_RULES[key].labelKey}`)}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label={t("activation.identity.nationality")}>
+              <button type="button" onClick={() => setNationalityOpen(true)} className="flex items-center justify-between w-full h-12 bg-card rounded-xl border border-input px-3 text-sm">
+                <span>{t(`activation.identity.nationalities.${nationality}`)}</span>
+                <ChevronDown className="h-4 w-4 opacity-50" />
+              </button>
+            </Field>
+            <Field label={t(`activation.identity.idFieldLabels.${idRule?.fieldLabelKey ?? "idNumber"}`)}>
+              <Input
+                value={idNumber}
+                onChange={(e) => { setIdNumber(e.target.value); setVerified(false); }}
+                placeholder={t("activation.identity.idPlaceholder")}
+                className={cn("h-12 bg-card rounded-xl", idNumber.trim().length > 0 && !idOk && "border-destructive focus-visible:ring-destructive")}
+              />
+              {idNumber.trim().length > 0 && !idOk && idRule && (
+                <p className="text-xs text-destructive">
+                  {idRule.startDigits
+                    ? t("activation.identity.idNumberErrors.startAndLength", { digits: idRule.startDigits.join(", "), length: idRule.length })
+                    : t("activation.identity.idNumberErrors.lengthOnly", { length: idRule.length })}
+                </p>
+              )}
+            </Field>
+          </>
+        )}
+
+        {step === 0 && (
         <div className="space-y-1.5">
           <label className="text-xs font-medium text-muted-foreground">{t("lineSuspension.msisdn")}</label>
           <div className="flex gap-2">
@@ -195,7 +253,9 @@ const LineSuspension = () => {
           </div>
           <p className="text-[11px] text-muted-foreground">{t("lineSuspension.prepaidOnly")}</p>
         </div>
+        )}
 
+        {step === 0 && (
         <PrototypeTestBox
           heading={t("lineSuspension.testHeading")}
           description={t("lineSuspension.testDescription")}
@@ -209,8 +269,9 @@ const LineSuspension = () => {
           ]}
           onSelect={changeMsisdn}
         />
+        )}
 
-        {line && (
+        {line && step === 0 && (
           <>
             {!suspending && (
               <div className="rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-4 py-3 flex items-start gap-2">
@@ -240,6 +301,16 @@ const LineSuspension = () => {
                 </ul>
               </Card>
             )}
+
+          </>
+        )}
+
+        {line && step === 1 && (
+          <>
+            <Card title={t("lineSuspension.lineDetails")} icon={Phone}>
+              <Row label={t("lineSuspension.msisdn")} value={line.msisdn} />
+              <Row label={t("lineSuspension.status")} value={line.suspended ? t("lineSuspension.statusSuspended") : t("lineSuspension.statusActive")} />
+            </Card>
 
             {suspending && (
               <Card title={t("lineSuspension.contactTitle")} icon={Phone}>
@@ -294,16 +365,54 @@ const LineSuspension = () => {
         )}
       </div>
 
-      {/* Sticky bottom — appears with the line (its status names the action), enabled after the checks */}
+      {/* Sticky bottom — Continue once the line is found, then the action its status names, enabled after the checks */}
       {line && (
         <div className="fixed bottom-0 start-0 end-0 bg-background border-t border-border px-4 py-3">
           <div className="sm:max-w-[390px] mx-auto">
-            <Button className="w-full h-12 text-sm font-semibold rounded-full" disabled={!canConfirm} onClick={resolve}>
-              {t(`lineSuspension.confirm.${mode}`)}
-            </Button>
+            {step === 0 ? (
+              <Button className="w-full h-12 text-sm font-semibold rounded-full" disabled={!idOk} onClick={() => setStep(1)}>
+                {t("lineSuspension.continue")}
+              </Button>
+            ) : (
+              <Button className="w-full h-12 text-sm font-semibold rounded-full" disabled={!canConfirm} onClick={resolve}>
+                {t(`lineSuspension.confirm.${mode}`)}
+              </Button>
+            )}
           </div>
         </div>
       )}
+
+      {/* Nationality picker */}
+      <Drawer open={nationalityOpen} onOpenChange={(o) => { setNationalityOpen(o); if (!o) setNationalitySearch(""); }}>
+        <DrawerContent className="bg-card rounded-t-3xl max-h-[88vh] flex flex-col">
+          <div className="flex justify-center pt-3 pb-1"><div className="w-9 h-1 bg-muted-foreground/20 rounded-full" /></div>
+          <div className="flex items-center justify-between px-5 pt-3 pb-4">
+            <h2 className="text-lg font-bold text-foreground">{t("activation.identity.selectNationality")}</h2>
+            <button onClick={() => setNationalityOpen(false)} className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
+              <X className="w-4 h-4 text-muted-foreground" />
+            </button>
+          </div>
+          <div className="px-5 mb-3">
+            <input
+              value={nationalitySearch}
+              onChange={(e) => setNationalitySearch(e.target.value)}
+              placeholder={t("activation.checkout.search")}
+              className="w-full h-11 bg-white rounded-xl px-4 text-sm outline-none border border-input rtl:text-right"
+            />
+          </div>
+          <div className="overflow-y-auto flex-1 px-5 pb-6">
+            <div className="rounded-2xl bg-muted/40 border border-border/50 overflow-hidden divide-y divide-border/50">
+              {NATIONALITY_CODES
+                .filter((code) => t(`activation.identity.nationalities.${code}`).toLowerCase().includes(nationalitySearch.trim().toLowerCase()))
+                .map((code) => (
+                  <button key={code} onClick={() => { setNationality(code); setNationalityOpen(false); }} className="w-full text-start px-4 py-3.5 text-base text-foreground">
+                    {t(`activation.identity.nationalities.${code}`)}
+                  </button>
+                ))}
+            </div>
+          </div>
+        </DrawerContent>
+      </Drawer>
 
       {/* Lookup / eligibility error */}
       <Dialog open={!!lookupError} onOpenChange={(o) => { if (!o) setLookupError(null); }}>
@@ -329,7 +438,7 @@ const LineSuspension = () => {
       <SematiVerification
         open={verifyOpen}
         audience="customer"
-        allowedMethods={["nafath"]}
+        allowedMethods={ID_TYPE_VERIFICATION_METHODS[idType]}
         onClose={() => setVerifyOpen(false)}
         onVerified={() => { setVerifyOpen(false); setVerified(true); }}
       />

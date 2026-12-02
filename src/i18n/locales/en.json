@@ -343,7 +343,8 @@
     "contactTitle": "Contact number (optional)",
     "contactHint": "Another number to reach the customer on while this line is suspended.",
     "contactInvalid": "Enter a mobile number starting with 5, 9 digits.",
-    "contactSameAsLine": "Use a different number from the line being suspended."
+    "contactSameAsLine": "Use a different number from the line being suspended.",
+    "continue": "Continue"
   },
   "simTermination": {
     "title": "SIM Termination",
