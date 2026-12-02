@@ -1,6 +1,6 @@
 import { withErrorCode } from "@/lib/errorCode";
 import { CvmOfferSuccessNote } from "@/components/CvmOfferBanner";
-import { cvmExit, useCvmOffer, discounted, markOffersUsed, migrationOfferFor, offersOf, withMigrationOffers, type OfferChoice } from "@/lib/cvmOffers";
+import { cvmExit, useCvmOffer, discounted, markOffersUsed, migrationOfferFor, migrationOfferGroups, offersOf, shownMigrationOffer, withMigrationOffers, type OfferChoice, type OfferFilter } from "@/lib/cvmOffers";
 import { useEffect, useMemo, useState } from "react";
 import { CANCEL_REASONS } from "@/lib/cancelReasons";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -10,6 +10,7 @@ import FlowStepper from "@/components/FlowStepper";
 import PlanSelector, { Plan } from "@/components/activation/PlanSelector";
 import PayOption from "@/components/activation/PayOption";
 import PlanCard from "@/components/PlanCard";
+import OfferPlanChips, { SpecialPlanOffers } from "@/components/OfferPlanChips";
 import PrototypeTestBox from "@/components/PrototypeTestBox";
 import { PREPAID_PLANS, POSTPAID_PLANS, FRIENDI_PLANS, ID_TYPE_ORDER, ID_TYPE_RULES, ID_TYPE_VERIFICATION_METHODS, VerifiedBanner, type IdTypeRule } from "@/pages/NewActivation";
 import { useWalletBalance } from "@/contexts/WalletBalanceContext";
@@ -259,6 +260,7 @@ const SubscriptionMigration = () => {
   const [targetSubType, setTargetSubType] = useState<"prepaid" | "basic-postpaid">("prepaid");
   const [planSearch, setPlanSearch] = useState("");
   // null until the dealer picks one: the first shared offer is shown.
+  const [offerFilter, setOfferFilter] = useState<OfferFilter | null>(null);
   const [offerChoice, setOfferChoice] = useState<OfferChoice>({});
   const [termsAccepted, setTermsAccepted] = useState(false);
 
@@ -364,10 +366,13 @@ const SubscriptionMigration = () => {
   // Prepaid to Postpaid shows the customer's plan offers on the plan cards.
   // Read once per customer, so marking them used on success doesn't blank the success sheet.
   const cvmOffers = useMemo(() => (direction === "pre-to-post" && customer ? offersOf(customer.msisdn) : undefined), [direction, customer]);
+  const offerGroups = migrationOfferGroups(cvmOffers);
+  // Searching looks through every plan.
+  const activeFilter: OfferFilter = planSearch.trim() ? "all" : offerFilter ?? offerGroups.filters[0]?.months ?? "all";
   const switchPlans = POSTPAID_PLANS.filter((p) => p.categories.includes("switch-postpaid"));
   const planList: Plan[] =
     direction === "pre-to-post"
-      ? withMigrationOffers(switchPlans, cvmOffers, offerChoice)
+      ? withMigrationOffers(switchPlans, cvmOffers, activeFilter, offerChoice)
       : isFriendi
       ? FRIENDI_PLANS.filter((p) => p.categories.some((c) => FM_MIGRATION_CATEGORIES.includes(c)))
       : PREPAID_PLANS.filter((p) => p.categories.some((c) => ELIGIBLE_PREPAID_CATEGORIES.includes(c)));
@@ -381,12 +386,13 @@ const SubscriptionMigration = () => {
   // it's staged in `pendingPlanPick` and applied by the effect below once `direction` is set.
   const [pendingPlanPick, setPendingPlanPick] = useState<{ chip: string; title: string } | null>(null);
   useEffect(() => {
-    const state = location.state as { pickPlan?: { msisdn: string; chip: string; title: string; offerChoice?: OfferChoice } } | null;
+    const state = location.state as { pickPlan?: { msisdn: string; chip: string; title: string; offerChoice?: OfferChoice; offerFilter?: OfferFilter } } | null;
     const pick = state?.pickPlan;
     if (!pick) return;
     setMsisdn(pick.msisdn);
     setPlanTypeChip(pick.chip);
     setOfferChoice(pick.offerChoice ?? {});
+    setOfferFilter(pick.offerFilter ?? null);
     setPendingPlanPick({ chip: pick.chip, title: pick.title });
     setStep(1);
     navigate(location.pathname + location.search, { replace: true, state: null });
@@ -406,11 +412,24 @@ const SubscriptionMigration = () => {
   // Whitelisted postpaid migration: no VAT, customer pays the deposit fee (= plan price) —
   // unless the specific customer also has a 100% deposit waiver, in which case it's free.
   const planOffer = migrationOfferFor(cvmOffers, selectedPlanObj?.title, offerChoice);
-  // Switching offers on a plan's card also picks that plan.
-  const changeOffer = (title: string, offerId: string) => {
-    setOfferChoice((c) => ({ ...c, [title]: offerId }));
-    const idx = planList.findIndex((p) => p.title === title);
-    if (idx >= 0) setSelectedPlan(idx);
+  const specialChosen = offerGroups.special.some((o) => o.id === planOffer?.id);
+  // The slider highlights the plan only where it shows the offer actually chosen on it.
+  const sliderSelection =
+    selectedPlanObj && shownMigrationOffer(cvmOffers, selectedPlanObj.title, activeFilter, offerChoice)?.id !== planOffer?.id ? null : selectedPlan;
+  const selectPlan = (idx: number) => {
+    setSelectedPlan(idx);
+    const shown = shownMigrationOffer(cvmOffers, planList[idx]?.title, activeFilter, offerChoice);
+    setOfferChoice(shown ? { [shown.planTitle]: shown.id } : {});
+  };
+  // Changing the filter moves the chosen plan to that offer, or drops a plan that doesn't have it.
+  // A special offer stays chosen: it is listed under every filter.
+  const pickOfferFilter = (value: OfferFilter) => {
+    setOfferFilter(value);
+    setPlanSearch("");
+    if (!selectedPlanObj || specialChosen) return;
+    const next = shownMigrationOffer(cvmOffers, selectedPlanObj.title, value, offerChoice);
+    if (next) setOfferChoice({ [next.planTitle]: next.id });
+    else if (value !== "all") setSelectedPlan(null);
   };
   const waived = depositWaiver && !planOffer;
   const deposit = waived ? 0 : planPrice;
@@ -530,6 +549,7 @@ const SubscriptionMigration = () => {
     setDepositWaiver(false);
     setSelectedPlan(null);
     setOfferChoice({});
+    setOfferFilter(null);
     setTermsAccepted(false);
     setOtpVerified(false);
     setPayMethod("wallet");
@@ -772,6 +792,11 @@ const SubscriptionMigration = () => {
               </div>
             )}
 
+            {/* A customer with offers starts on the first shared one — same chips as Customer Offers. */}
+            {offerGroups.filters.length > 0 && (
+              <OfferPlanChips filters={offerGroups.filters} value={activeFilter} showAll onChange={pickOfferFilter} />
+            )}
+
             {/* Search + View all plans, side by side — same pattern as SIM Activation's
                 Subscription step: search narrows the plan cards below (PlanSelector shows
                 its own "no plans match" state); View all plans opens the full vertical
@@ -794,6 +819,7 @@ const SubscriptionMigration = () => {
                     chip: planTypeChip,
                     selectedPlanTitle: selectedPlanObj?.title,
                     offerChoice,
+                    offerFilter: activeFilter,
                     msisdn,
                     backSearch: location.search,
                   },
@@ -808,12 +834,23 @@ const SubscriptionMigration = () => {
             <PlanSelector
               key={direction === "post-to-pre" ? planTypeChip : "pre-to-post"}
               plans={planList}
-              selectedPlan={selectedPlan}
-              onSelect={(idx) => setSelectedPlan(idx)}
-              onOfferChange={changeOffer}
+              selectedPlan={sliderSelection}
+              onSelect={selectPlan}
               categoryFilter={direction === "post-to-pre" ? planTypeChip : undefined}
               searchQuery={planSearch}
+              offersOnly={activeFilter !== "all"}
             />
+            {activeFilter !== "all" && (
+              <SpecialPlanOffers
+                offers={offerGroups.special}
+                plans={switchPlans}
+                selectedId={selectedPlanObj ? planOffer?.id : undefined}
+                onSelect={(o) => {
+                  setSelectedPlan(switchPlans.findIndex((p) => p.title === o.planTitle));
+                  setOfferChoice({ [o.planTitle]: o.id });
+                }}
+              />
+            )}
           </>
         )}
 

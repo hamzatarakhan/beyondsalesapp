@@ -8,7 +8,8 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/u
 import { useBrand } from "@/contexts/BrandContext";
 import { cn } from "@/lib/utils";
 import { PREPAID_PLANS, POSTPAID_PLANS, FRIENDI_PLANS } from "@/pages/NewActivation";
-import { offersOf, withMigrationOffers, type OfferChoice } from "@/lib/cvmOffers";
+import { migrationOfferGroups, offersOf, shownMigrationOffer, withMigrationOffers, type OfferChoice, type OfferFilter } from "@/lib/cvmOffers";
+import { SpecialPlanOffers, useOfferFilterLabel } from "@/components/OfferPlanChips";
 
 type Direction = "pre-to-post" | "post-to-pre";
 
@@ -21,6 +22,7 @@ interface NavState {
   chip?: string;
   selectedPlanTitle?: string;
   offerChoice?: OfferChoice;
+  offerFilter?: OfferFilter;
   msisdn: string;
   /** location.search from SubscriptionMigration (e.g. "?direction=pre-to-post" for the
    * direction-locked Option 2 services) — restored on the way back so the dealer lands on
@@ -44,18 +46,27 @@ const SubscriptionMigrationAllPlans = () => {
   // mid-flow from its Plan step, so it needs the same escape hatch.
   const [cancelOpen, setCancelOpen] = useState(false);
 
+  const filterLabel = useOfferFilterLabel();
   const cvmOffers = direction === "pre-to-post" ? offersOf(initial.msisdn) : undefined;
+  const offerGroups = migrationOfferGroups(cvmOffers);
+  // On Prepaid to Postpaid the filter chip is an offer duration.
+  const offerFilter: OfferFilter = direction === "pre-to-post" && chip !== "all" ? Number(chip) : "all";
   const switchPlans = POSTPAID_PLANS.filter((p) => p.categories.includes("switch-postpaid"));
   const planList = direction === "pre-to-post"
-    ? withMigrationOffers(switchPlans, cvmOffers, initial.offerChoice)
+    ? withMigrationOffers(switchPlans, cvmOffers, offerFilter, initial.offerChoice)
     : isFriendi
     ? FRIENDI_PLANS.filter((p) => p.categories.some((c) => FM_MIGRATION_CATEGORIES.includes(c)))
     : PREPAID_PLANS.filter((p) => p.categories.some((c) => ELIGIBLE_PREPAID_CATEGORIES.includes(c)));
 
-  // The filter beside the search, as on the other All Plans pages: plan types on Postpaid → Prepaid.
-  // Prepaid → Postpaid has a single plan category, so no filter.
-  const showChips = direction === "post-to-pre";
-  const chips = isFriendi
+  // The filter beside the search, as on the other All Plans pages: plan types on Postpaid → Prepaid,
+  // and the shared offers on Prepaid → Postpaid (a single plan category).
+  const showChips = direction === "post-to-pre" || offerGroups.filters.length > 0;
+  const chips = direction === "pre-to-post"
+    ? [
+        { value: "all", label: t("subscriptionMigration.chipAll") },
+        ...offerGroups.filters.map((f) => ({ value: String(f.months), label: filterLabel(f) })),
+      ]
+    : isFriendi
     ? [
         { value: "all", label: t("subscriptionMigration.chipAll") },
         { value: "combo", label: t("subscriptionMigration.categoryCombo") },
@@ -73,7 +84,7 @@ const SubscriptionMigrationAllPlans = () => {
 
   const normalizedSearch = search.trim().toLowerCase();
   const visiblePlans = planList
-    .filter((p) => !showChips || chip === "all" || p.categories.includes(chip as any))
+    .filter((p) => !showChips || chip === "all" || (direction === "pre-to-post" ? !!(p as { offer?: unknown }).offer : p.categories.includes(chip as any)))
     .filter((p) => !normalizedSearch || p.title.toLowerCase().includes(normalizedSearch));
 
   // Back restores the Plan step exactly as it was before this page opened — original chip
@@ -81,19 +92,20 @@ const SubscriptionMigrationAllPlans = () => {
   // have changed while just browsing here.
   const goBack = () => {
     navigate(`/subscription-migration${initial.backSearch ?? ""}`, {
-      state: { pickPlan: { msisdn: initial.msisdn, chip: initial.chip ?? "all", title: initial.selectedPlanTitle ?? "", offerChoice: initial.offerChoice } },
+      state: { pickPlan: { msisdn: initial.msisdn, chip: initial.chip ?? "all", title: initial.selectedPlanTitle ?? "", offerChoice: initial.offerChoice, offerFilter: initial.offerFilter } },
     });
   };
 
-  // The plan goes back with the offer its card was showing, or the one switched to on the card.
-  const pickPlan = (title: string, offerId?: string) => {
+  // The plan goes back with the offer its card was showing.
+  const pickPlan = (title: string, offerId = shownMigrationOffer(cvmOffers, title, offerFilter, initial.offerChoice)?.id) => {
     navigate(`/subscription-migration${initial.backSearch ?? ""}`, {
       state: {
         pickPlan: {
           msisdn: initial.msisdn,
           chip: direction === "pre-to-post" ? initial.chip ?? "all" : chip,
           title,
-          offerChoice: offerId ? { ...initial.offerChoice, [title]: offerId } : initial.offerChoice,
+          offerChoice: offerId ? { [title]: offerId } : {},
+          offerFilter: offerFilter === "all" ? initial.offerFilter : offerFilter,
         },
       },
     });
@@ -168,12 +180,17 @@ const SubscriptionMigrationAllPlans = () => {
                 minsLabel={cats.includes("switch-postpaid") ? t("activation.plan.localMins") : t("activation.plan.flexMins")}
                 layout={layout as any}
                 onSelect={() => pickPlan(p.title)}
-                onOfferChange={(id) => pickPlan(p.title, id)}
               />
             );
           })
         )}
       </div>
+
+      {offerFilter !== "all" && !normalizedSearch && (
+        <div className="px-4 pt-4">
+          <SpecialPlanOffers offers={offerGroups.special} plans={switchPlans} hideRadio onSelect={(o) => pickPlan(o.planTitle, o.id)} />
+        </div>
+      )}
 
       {/* Filters bottom sheet — only reachable when there's something to filter: Post to
           Pre's plan categories, or a Pre to Post customer's offer plans. Otherwise neither

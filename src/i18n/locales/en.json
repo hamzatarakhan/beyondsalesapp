@@ -1459,7 +1459,9 @@
     "migrationFailedDesc": "Something went wrong while processing this request. No charge was made.",
     "tryAgain": "Try Again",
     "close": "Close",
-    "offerFilter": "{{pct}}% off · {{months}} mo"
+    "offerFilter": "{{pct}}% off · {{months}} mo",
+    "monthsFilter": "{{months}} mo",
+    "specialOffers": "Special plan offers"
   },
   "changePrepaidBundle": {
     "title": "Change Prepaid Bundle",

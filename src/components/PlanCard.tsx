@@ -18,8 +18,6 @@ export interface PlanCardData {
   discount?: string | null;
   /** Customer-specific offer on this plan: `price` stays the full price, the card shows both. */
   offer?: { pct: number; months: number };
-  /** All of the customer's offers on this plan; with two or more, the card lets the dealer switch between them. */
-  offerOptions?: { id: string; pct: number; months: number }[];
   validityLabel?: string;
   validity?: string[];
   priceSuffix?: string;
@@ -75,8 +73,6 @@ interface Props {
   footer?: React.ReactNode;
   /** Muted line under the plan name (e.g. an offer's validity). */
   subtitle?: React.ReactNode;
-  /** The dealer switched to another of the plan's offers. */
-  onOfferChange?: (offerId: string) => void;
 }
 
 // Discounted price display — the promotional `discount` field is a display string like
@@ -562,7 +558,6 @@ const PlanCard = ({
   disabled = false,
   footer,
   subtitle,
-  onOfferChange,
 }: Props) => {
   // Single guard for every selection entry point (card body, title row, select radio): a disabled
   // card never reaches the caller's handler, so nothing can be picked from a section the current
@@ -575,9 +570,8 @@ const PlanCard = ({
   const isDataOnly = !plan.mins || plan.mins === "-";
   // Red tags on one row: the customer's plan offer first, then any "Bonus" tags (e.g. a Customer
   // Offers upgrade: "Bonus +10 GB data") — same look in every layout.
-  const hasChoice = (plan.offerOptions?.length ?? 0) > 1;
   const tags = [
-    ...(plan.offer && !hasChoice ? [t("activation.plan.offerTag", { pct: plan.offer.pct, months: plan.offer.months })] : []),
+    ...(plan.offer ? [t("activation.plan.offerTag", { pct: plan.offer.pct, months: plan.offer.months })] : []),
     ...(plan.bonuses ?? []).map((bonus) => `${t("activation.plan.bonusPrefix")} ${bonus}`),
   ];
   const tagRow = tags.length > 0 ? (
@@ -589,30 +583,9 @@ const PlanCard = ({
       ))}
     </div>
   ) : null;
-  // Two offers on one plan: a switch right on the card, the price follows the one that is on.
-  const offerSwitch = hasChoice && plan.offer ? (
-    <div role="group" className="flex gap-1 rounded-lg bg-muted p-1 mb-2">
-      {plan.offerOptions!.map((o) => {
-        const on = o.pct === plan.offer!.pct && o.months === plan.offer!.months;
-        return (
-          <button
-            key={o.id}
-            type="button"
-            aria-pressed={on}
-            aria-label={t("activation.plan.offerTag", { pct: o.pct, months: o.months })}
-            onClick={(e) => { e.stopPropagation(); if (!disabled) onOfferChange?.(o.id); }}
-            className={cn("flex-1 rounded-md px-2 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors", on ? "bg-primary text-primary-foreground" : "text-foreground")}
-          >
-            {t("subscriptionMigration.offerFilter", { pct: o.pct, months: o.months })}
-          </button>
-        );
-      })}
-    </div>
-  ) : null;
   const bonusTags = (
     <>
       {subtitle && <ValidityLine className="mb-2">{subtitle}</ValidityLine>}
-      {offerSwitch}
       {tagRow}
     </>
   );
