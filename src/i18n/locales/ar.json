@@ -1478,9 +1478,7 @@
     "migrationFailedDesc": "حدث خطأ أثناء معالجة هذا الطلب. لم يتم خصم أي مبلغ.",
     "tryAgain": "المحاولة مرة أخرى",
     "close": "إغلاق",
-    "offerFilter": "خصم {{pct}}% · {{months}} أشهر",
-    "monthsFilter": "{{months}} أشهر",
-    "specialOffers": "عروض خاصة بالباقات"
+    "offerFilter": "خصم {{pct}}% · {{months}} أشهر"
   },
   "changePrepaidBundle": {
     "title": "تغيير باقة الدفع المسبق",
