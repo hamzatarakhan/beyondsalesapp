@@ -319,8 +319,7 @@
     "otp": "رمز التحقق",
     "sendOtp": "إرسال رمز التحقق",
     "otpVerified": "تم التحقق من الرمز",
-    "codeSentTo": "سيتم إرسال رمز إلى {{number}}.",
-    "completeVerificationFirst": "تحقق من العميل أولًا.",
+    "completeVerificationFirst": "أكمل خطوة التحقق السابقة لفتح هذا التحقق.",
     "otpSentTo": "أرسلنا رمزًا إلى {{number}}.",
     "understood": "قرأت التفاصيل أعلاه.",
     "confirm": {

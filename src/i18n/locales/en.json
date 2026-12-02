@@ -319,8 +319,7 @@
     "otp": "OTP",
     "sendOtp": "Send OTP",
     "otpVerified": "OTP verified",
-    "codeSentTo": "A code will be sent to {{number}}.",
-    "completeVerificationFirst": "Verify the customer first.",
+    "completeVerificationFirst": "Complete the previous verification to unlock this verification.",
     "otpSentTo": "We sent a code to {{number}}.",
     "understood": "I've read the details above.",
     "confirm": {

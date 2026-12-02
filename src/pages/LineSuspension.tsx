@@ -88,6 +88,14 @@ const RuleRow = ({ icon: Icon, tone, title, sub }: { icon: typeof Phone; tone: k
   </div>
 );
 
+const VerifyCard = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <div className="bg-card rounded-2xl p-4 shadow-[var(--card-shadow)] space-y-3 border border-border/60">
+    <h3 className="font-semibold text-foreground text-sm">{title}<span className="text-destructive"> *</span></h3>
+    {children}
+  </div>
+);
+const VERIFY_BUTTON = "w-full bg-primary/10 hover:bg-primary/20 text-foreground border-[0.5px] border-primary/10 rounded-full disabled:!opacity-100 disabled:!bg-muted disabled:!text-muted-foreground";
+
 const LineSuspension = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -325,27 +333,25 @@ const LineSuspension = () => {
               </Card>
             )}
 
-            <Card title={t("lineSuspension.customerVerification")} icon={Phone}>
+            <VerifyCard title={t("lineSuspension.customerVerification")}>
               {verified ? (
                 <VerifiedBanner label={t("lineSuspension.customerVerified")} />
               ) : (
-                <Button variant="outline" className="w-full" onClick={() => setVerifyOpen(true)}>{t("lineSuspension.verifyCustomer")}</Button>
+                <Button variant="outline" className={VERIFY_BUTTON} onClick={() => setVerifyOpen(true)}>{t("lineSuspension.verifyCustomer")}</Button>
               )}
-            </Card>
+            </VerifyCard>
 
             {suspending && (
-              <Card title={t("lineSuspension.otp")} icon={Phone}>
+              <VerifyCard title={t("lineSuspension.otp")}>
                 {otpVerified ? (
                   <VerifiedBanner label={t("lineSuspension.otpVerified")} />
                 ) : (
                   <>
-                    <Button variant="outline" className="w-full disabled:opacity-50" disabled={!verified} onClick={() => setOtpOpen(true)}>{t("lineSuspension.sendOtp")}</Button>
-                    <p className="text-[11px] text-muted-foreground mt-2">
-                      {verified ? t("lineSuspension.codeSentTo", { number: msisdn }) : t("lineSuspension.completeVerificationFirst")}
-                    </p>
+                    <Button variant="outline" className={VERIFY_BUTTON} disabled={!verified} onClick={() => setOtpOpen(true)}>{t("lineSuspension.sendOtp")}</Button>
+                    {!verified && <p className="text-[11px] text-muted-foreground">{t("lineSuspension.completeVerificationFirst")}</p>}
                   </>
                 )}
-              </Card>
+              </VerifyCard>
             )}
 
             {suspending && (
