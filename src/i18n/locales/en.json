@@ -3673,6 +3673,9 @@
         "ye": "Yemen",
         "om": "Oman"
       },
+      "offersCount": "{{count}} offers",
+      "allTagsTitle": "Offers on this plan",
+      "discountTag": "{{pct}}% off",
       "offerTag": "{{pct}}% off for {{months}} months"
     },
     "checkout": {

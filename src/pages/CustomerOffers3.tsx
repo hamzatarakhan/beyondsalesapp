@@ -598,7 +598,25 @@ const CustomerOffers3 = () => {
                 </Button>
               </div>
             ) : sections.length === 0 ? (
-              <EmptyState icon={Gift} title={t("customerOffers.emptyTitle")} description={t("customerOffers.emptyDesc")} />
+              <>
+                <EmptyState icon={Gift} title={t("customerOffers.emptyTitle")} description={t("customerOffers.emptyDesc")} />
+                {/* No offers: the customer can still change plan, on the line already verified here. */}
+                {customer && (
+                  <div className="flex justify-center">
+                    <Button
+                      variant="outline"
+                      className="h-11 rounded-full border-primary text-primary px-6"
+                      onClick={() =>
+                        customer.type === "prepaid"
+                          ? navigate("/change-prepaid-bundle", { state: { pickPlan: { msisdn: customer.msisdn, chip: "all", title: "", verifiedMsisdn: customer.msisdn } } })
+                          : navigate("/change-postpaid-plan", { state: { pickPlan: { msisdn: customer.msisdn, title: "" } } })
+                      }
+                    >
+                      {customer.type === "prepaid" ? t("changePrepaidBundle.title") : t("changePostpaidPlan.title")}
+                    </Button>
+                  </div>
+                )}
+              </>
             ) : (
               <>
                 {/* Text search only earns its place on a long list. */}

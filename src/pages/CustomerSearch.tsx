@@ -406,7 +406,8 @@ const CustomerSearch = () => {
           </div>
         )}
         <SummaryRow label={t("customerSearch.msisdn")} value={sub.msisdn} />
-        <SummaryRow label={t("customerSearch.accountNumber")} value={sub.accountNumber} />
+        {/* Account number only on an MSISDN search, not on the ID tab's list of lines. */}
+        {search?.tab === "msisdn" && <SummaryRow label={t("customerSearch.accountNumber")} value={sub.accountNumber} />}
         <SummaryRow label={t("customerSearch.plan")} value={sub.plan} />
         <SummaryRow label={t("customerSearch.iccid")} value={sub.iccid} />
         <SummaryRow label={t("customerSearch.email")} value={sub.email} />

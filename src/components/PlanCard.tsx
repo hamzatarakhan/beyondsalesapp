@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Gift, Signal, Globe, Phone, MessageSquare, Star, ChevronRight, X, Check, ChevronDown, Lock, ShieldCheck, MonitorPlay, Search, MapPin, CalendarClock } from "lucide-react";
 import { cn, formatValidity } from "@/lib/utils";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
@@ -578,15 +578,55 @@ const PlanCard = ({
   const hasChoice = (plan.offerOptions?.length ?? 0) > 1;
   const tags = [
     ...(plan.offer && !hasChoice ? [t("activation.plan.offerTag", { pct: plan.offer.pct, months: plan.offer.months })] : []),
+    // A discount on the plan price itself reads as a chip too, next to the bonuses.
+    ...(!plan.offer && plan.discount?.match(/\d+/) ? [t("activation.plan.discountTag", { pct: plan.discount.match(/\d+/)![0] })] : []),
     ...(plan.bonuses ?? []).map((bonus) => `${t("activation.plan.bonusPrefix")} ${bonus}`),
   ];
+  const [openSheet, setOpenSheet] = useState<null | "tags" | "apps" | "countries" | "blocked" | "search" | "planCountries" | "postpaidCountries">(null);
+  // Only the tags that fit whole are shown; the rest sit behind "+N more", which lists them all in
+  // a sheet. One line, never cut mid-word, never scrolls sideways (cards live in swipe rails).
+  const tagClass = "inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-semibold border border-red-200 dark:border-red-500/20 whitespace-nowrap shrink-0";
+  const tagRowRef = useRef<HTMLDivElement>(null);
+  const [fitTags, setFitTags] = useState(tags.length);
+  const tagKey = tags.join("|");
+  useLayoutEffect(() => {
+    const row = tagRowRef.current;
+    if (!row) return;
+    const measure = () => {
+      const widths = [...row.querySelectorAll<HTMLElement>("[data-measure-tag]")].map((el) => el.offsetWidth);
+      const moreW = row.querySelector<HTMLElement>("[data-measure-more]")?.offsetWidth ?? 0;
+      const GAP = 6;
+      let used = 0;
+      let n = 0;
+      for (; n < widths.length; n++) {
+        const next = used + (n ? GAP : 0) + widths[n];
+        const left = widths.length - n - 1;
+        if (next + (left ? GAP + moreW : 0) > row.clientWidth) break;
+        used = next;
+      }
+      setFitTags(n);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(row);
+    return () => ro.disconnect();
+  }, [tagKey]);
+  const hiddenTags = tags.length - fitTags;
   const tagRow = tags.length > 0 ? (
-    <div className="flex flex-nowrap gap-1.5 mb-2 overflow-x-auto scrollbar-hide">
-      {tags.map((tag) => (
-        <span key={tag} className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-semibold border border-red-200 dark:border-red-500/20 whitespace-nowrap shrink-0">
-          <Gift className="w-3 h-3" /> {tag}
-        </span>
+    <div ref={tagRowRef} className="relative flex flex-nowrap gap-1.5 mb-2 overflow-hidden">
+      {/* Invisible copies, only to measure what fits. */}
+      <div aria-hidden className="absolute invisible pointer-events-none flex gap-1.5">
+        {tags.map((tag) => <span key={tag} data-measure-tag className={tagClass}><Gift className="w-3 h-3" /> {tag}</span>)}
+        <span data-measure-more className={tagClass}>{t("activation.plan.moreCount", { count: tags.length })}</span>
+      </div>
+      {tags.slice(0, fitTags).map((tag) => (
+        <span key={tag} className={tagClass}><Gift className="w-3 h-3" /> {tag}</span>
       ))}
+      {hiddenTags > 0 && (
+        <button type="button" onClick={(e) => { e.stopPropagation(); setOpenSheet("tags"); }} className={tagClass}>
+          {t(fitTags ? "activation.plan.moreCount" : "activation.plan.offersCount", { count: hiddenTags })}
+        </button>
+      )}
     </div>
   ) : null;
   // Two offers on one plan: a switch right on the card, the price follows the one that is on.
@@ -616,7 +656,6 @@ const PlanCard = ({
       {tagRow}
     </>
   );
-  const [openSheet, setOpenSheet] = useState<null | "apps" | "countries" | "blocked" | "search" | "planCountries" | "postpaidCountries">(null);
 
   return (
     <>
@@ -865,6 +904,14 @@ const PlanCard = ({
         {footer && <div className="px-4 pb-4 -mt-3">{footer}</div>}
       </div>
 
+      <InfoSheet open={openSheet === "tags"} onClose={() => setOpenSheet(null)} title={t("activation.plan.allTagsTitle")} description={plan.title}>
+        {tags.map((tag) => (
+          <div key={tag} className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-muted/40 border border-border">
+            <Gift className="w-4 h-4 text-primary shrink-0" />
+            <span className="text-sm font-medium text-foreground">{tag}</span>
+          </div>
+        ))}
+      </InfoSheet>
       <AppsSheet open={openSheet === "apps"} onClose={() => setOpenSheet(null)} />
       <CountriesSheet open={openSheet === "countries"} onClose={() => setOpenSheet(null)} />
       <PostpaidCountriesSheet open={openSheet === "postpaidCountries"} onClose={() => setOpenSheet(null)} />

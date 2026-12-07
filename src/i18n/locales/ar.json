@@ -3611,6 +3611,9 @@
         "ye": "اليمن",
         "om": "عُمان"
       },
+      "offersCount": "{{count}} عروض",
+      "allTagsTitle": "العروض على هذه الباقة",
+      "discountTag": "خصم {{pct}}%",
       "offerTag": "خصم {{pct}}% لمدة {{months}} أشهر"
     },
     "checkout": {
