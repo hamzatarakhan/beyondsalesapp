@@ -642,6 +642,8 @@
     "ticket": "التذكرة:",
     "offerApplies": "ينطبق العرض على هذا المبلغ.",
     "offerPayAmount": "ادفع {{amount}} ريال للحصول على العرض.",
+    "offerDiscount": "خصم العرض",
+    "totalWithOffer": "الإجمالي مع العرض",
     "testNoteOfferFull": "عرض: ادفع الفاتورة كاملة واحصل على خصم",
     "testNoteOfferWaiver": "عرض: ادفع 70% ويُعفى الباقي",
     "testNoteOfferWaiverDiscount": "عرض: ادفع 80% مع إعفاء وخصم"

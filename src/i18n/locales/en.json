@@ -639,6 +639,8 @@
     "ticket": "Ticket:",
     "offerApplies": "The offer applies to this amount.",
     "offerPayAmount": "Pay SAR {{amount}} to get the offer.",
+    "offerDiscount": "Offer discount",
+    "totalWithOffer": "Total with offer",
     "testNoteOfferFull": "Offer: pay the full bill, get a discount",
     "testNoteOfferWaiver": "Offer: pay 70%, the rest is waived",
     "testNoteOfferWaiverDiscount": "Offer: pay 80%, waiver and discount"

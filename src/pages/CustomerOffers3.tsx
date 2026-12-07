@@ -216,16 +216,20 @@ const CustomerOffers3 = () => {
   // Keep showing the last result while the popup fades out, otherwise a closing "verified" briefly flips to the error layout.
   const lastOtpResult = useRef<"verified" | "wrong" | "blocked">("verified");
   if (otpResult) lastOtpResult.current = otpResult;
-  // Closing "verified" always moves on to the offers; closing an error just dismisses it.
+  // Second OTP, asked on Review where the original migration / postpaid plan flow asks for it.
+  const [reviewOtpDone, setReviewOtpDone] = useState(false);
+  const onOtpVerified = () => (step === 2 ? setReviewOtpDone(true) : setStep(1));
+  const needsReviewOtp = (o: CvmOffer) => o.kind === "migration" || (customer?.type === "postpaid" && PLAN_KINDS.includes(o.kind));
+  // Closing "verified" moves on (to the offers, or unlocks Review); closing an error just dismisses it.
   const closeOtpResult = () => {
-    if (otpResult === "verified") setStep(1);
+    if (otpResult === "verified") onOtpVerified();
     if (otpResult === "blocked") setOtpAttempts(0);
     setOtpResult(null);
   };
   // "Verified" moves on to the offers by itself after 1.5s.
   useEffect(() => {
     if (otpResult !== "verified") return;
-    const timer = setTimeout(() => { setOtpResult(null); setStep(1); }, 1500);
+    const timer = setTimeout(() => { setOtpResult(null); onOtpVerified(); }, 1500);
     return () => clearTimeout(timer);
   }, [otpResult]);
 
@@ -351,6 +355,7 @@ const CustomerOffers3 = () => {
     if (o.kind === "migration") setOfferChoice({ [o.planTitle]: o.id });
     setNationality("sa");
     setCustomerVerified(false);
+    setReviewOtpDone(false);
     setTermsAccepted(false);
     setIdType("saudi-id");
     setIdNumber(demoIdFor(ID_TYPE_RULES["saudi-id"]));
@@ -417,7 +422,7 @@ const CustomerOffers3 = () => {
     const walletShort = total > walletBalance;
     const idOk = (o.kind !== "postpaidPlan" && o.kind !== "migration") || isIdNumberValid(idType, idNumber);
     const checksOk = o.kind !== "migration" || (!!migPlanObj && customerVerified && termsAccepted);
-    const canConfirm = amountOk && idOk && checksOk && (total === 0 || payMethod === "pos" || !walletShort);
+    const canConfirm = amountOk && idOk && checksOk && (!needsReviewOtp(o) || reviewOtpDone) && (total === 0 || payMethod === "pos" || !walletShort);
     return { applied, amount, amountOk, idOk, plan, migPlanObj, planPrice, postpaidDiff, isBill, pay, total, walletShort, canConfirm };
   };
   // Picking a plan keeps the offer its card shows; the switch on the card changes it.
@@ -905,19 +910,31 @@ const CustomerOffers3 = () => {
                 </CardSection>
               )}
 
-              {/* Migration: the same customer verification and consent Prepaid to Postpaid asks for. */}
+              {/* Same checks as the original flows: migration asks customer verification, then OTP, then consent; postpaid plan change asks OTP. */}
               {o.kind === "migration" && decisionDone && (
-                <>
-                  <CardSection title={t("subscriptionMigration.customerVerification")} icon={UserCheck}>
-                    {customerVerified ? (
-                      <VerifiedBanner label={t("subscriptionMigration.customerVerified")} />
-                    ) : (
-                      <Button variant="outline" className="w-full" onClick={() => setVerifyOpen(true)}>{t("subscriptionMigration.verifyCustomer")}</Button>
-                    )}
-                  </CardSection>
-                  <TermsConsent accepted={termsAccepted} onChange={setTermsAccepted} />
-                </>
+                <CardSection title={t("subscriptionMigration.customerVerification")} icon={UserCheck}>
+                  {customerVerified ? (
+                    <VerifiedBanner label={t("subscriptionMigration.customerVerified")} />
+                  ) : (
+                    <Button variant="outline" className="w-full" onClick={() => setVerifyOpen(true)}>{t("subscriptionMigration.verifyCustomer")}</Button>
+                  )}
+                </CardSection>
               )}
+              {needsReviewOtp(o) && decisionDone && (
+                <CardSection title={t("subscriptionMigration.otpVerification")} icon={Phone}>
+                  {reviewOtpDone ? (
+                    <VerifiedBanner label={t("subscriptionMigration.verified")} />
+                  ) : (
+                    <>
+                      <Button variant="outline" className="w-full" disabled={o.kind === "migration" && !customerVerified} onClick={() => setOtpOpen(true)}>{t("subscriptionMigration.sendVerifyOtp")}</Button>
+                      {o.kind === "migration" && !customerVerified && (
+                        <p className="text-[11px] text-muted-foreground mt-2">{t("subscriptionMigration.completeCustomerVerificationFirst")}</p>
+                      )}
+                    </>
+                  )}
+                </CardSection>
+              )}
+              {o.kind === "migration" && decisionDone && <TermsConsent accepted={termsAccepted} onChange={setTermsAccepted} />}
             </>
           );
         })()}

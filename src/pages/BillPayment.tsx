@@ -1,5 +1,5 @@
 import { withErrorCode } from "@/lib/errorCode";
-import CvmOfferBanner, { CvmOfferSuccessNote, useCvmOfferText } from "@/components/CvmOfferBanner";
+import { CvmOfferSuccessNote, useCvmOfferText } from "@/components/CvmOfferBanner";
 import { cvmBillRequired, isOfferOpen, markOffersUsed, type CarriedCvmOffer } from "@/lib/cvmOffers";
 import { useEffect, useMemo, useState } from "react";
 import { PaymentLinkOption, PaymentLinkSheet } from "@/components/PaymentLink";
@@ -50,7 +50,6 @@ import {
   FileText,
   LifeBuoy,
   ShieldCheck,
-  Gift,
   X,
 } from "lucide-react";
 
@@ -239,8 +238,12 @@ const BillPayment = () => {
 
   // ---------- Lookup ----------
   /** What the amount field starts with: the offer's amount, otherwise the full due. */
-  const startingAmount = (a: BillAccount, o: CarriedCvmOffer | undefined) =>
-    o ? Math.round(cvmBillRequired(o, totalDueOf(a)) * 100) / 100 : totalDueOf(a);
+  const startingAmount = (a: BillAccount, o: CarriedCvmOffer | undefined) => {
+    if (!o) return totalDueOf(a);
+    // The plan discount was already agreed with the customer, so it comes off this bill too.
+    const required = o.kind === "billFull" ? totalDueOf(a) - o.planPrice * (o.discountPct / 100) : cvmBillRequired(o, totalDueOf(a));
+    return Math.round(required * 100) / 100;
+  };
   const openOffersOf = (found: BillAccount[]) =>
     !phase3 ? {} : Object.fromEntries(
       found.flatMap((a) => (a.offer && isOfferOpen(a.msisdn, a.offer) ? [[a.msisdn, { ...a.offer, msisdn: a.msisdn }]] : [])),
@@ -524,6 +527,12 @@ const BillPayment = () => {
                 </div>
               }
             />
+            {offers[a.msisdn] && startingAmount(a, offers[a.msisdn]) < total && (
+              <>
+                <SummaryRow label={t("billPayment.offerDiscount")} value={<>- <RiyalSymbol /> {money(total - startingAmount(a, offers[a.msisdn]))}</>} />
+                <SummaryRow label={t("billPayment.totalWithOffer")} value={<><RiyalSymbol /> {money(startingAmount(a, offers[a.msisdn]))}</>} />
+              </>
+            )}
           </div>
         )}
       </div>
@@ -563,12 +572,19 @@ const BillPayment = () => {
           </div>
         </Field>
         {err && <p className="text-xs font-medium text-destructive" role="alert">{err}</p>}
-        {offers[a.msisdn] && (
-          // Not the brand red, which reads as an error under an amount field.
-          <p className={cn("text-[11px] font-medium", appliedOffer(a) ? "text-emerald-700 dark:text-emerald-300" : "text-foreground")}>
-            {appliedOffer(a) ? t("billPayment.offerApplies") : t("billPayment.offerPayAmount", { amount: money(startingAmount(a, offers[a.msisdn])) })}
-          </p>
-        )}
+        {offers[a.msisdn] && (() => {
+          // The customer already knows the terms: only "instead of X you pay Y", with a check once that amount is entered.
+          const o = offers[a.msisdn];
+          const pay = startingAmount(a, o);
+          return (
+            <div className="space-y-0.5">
+              {/* Not the brand red, which reads as an error under an amount field. */}
+              {pay < totalDueOf(a) && !appliedOffer(a) && (
+                <p className="text-[11px] font-medium text-foreground">{t("billPayment.offerPayAmount", { amount: money(pay) })}</p>
+              )}
+            </div>
+          );
+        })()}
         {/* Fixed range hint — never changes with the entered amount, default colour always. */}
         <p className="text-[11px] text-muted-foreground">
           {t("billPayment.amountRangeHint", { min: money(minFor(a)), max: money(maxFor(a)) })}
@@ -797,12 +813,6 @@ const BillPayment = () => {
                           <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold", STATUS_STYLE[a.status])}>
                             {STATUS_LABEL[a.status]}
                           </span>
-                          {offers[a.msisdn] && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border-[0.5px] border-primary/20 bg-primary/10 text-primary text-[10px] font-semibold">
-                              <Gift className="w-3 h-3" />
-                              {t("customerOffers.offer")}
-                            </span>
-                          )}
                         </div>
                         <p className="text-xs text-muted-foreground mt-0.5">
                           {ACCOUNT_TYPE_LABEL[a.type]}
@@ -810,17 +820,18 @@ const BillPayment = () => {
                       </div>
                       <div className="text-end shrink-0">
                         <p className="text-[10px] text-muted-foreground">{t("billPayment.totalDue")}</p>
+                        {/* Discount shown on the card itself: full due struck, amount with the offer leads. */}
+                        {offers[a.msisdn] && startingAmount(a, offers[a.msisdn]) < totalDueOf(a) && (
+                          <p className="text-[11px] text-muted-foreground line-through"><RiyalSymbol /> {money(totalDueOf(a))}</p>
+                        )}
                         <p className="text-base font-bold text-primary">
-                          <RiyalSymbol /> {money(totalDueOf(a))}
+                          <RiyalSymbol /> {money(offers[a.msisdn] ? startingAmount(a, offers[a.msisdn]) : totalDueOf(a))}
                         </p>
                       </div>
                       <div className="shrink-0 text-muted-foreground">
                         {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4 rtl:rotate-180" />}
                       </div>
                     </div>
-
-                    {/* The offer first, right under the account, so the dealer sees it without scrolling. */}
-                    <CvmOfferBanner offer={offers[a.msisdn] ?? null} />
 
                     {/* White is reserved for "this is the one I've actively picked among
                         several" — a single-account lookup has no such choice being made,
