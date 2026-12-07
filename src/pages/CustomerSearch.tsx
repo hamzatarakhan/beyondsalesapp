@@ -93,13 +93,6 @@ interface DemoSearchCustomer {
   name: string;
   /** Code from NATIONALITY_CODES. */
   nationality: string;
-  /** Optional profile details — shown only when the record has them. */
-  idType?: "nationalId" | "iqama" | "passport";
-  dateOfBirth?: string;
-  gender?: "male" | "female";
-  idExpiry?: string;
-  contactNumber?: string;
-  city?: string;
   subscriptions: DemoSubscription[];
 }
 
@@ -117,7 +110,6 @@ const payment = (date: string, amount: number, method: Payment["method"], refere
 const DEMO_CUSTOMERS: DemoSearchCustomer[] = [
   {
     idNumber: "2111111116",
-    idType: "iqama", dateOfBirth: "1990-04-12", gender: "male", idExpiry: "2027-09-30", contactNumber: "0597398903", city: "Riyadh",
     name: "Tamer Mohammed Vadhi Tofahh",
     nationality: "jo",
     subscriptions: [
@@ -128,7 +120,6 @@ const DEMO_CUSTOMERS: DemoSearchCustomer[] = [
   // carousel case (2+ cards, peek-next-card visible).
   {
     idNumber: "1324567896",
-    idType: "nationalId", dateOfBirth: "1986-11-03", gender: "male", idExpiry: "2029-01-15", contactNumber: "0555123456", city: "Jeddah",
     name: "Ahmed Al-Otaibi",
     nationality: "sa",
     subscriptions: [
@@ -146,7 +137,6 @@ const DEMO_CUSTOMERS: DemoSearchCustomer[] = [
   },
   {
     idNumber: "2298765432",
-    idType: "iqama", dateOfBirth: "1994-07-21", city: "Dammam",
     name: "Priya Sharma",
     nationality: "in",
     subscriptions: [
@@ -561,13 +551,6 @@ const CustomerSearch = () => {
             <CardSection title={t("customerSearch.information")} icon={User}>
               <SummaryRow label={t("customerSearch.name")} value={result.customer.name} />
               <SummaryRow label={t("customerSearch.nationality")} value={t(`activation.identity.nationalities.${result.customer.nationality}`)} />
-              {result.customer.idType && <SummaryRow label={t("customerSearch.idType")} value={t(`customerSearch.idTypes.${result.customer.idType}`)} />}
-              <SummaryRow label={t("customerSearch.idNumber")} value={result.customer.idNumber} />
-              {result.customer.idExpiry && <SummaryRow label={t("customerSearch.idExpiry")} value={result.customer.idExpiry} />}
-              {result.customer.dateOfBirth && <SummaryRow label={t("customerSearch.dateOfBirth")} value={result.customer.dateOfBirth} />}
-              {result.customer.gender && <SummaryRow label={t("customerSearch.gender")} value={t(`customerSearch.genders.${result.customer.gender}`)} />}
-              {result.customer.contactNumber && <SummaryRow label={t("customerSearch.contactNumber")} value={result.customer.contactNumber} />}
-              {result.customer.city && <SummaryRow label={t("customerSearch.city")} value={result.customer.city} />}
             </CardSection>
 
             <div className="space-y-2">

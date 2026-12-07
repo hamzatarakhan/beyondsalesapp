@@ -1139,7 +1139,6 @@
     "otpSentTo": "لقد أرسلنا رمزاً مكوناً من 4 أرقام إلى {{number}}."
   },
   "customerSearch": {
-    "idType": "نوع الهوية", "idTypes": {"nationalId": "هوية وطنية", "iqama": "إقامة", "passport": "جواز سفر"}, "idExpiry": "تاريخ انتهاء الهوية", "dateOfBirth": "تاريخ الميلاد", "gender": "الجنس", "genders": {"male": "ذكر", "female": "أنثى"}, "contactNumber": "رقم التواصل", "city": "المدينة",
     "tabId": "الهوية",
     "tabMsisdn": "MSISDN",
     "testIdsHeading": "هويات تجريبية",
