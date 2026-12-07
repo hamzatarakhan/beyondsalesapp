@@ -643,9 +643,13 @@
     "offerApplies": "ينطبق العرض على هذا المبلغ.",
     "offerPayAmount": "ادفع {{amount}} ريال للحصول على العرض.",
     "offerDiscount": "خصم العرض",
+    "pctOff": "خصم {{pct}}%",
     "totalWithOffer": "الإجمالي مع العرض",
     "testNoteOfferFull": "عرض: ادفع الفاتورة كاملة واحصل على خصم",
     "testNoteOfferWaiver": "عرض: ادفع 70% ويُعفى الباقي",
+    "testGroupOffers": "عروض الفاتورة",
+    "testGroupOther": "حالات أخرى",
+    "testNoteOfferMulti": "4 حسابات، اثنان منها عليهما عرض",
     "testNoteOfferWaiverDiscount": "عرض: ادفع 80% مع إعفاء وخصم"
   },
   "customerRecharge": {

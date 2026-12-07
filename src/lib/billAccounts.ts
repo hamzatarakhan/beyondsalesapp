@@ -167,6 +167,37 @@ export const DEMO_ACCOUNTS: BillAccount[] = [
     bills: [makeBill({ number: "BL-2026-07-7103", cycle: "1st July – 31st July, 2026", status: "Overdue", currentBalance: 300 })],
     offer: { id: "BP-3", kind: "billWaiverDiscount", payPct: 80, discountPct: 10, months: 2, planPrice: 120, validUntil: "30 Nov 2027" },
   },
+  // One Civil ID with 4 accounts, 2 of them with a bill offer.
+  {
+    msisdn: "0502222344",
+    type: "switch-postpaid",
+    status: "active",
+    civilId: "1556667778",
+    bills: [makeBill({ number: "BL-2026-07-7104", cycle: "1st July – 31st July, 2026", status: "Overdue", currentBalance: 300 })],
+    offer: { id: "BP-4", kind: "billWaiver", payPct: 70, validUntil: "30 Nov 2027" },
+  },
+  {
+    msisdn: "0502222355",
+    type: "switch-postpaid",
+    status: "active",
+    civilId: "1556667778",
+    bills: [makeBill({ number: "BL-2026-07-7105", cycle: "1st July – 31st July, 2026", currentBalance: 180 })],
+  },
+  {
+    msisdn: "0502222366",
+    type: "switch-postpaid",
+    status: "active",
+    civilId: "1556667778",
+    bills: [makeBill({ number: "BL-2026-07-7106", cycle: "1st July – 31st July, 2026", currentBalance: 300 })],
+    offer: { id: "BP-5", kind: "billFull", discountPct: 20, months: 3, planPrice: 120, validUntil: "30 Nov 2027" },
+  },
+  {
+    msisdn: "0502222388",
+    type: "switch-postpaid",
+    status: "active",
+    civilId: "1556667778",
+    bills: [makeBill({ number: "BL-2026-07-7107", cycle: "1st July – 31st July, 2026", currentBalance: 95 })],
+  },
 ];
 
 /** VAT-inclusive total payable for a single bill — current balance + unbilled + out-of-

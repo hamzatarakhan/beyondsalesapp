@@ -640,9 +640,13 @@
     "offerApplies": "The offer applies to this amount.",
     "offerPayAmount": "Pay SAR {{amount}} to get the offer.",
     "offerDiscount": "Offer discount",
+    "pctOff": "{{pct}}% OFF",
     "totalWithOffer": "Total with offer",
     "testNoteOfferFull": "Offer: pay the full bill, get a discount",
     "testNoteOfferWaiver": "Offer: pay 70%, the rest is waived",
+    "testGroupOffers": "Bill offers",
+    "testGroupOther": "Other cases",
+    "testNoteOfferMulti": "4 accounts, 2 with offers",
     "testNoteOfferWaiverDiscount": "Offer: pay 80%, waiver and discount"
   },
   "customerRecharge": {

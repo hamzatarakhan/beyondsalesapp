@@ -689,17 +689,23 @@ const BillPayment = () => {
             <PrototypeTestBox
               heading={method === "msisdn" ? t("billPayment.testNumbersHeading") : t("billPayment.testIdsHeading")}
               description={t("billPayment.testDescription")}
-              items={
-                method === "msisdn"
+              items={(() => {
+                // Phase 3 is about bill offers: those cases lead in their own group, the rest follow.
+                const offerCases = method === "msisdn"
+                  ? [
+                      { value: "0502222311", note: t("billPayment.testNoteOfferFull") },
+                      { value: "0502222322", note: t("billPayment.testNoteOfferWaiver") },
+                      { value: "0502222333", note: t("billPayment.testNoteOfferWaiverDiscount") },
+                    ]
+                  : [
+                      { value: "1223334445", note: t("billPayment.testNoteOfferFull") },
+                      { value: "1334445556", note: t("billPayment.testNoteOfferWaiver") },
+                      { value: "1445556667", note: t("billPayment.testNoteOfferWaiverDiscount") },
+                      { value: "1556667778", note: t("billPayment.testNoteOfferMulti") },
+                    ];
+                const otherCases = method === "msisdn"
                   ? [
                       { value: "0502222211", note: t("billPayment.testNoteOneOpenBill") },
-                      ...(phase3
-                        ? [
-                            { value: "0502222311", note: t("billPayment.testNoteOfferFull") },
-                            { value: "0502222322", note: t("billPayment.testNoteOfferWaiver") },
-                            { value: "0502222333", note: t("billPayment.testNoteOfferWaiverDiscount") },
-                          ]
-                        : []),
                       { value: "0502222222", note: t("billPayment.testNoteTwoOpenBills") },
                       { value: "0502222233444", note: t("billPayment.testNoteVnet") },
                       { value: "0502222244", note: t("billPayment.testNoteTerminated") },
@@ -710,13 +716,6 @@ const BillPayment = () => {
                       { value: "0500000099", note: t("billPayment.testNoteNotFound") },
                     ]
                   : [
-                      ...(phase3
-                        ? [
-                            { value: "1223334445", note: t("billPayment.testNoteOfferFull") },
-                            { value: "1334445556", note: t("billPayment.testNoteOfferWaiver") },
-                            { value: "1445556667", note: t("billPayment.testNoteOfferWaiverDiscount") },
-                          ]
-                        : []),
                       { value: "1324567896", note: t("billPayment.testNoteSaudiSingle") },
                       { value: "1876543210", note: t("billPayment.testNoteSaudiFour") },
                       { value: "2345678901", note: t("billPayment.testNoteIqamaNoOutstanding") },
@@ -724,8 +723,14 @@ const BillPayment = () => {
                       { value: "2567890123", note: t("billPayment.testNoteIdPaidWithAdvance") },
                       { value: "1678901234", note: t("billPayment.testNoteIdMixedZero") },
                       { value: "1000000009", note: t("billPayment.testNoteNoPostpaidFound") },
+                    ];
+                return phase3
+                  ? [
+                      ...offerCases.map((i) => ({ ...i, group: t("billPayment.testGroupOffers") })),
+                      ...otherCases.map((i) => ({ ...i, group: t("billPayment.testGroupOther") })),
                     ]
-              }
+                  : otherCases;
+              })()}
               onSelect={(v) => {
                 if (method === "msisdn") setMsisdn(v); else setCivilId(v);
                 changeLookup();
@@ -773,11 +778,23 @@ const BillPayment = () => {
                       white-card-inside-white-card. Selection uses the app-wide soft-primary
                       treatment instead of a second border layer. */}
                   <div className={cn(
-                    "rounded-xl p-3 space-y-3 transition-colors",
+                    "relative rounded-xl p-3 space-y-3 transition-colors",
                     isMulti && isOn ? "border-[0.5px] bg-primary/5 border-primary/15" : "bg-card border-[0.5px] border-border/60",
                   )}>
+                    {/* Sale-sticker ribbon: this bill has a customer offer on it. */}
+                    {offers[a.msisdn] && (
+                      <div className="absolute top-0 end-0 w-14 h-14 overflow-hidden rounded-se-xl pointer-events-none">
+                        <span className="absolute top-[11px] -end-[20px] w-[76px] rotate-45 rtl:-rotate-45 bg-primary text-primary-foreground text-[9px] font-semibold text-center py-0.5 shadow-sm">
+                          {(() => {
+                            // What the customer saves on this bill, whatever the offer type.
+                            const pct = Math.round((1 - startingAmount(a, offers[a.msisdn]) / totalDueOf(a)) * 100);
+                            return pct > 0 ? t("billPayment.pctOff", { pct }) : t("customerOffers.offer");
+                          })()}
+                        </span>
+                      </div>
+                    )}
                     <div
-                      className="flex items-center gap-3 cursor-pointer"
+                      className="flex items-center gap-3 cursor-pointer !mt-0"
                       onClick={() => toggleAccountExpanded(a.msisdn)}
                     >
                       {isMulti && (
