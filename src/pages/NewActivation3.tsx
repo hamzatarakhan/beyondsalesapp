@@ -764,6 +764,8 @@ const NewActivation3 = () => {
   // Number — Mobile only
   const [subType, setSubType] = useState<SubType>(isMnp ? "mnp" : "sim");
   const [phone, setPhone] = useState("0785599574");
+  // The free number shown when the dealer first lands on this step; a plan change goes back to it.
+  const [landingPhone, setLandingPhone] = useState("0785599574");
   const [numberExplicitlySelected, setNumberExplicitlySelected] = useState(false);
   const [reservedNumber, setReservedNumber] = useState("");
   const [reservationError, setReservationError] = useState("");
@@ -868,7 +870,6 @@ const NewActivation3 = () => {
   useEffect(() => { setCommitmentReleased(false); }, [phone]);
   // Prototype switch for where the commitment rule is explained:
   // "1" = inside the pay/free pop-up, "2" = in the number section after choosing free.
-  const [commitmentNoteOption, setCommitmentNoteOption] = useState<"1" | "2">("1");
 
   // ---------- Derived flags ----------
   // Plans catalogue — Line Type (Mobile/Data) and Subscription (Prepaid/Postpaid) are two
@@ -1298,14 +1299,15 @@ const NewActivation3 = () => {
   // plan, so changing the plan, subscription type or line type drops it: ask first, then the
   // number goes back to its original price (no commitment).
   const commitmentActive = canChangeVanityOption && vanityCommitment;
-  // The user is told about this once, in the number's pay/free popup, so the change now
-  // drops the commitment silently instead of asking again (loss popup below stays unused).
+  // Approved approach: changing the plan (or subscription / line type) unreserves the number and
+  // goes back to the default free number from landing. The previous number stays available, so
+  // the dealer can reselect it from the number sheet. The user is told in the pay/free popup.
   const guardCommitment = (action: () => void) => {
-    // if (commitmentActive) setCommitmentLossAction(() => action);
     if (commitmentActive) {
-      setVanityCommitment(false);
-      setVanityCommitmentDraft(false);
-      setCommitmentReleased(true);
+      setPhone(landingPhone);
+      setNumberExplicitlySelected(false);
+      setVanityCommitment(true);
+      setVanityCommitmentDraft(true);
     }
     action();
   };
@@ -1523,6 +1525,7 @@ const NewActivation3 = () => {
       const reservation = uatNumberReservations.reserve(reservationCustomerKey, brand,
         DEMO_NUMBER_POOL.filter(item => !isFriendi || item.tier === "standard").map(item => ({ number: item.number, brand, available: true })));
       setPhone(reservation.number);
+      setLandingPhone(reservation.number);
       if (reservation.number !== phone) setVanityCommitment(false);
       setReservedNumber(reservation.number);
       setReservationMessage(uatNumberReservations.message(reservationCustomerKey)); setPreviousReservedNumber(uatNumberReservations.previousNumber(reservationCustomerKey) ?? "");
@@ -1685,16 +1688,6 @@ const NewActivation3 = () => {
                 { value: "1444444404", note: "On Virgin: friendi reservation, cancellation denied" },
                 { value: "1555555505", note: "On Virgin: friendi reservation, cancellation allowed" },
               ]} onSelect={setIdNumber} />
-              {/* Where the dealer is told the free-with-commitment offer is tied to the plan (Option 1 / Option 2). */}
-              <PrototypeTestBox
-                heading="commitment change"
-                description="Where the dealer is told that changing the plan or switching to prepaid removes the free-with-commitment offer."
-                items={[
-                  { value: "Option 1", note: `Message inside the pay / free pop-up${commitmentNoteOption === "1" ? " (active)" : ""}` },
-                  { value: "Option 2", note: `Message under the number after choosing free${commitmentNoteOption === "2" ? " (active)" : ""}` },
-                ]}
-                onSelect={(v) => setCommitmentNoteOption(v === "Option 2" ? "2" : "1")}
-              />
               </>
             )}
 
@@ -2402,20 +2395,6 @@ const NewActivation3 = () => {
                         <Info className="w-4 h-4 text-info shrink-0 mt-px" strokeWidth={2.2} />
                         <p className="text-[12px] leading-snug font-medium text-info">
                           {t(`activation3.reservation.${reservationMessage}`, { number: phone, previous: previousReservedNumber })}
-                        </p>
-                      </div>
-                    )}
-                    {/* Option 2: the commitment rule sits here, above the number, once it's taken free. */}
-                    {commitmentNoteOption === "2" && canChangeVanityOption && vanityCommitment && pickedVanityCat && (
-                      // Same info-note pattern as the reservation message in this section.
-                      <div role="status" className="info-note">
-                        <Info className="w-4 h-4 text-info shrink-0 mt-px" strokeWidth={2.2} />
-                        <p className="text-[12px] leading-snug font-medium text-info">
-                          <Trans
-                            i18nKey="activation3.vanity.commitmentNotice"
-                            values={{ months: pickedVanityCat.months }}
-                            components={{ b: <span className="font-bold" /> }}
-                          />
                         </p>
                       </div>
                     )}
@@ -3500,7 +3479,6 @@ const NewActivation3 = () => {
               </h4>
               <p className="text-xs text-muted-foreground mb-4">{t("activation3.vanity.choosePrompt")}</p>
               {/* The only place the commitment rule is explained: changing plan / prepaid later drops it. */}
-              {commitmentNoteOption === "1" && (
               <div className="flex items-start gap-2 rounded-2xl bg-muted p-3 mb-4 text-start">
                 <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                 <p className="text-xs text-muted-foreground leading-relaxed">
@@ -3511,7 +3489,6 @@ const NewActivation3 = () => {
                   />
                 </p>
               </div>
-              )}
               <div className="flex flex-col gap-2">
                 <button
                   onClick={() => { setPhone(pendingVanityNumber.number); setNumberExplicitlySelected(true); setReservationError(""); setVanityCommitment(true); setPendingVanityNumber(null); setNumberPickerOpen(false); }}

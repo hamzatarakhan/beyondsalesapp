@@ -1151,7 +1151,8 @@
     "testNumbersDescription": "Use these to try every case. This box won't appear in the real implementation.",
     "testNoteSingleLine": "One subscription",
     "testNoteMultiLine": "Three subscriptions across both brands",
-    "testNoteFriendiLine": "Friendi subscription",
+    "planNumber": "Plan {{n}}",
+    "testNoteFriendiLine": "FRiENDi line with 2 active plans",
     "testNoteNotFound": "ID not found",
     "lookupErrorNotFound": "ID number not found. Please check the number and try again.",
     "notFoundTitle": "Not Found",
@@ -5068,7 +5069,7 @@
         "confirm": "Change",
         "keep": "Cancel change"
       },
-      "commitmentNotice": "Any changes to your current selection will remove the <b>free with {{months}}-month commitment</b>, and the number will revert to its original price.",
+      "commitmentNotice": "Changing the plan later will remove the <b>free with {{months}}-month commitment</b> and go back to the default number. You can pick this number again from the list.",
       "confirmCommitment": {
         "title": "Commitment Conditions",
         "description": "Any changes to your current selection will remove the <b>free with {{months}}‑month commitment</b>, and the number will revert to its original price.",

@@ -78,6 +78,8 @@ interface DemoSubscription {
   msisdn: string;
   accountNumber: string;
   plan: string;
+  /** FRiENDi: a line can have more than one plan active at the same time. */
+  activePlans?: string[];
   iccid: string;
   email: string;
   activationDate: string;
@@ -140,7 +142,7 @@ const DEMO_CUSTOMERS: DemoSearchCustomer[] = [
     name: "Priya Sharma",
     nationality: "in",
     subscriptions: [
-      { type: "prepaid", brand: "friendi", msisdn: "0567891234", accountNumber: "100603381", plan: "Bundleha 55GB", iccid: "8996605100094120456", email: "priya.sharma@example.com", activationDate: "2026-06-11" },
+      { type: "prepaid", brand: "friendi", msisdn: "0567891234", accountNumber: "100603381", plan: "Bundleha 55GB", activePlans: ["Bundleha 55GB", "Bundleha 25GB"], iccid: "8996605100094120456", email: "priya.sharma@example.com", activationDate: "2026-06-11" },
     ],
   },
   // Every line status: overdue, Vnet, terminated with a balance, hard disconnected, suspended.
@@ -408,7 +410,12 @@ const CustomerSearch = () => {
         <SummaryRow label={t("customerSearch.msisdn")} value={sub.msisdn} />
         {/* Account number only on an MSISDN search, not on the ID tab's list of lines. */}
         {search?.tab === "msisdn" && <SummaryRow label={t("customerSearch.accountNumber")} value={sub.accountNumber} />}
-        <SummaryRow label={t("customerSearch.plan")} value={sub.plan} />
+        {/* FRiENDi: several plans active at once, one Plan row each, in the Plan row's place. */}
+        {(sub.activePlans?.length ?? 0) > 1 ? (
+          sub.activePlans!.map((p, i) => <SummaryRow key={p} label={t("customerSearch.planNumber", { n: i + 1 })} value={p} />)
+        ) : (
+          <SummaryRow label={t("customerSearch.plan")} value={sub.plan} />
+        )}
         <SummaryRow label={t("customerSearch.iccid")} value={sub.iccid} />
         <SummaryRow label={t("customerSearch.email")} value={sub.email} />
         <SummaryRow
