@@ -1122,6 +1122,7 @@
     "cancel": "Cancel"
   },
   "customerSearch": {
+    "idType": "ID Type", "idTypes": {"nationalId": "National ID", "iqama": "Iqama", "passport": "Passport"}, "idExpiry": "ID Expiry Date", "dateOfBirth": "Date of Birth", "gender": "Gender", "genders": {"male": "Male", "female": "Female"}, "contactNumber": "Contact Number", "city": "City",
     "tabId": "ID",
     "tabMsisdn": "MSISDN",
     "testIdsHeading": "test IDs",
