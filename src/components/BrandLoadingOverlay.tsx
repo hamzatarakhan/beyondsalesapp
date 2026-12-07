@@ -1,4 +1,6 @@
-import Lottie from "lottie-react";
+import LottieImport from "lottie-react";
+// lottie-react can arrive as a CJS namespace object; unwrap its default.
+const Lottie = ((LottieImport as unknown as { default?: typeof LottieImport }).default ?? LottieImport) as typeof LottieImport;
 import { useBrand, type Brand } from "@/contexts/BrandContext";
 import friendiLoaderAnimation from "@/assets/friendi-loader.json";
 import virginLoaderAnimation from "@/assets/virgin-loader.json";
