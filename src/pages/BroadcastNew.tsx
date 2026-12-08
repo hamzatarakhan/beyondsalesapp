@@ -15,6 +15,8 @@ import { BROADCAST_MEMBERS, BroadcastDoc, BroadcastMember, HIERARCHY_TYPES, Hier
 // Hierarchy Type is multi-select (empty = all); Region / Wilaya / Location pick one each.
 type Filter = { hierarchy: HierarchyType[]; region: string; wilaya: string; location: string };
 const NO_FILTER: Filter = { hierarchy: [], region: "", wilaya: "", location: "" };
+// Hierarchy Type filter hidden for now; flip to true to bring it back.
+const SHOW_HIERARCHY_FILTER = false;
 const uniq = (xs: string[]) => [...new Set(xs)];
 const PREVIEW_COUNT = 3;
 
@@ -180,6 +182,7 @@ const BroadcastNew = () => {
               </button>
             </div>
             <div className="space-y-4">
+              {SHOW_HIERARCHY_FILTER && (
               <div>
                 <label className="block text-sm font-medium text-foreground mb-2">{t("broadcast.hierarchyType")}</label>
                 <Popover>
@@ -207,6 +210,7 @@ const BroadcastNew = () => {
                   </PopoverContent>
                 </Popover>
               </div>
+              )}
               {([
                 { key: "region", label: t("broadcast.region"), ph: t("broadcast.selectRegion"), opts: regionOpts, reset: { wilaya: "", location: "" } },
                 { key: "wilaya", label: t("broadcast.wilaya"), ph: t("broadcast.selectWilaya"), opts: wilayaOpts, reset: { location: "" } },
