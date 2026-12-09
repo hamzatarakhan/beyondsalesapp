@@ -1023,7 +1023,7 @@
     },
     "validUntil": "Valid until {{date}}",
     "rechargeExactHint": "This offer needs a recharge of exactly SAR {{amount}}.",
-    "rechargeRangeHint": "This offer needs a recharge between SAR {{min}} and SAR {{max}}.",
+    "rechargeRangeHint": "You can use this offer by entering an amount between SAR {{min}} and SAR {{max}}.",
     "review": {
       "number": "MSISDN",
       "currentPlan": "Current plan",
@@ -1040,6 +1040,8 @@
       "discount": "Discount",
       "discountFor": "{{pct}}% off for {{months}} months",
       "validUntil": "Valid until",
+      "rechargeDoneTitle": "Recharge Successful",
+      "rechargeDoneMessage": "{{msisdn}} was recharged without the offer.",
       "successTitle": "Offer applied",
       "successMessage": "The offer was applied to {{msisdn}}.",
       "hintRange": "Enter an amount from SAR {{min}} to SAR {{max}}.",

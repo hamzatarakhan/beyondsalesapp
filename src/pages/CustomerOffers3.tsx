@@ -265,6 +265,7 @@ const CustomerOffers3 = () => {
   const [termsAccepted, setTermsAccepted] = useState(false);
   // The offer that was applied, kept for the success sheet once it has left the list.
   const [doneOffer, setDoneOffer] = useState<CvmOffer | undefined>(undefined);
+  const [doneBelow, setDoneBelow] = useState(false);
   const [failedOnce, setFailedOnce] = useState<string[]>([]);
   // Offer expired / already used by the time the dealer accepts it.
   const [goneOffer, setGoneOffer] = useState<CvmOffer | null>(null);
@@ -373,7 +374,10 @@ const CustomerOffers3 = () => {
       setFailedOffer(o);
       return;
     }
-    setDoneOffer(reviewInfo(o).applied);
+    const { applied, belowOffer } = reviewInfo(o);
+    setDoneOffer(applied);
+    setDoneBelow(belowOffer);
+    if (belowOffer) return setDoneRef(newRef()); // plain top-up: the offer stays available
     // A customer takes one retention offer only, so they all go. After a migration the line
     // isn't prepaid any more, so none of its offers apply.
     const used = o.kind === "migration" ? offers.map((x) => x.id)
@@ -407,12 +411,14 @@ const CustomerOffers3 = () => {
   const reviewInfo = (o: CvmOffer) => {
     const bounds = cvmRechargeBounds(o);
     const amount = amountText === "" ? 0 : Number(amountText);
-    const amountOk = o.kind !== "recharge" || (amount > 0 && amount >= bounds.min && (bounds.max == null || amount <= bounds.max));
+    // Below a range offer the top-up still goes through, just without the offer.
+    const belowOffer = o.kind === "recharge" && o.rule === "range" && amount > 0 && amount < bounds.min;
+    const amountOk = o.kind !== "recharge" || belowOffer || (amount > 0 && amount >= bounds.min && (bounds.max == null || amount <= bounds.max));
     const plan = "planTitle" in o ? planOf(o.planTitle) : undefined;
     const migPlanObj = o.kind === "migration" ? SWITCH_POSTPAID.find((x) => x.title === migPlan) : undefined;
     const planPrice = o.kind === "btl" ? o.price : o.kind === "migration" ? migPlanObj?.price : plan?.price;
     // On a migration the discount follows the plan the dealer picked, which may have none.
-    const applied = o.kind !== "migration" ? o : doneRef ? doneOffer : migrationOfferFor(offers, migPlan, offerChoice);
+    const applied = belowOffer ? undefined : o.kind !== "migration" ? o : doneRef ? doneOffer : migrationOfferFor(offers, migPlan, offerChoice);
     const isBill = o.kind === "billFull" || o.kind === "billWaiver" || o.kind === "billWaiverDiscount";
     const pay = cvmBillRequired(o, CVM_BILL_DUE);
     // Postpaid upgrade: the customer pays the plan price difference (deposit fee), nothing on a same-price move.
@@ -423,7 +429,7 @@ const CustomerOffers3 = () => {
     const idOk = (o.kind !== "postpaidPlan" && o.kind !== "migration") || isIdNumberValid(idType, idNumber);
     const checksOk = o.kind !== "migration" || (!!migPlanObj && customerVerified && termsAccepted);
     const canConfirm = amountOk && idOk && checksOk && (!needsReviewOtp(o) || reviewOtpDone) && (total === 0 || payMethod === "pos" || !walletShort);
-    return { applied, amount, amountOk, idOk, plan, migPlanObj, planPrice, postpaidDiff, isBill, pay, total, walletShort, canConfirm };
+    return { applied, belowOffer, amount, amountOk, idOk, plan, migPlanObj, planPrice, postpaidDiff, isBill, pay, total, walletShort, canConfirm };
   };
   // Picking a plan keeps the offer its card shows; the switch on the card changes it.
   const pickMigPlan = (title: string, offerId?: string) => {
@@ -772,7 +778,7 @@ const CustomerOffers3 = () => {
         {step === 2 && customer && selected && !planPickerOpen && !allPlansOpen && (() => {
           const o = selected;
           const k = "customerOffers.review";
-          const { applied, amountOk, idOk, plan, migPlanObj, planPrice, postpaidDiff, isBill, pay, total, walletShort } = reviewInfo(o);
+          const { applied, belowOffer, amountOk, idOk, plan, migPlanObj, planPrice, postpaidDiff, isBill, pay, total, walletShort } = reviewInfo(o);
           const migOffer = applied?.kind === "migration" ? applied : undefined;
           const idKeys = o.kind === "migration" ? "subscriptionMigration" : "changePostpaidPlan";
           const idRule = ID_TYPE_RULES[idType];
@@ -788,7 +794,7 @@ const CustomerOffers3 = () => {
           return (
             <>
               {/* The offer being applied — same card for every type, so nothing here depends on the kind. */}
-              {!applied ? (
+              {belowOffer ? null : !applied ? (
                 <p className="rounded-2xl bg-card shadow-sm p-4 text-sm text-muted-foreground">{t(`${k}.noOfferOnPlan`)}</p>
               ) : (
               <div className="rounded-2xl border-[0.5px] bg-primary/10 border-primary/20 p-3 space-y-2.5">
@@ -826,7 +832,7 @@ const CustomerOffers3 = () => {
                     </div>
                     <p className={cn("text-[11px]", !amountOk && amountText !== "" ? "text-destructive" : "text-muted-foreground")}>
                       {o.rule === "range"
-                        ? t(!amountOk && amountText !== "" ? "customerOffers.rechargeRangeHint" : `${k}.hintRange`, { min: o.minAmount, max: o.maxAmount })
+                        ? t((!amountOk || belowOffer) && amountText !== "" ? "customerOffers.rechargeRangeHint" : `${k}.hintRange`, { min: o.minAmount, max: o.maxAmount })
                         : !amountOk && amountText !== ""
                         ? t(`${k}.hintMin`, { min: cvmRechargeBounds(o).min })
                         : t(`${k}.hintAny`)}
@@ -1065,8 +1071,8 @@ const CustomerOffers3 = () => {
         open={!!doneRef}
         onClose={finishOffer}
         orderId={doneRef}
-        title={t(selected?.kind === "migration" && !doneOffer ? "subscriptionMigration.migrationSuccessful" : "customerOffers.review.successTitle")}
-        message={selected?.kind === "migration" && !doneOffer ? t("subscriptionMigration.migratedToPostpaid") : t("customerOffers.review.successMessage", { msisdn })}
+        title={t(doneBelow ? "customerOffers.review.rechargeDoneTitle" : selected?.kind === "migration" && !doneOffer ? "subscriptionMigration.migrationSuccessful" : "customerOffers.review.successTitle")}
+        message={doneBelow ? t("customerOffers.review.rechargeDoneMessage", { msisdn }) : selected?.kind === "migration" && !doneOffer ? t("subscriptionMigration.migratedToPostpaid") : t("customerOffers.review.successMessage", { msisdn })}
       >
         <CvmOfferSuccessNote offer={doneOffer ? { ...doneOffer, msisdn } : null} />
         {(selected?.kind === "retention" || selected?.kind === "migration") && <p className="text-[11px] text-muted-foreground mt-2 text-center">{t("subscriptionMigration.smsConfirmation")}</p>}

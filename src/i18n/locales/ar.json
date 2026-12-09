@@ -1027,7 +1027,7 @@
     },
     "validUntil": "صالح حتى {{date}}",
     "rechargeExactHint": "يتطلب هذا العرض شحن {{amount}} ريال بالضبط.",
-    "rechargeRangeHint": "يتطلب هذا العرض شحنًا بين {{min}} و{{max}} ريال.",
+    "rechargeRangeHint": "يمكنك الاستفادة من هذا العرض بإدخال مبلغ بين {{min}} و{{max}} ريال.",
     "review": {
       "number": "رقم MSISDN",
       "currentPlan": "الباقة الحالية",
@@ -1044,6 +1044,8 @@
       "discount": "الخصم",
       "discountFor": "خصم {{pct}}% لمدة {{months}} أشهر",
       "validUntil": "صالح حتى",
+      "rechargeDoneTitle": "تم الشحن بنجاح",
+      "rechargeDoneMessage": "تم شحن الرقم {{msisdn}} بدون العرض.",
       "successTitle": "تم تطبيق العرض",
       "successMessage": "تم تطبيق العرض على الرقم {{msisdn}}.",
       "hintRange": "أدخل مبلغًا من {{min}} إلى {{max}} ريال.",
