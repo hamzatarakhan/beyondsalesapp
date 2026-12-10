@@ -606,9 +606,9 @@ const CustomerOffers3 = () => {
             ) : sections.length === 0 ? (
               <>
                 <EmptyState icon={Gift} title={t("customerOffers.emptyTitle")} description={t("customerOffers.emptyDesc")} />
-                {/* No offers: the customer can still change plan, on the line already verified here. */}
+                {/* No offers: the customer can still change plan, or top up / pay the bill, on the line already verified here. */}
                 {customer && (
-                  <div className="flex justify-center">
+                  <div className="flex flex-col items-center gap-2">
                     <Button
                       variant="outline"
                       className="h-11 rounded-full border-primary text-primary px-6"
@@ -619,6 +619,17 @@ const CustomerOffers3 = () => {
                       }
                     >
                       {customer.type === "prepaid" ? t("changePrepaidBundle.title") : t("changePostpaidPlan.title")}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-11 rounded-full border-primary text-primary px-6"
+                      onClick={() =>
+                        customer.type === "prepaid"
+                          ? navigate("/credit-transfer", { state: { msisdn: customer.msisdn } })
+                          : navigate("/bill-payment?option=2&phase=3", { state: { billLookup: { method: "msisdn", value: customer.msisdn, otpVerified: true, resume: null } } })
+                      }
+                    >
+                      {customer.type === "prepaid" ? t("customerOffers.topUp") : t("billPayment.title")}
                     </Button>
                   </div>
                 )}

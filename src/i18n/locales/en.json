@@ -782,6 +782,8 @@
     "testNumbersHeading": "test numbers",
     "testNumbersDescription": "Use these to try every case. This box won't appear in the real implementation.",
     "testNoteActive": "Active — eligible",
+    "testNoteOffer": "Active — has a recharge offer",
+    "offerAvailable": "Recharge offer available",
     "testNoteTerminated": "Terminated — not eligible",
     "testNoteNotFound": "Number not found",
     "lookupErrorNotFound": "Number not found. Please check the MSISDN and try again.",
@@ -902,7 +904,10 @@
       "social": "+{{amount}} social data",
       "idd": "+{{amount}} international minutes",
       "cashback": "SAR {{amount}} cashback",
-      "discount": "{{amount}}% off"
+      "discount": "{{amount}}% off",
+      "content": "Free {{amount}} content",
+      "whatsapp": "+{{amount}} WhatsApp data",
+      "flexi": "+{{amount}} flexi minutes (local and international)"
     },
     "note": {
       "bonus": "Bonus is added after a successful transaction and shows in the Selfcare app.",
@@ -1010,7 +1015,10 @@
         "social": "extra social data",
         "idd": "extra international minutes",
         "cashback": "cashback",
-        "discount": "off"
+        "discount": "off",
+        "content": "free content",
+        "whatsapp": "WhatsApp data",
+        "flexi": "flexi minutes, local and international"
       },
       "exactTopUp": "exact top-up",
       "rangeTopUp": "top-up range",
@@ -1022,6 +1030,7 @@
       "kickerSpecial": "Special plan"
     },
     "validUntil": "Valid until {{date}}",
+    "topUp": "Top Up",
     "rechargeExactHint": "This offer needs a recharge of exactly SAR {{amount}}.",
     "rechargeRangeHint": "You can use this offer by entering an amount between SAR {{min}} and SAR {{max}}.",
     "review": {
@@ -1155,6 +1164,7 @@
     "testNoteMultiLine": "Three subscriptions across both brands",
     "planNumber": "Plan {{n}}",
     "testNoteFriendiLine": "FRiENDi line with 2 active plans",
+    "testNoteNoPlan": "Active line with no plan",
     "testNoteNotFound": "ID not found",
     "lookupErrorNotFound": "ID number not found. Please check the number and try again.",
     "notFoundTitle": "Not Found",
@@ -1172,6 +1182,10 @@
     "activationDate": "Activation Date",
     "searchBy": "Search by",
     "smartBill": "Bill due",
+    "suspensionReason": "Suspension Reason",
+    "reasonSelf": "Self request",
+    "reasonNonPayment": "Non-payment",
+    "noActivePlan": "No active plan",
     "smartOffers": "Offers available"
   },
   "simStatusCheck": {
@@ -1530,6 +1544,8 @@
     "changeTypeDowngrade": "Downgrade",
     "changeTypeRenew": "Renew",
     "planChangeSummary": "Plan Change Summary",
+    "offer": "Offer",
+    "testNoteOffer": "Mobile prepaid, plan offer on Baqah 150",
     "newPlan": "New Plan",
     "changeType": "Change Type",
     "dash": "—",

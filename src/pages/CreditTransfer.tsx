@@ -1,8 +1,8 @@
 import { withErrorCode } from "@/lib/errorCode";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { CvmOfferSuccessNote } from "@/components/CvmOfferBanner";
-import { cvmExit, cvmRechargeBounds, useCvmOffer, MIN_TRANSFER_AMOUNT } from "@/lib/cvmOffers";
+import { useLocation, useNavigate } from "react-router-dom";
+import { CvmOfferSuccessNote, useCvmOfferText } from "@/components/CvmOfferBanner";
+import { cvmExit, cvmRechargeBounds, markOffersUsed, offersOf, useCvmOffer, MIN_TRANSFER_AMOUNT, type CvmOffer } from "@/lib/cvmOffers";
 import { useTranslation } from "react-i18next";
 import AppHeader from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ import {
   AlertCircle,
   Check,
   XCircle,
+  Gift,
 } from "lucide-react";
 
 // ---------- Local UI primitives (mirrors CreditLimitAdjustment.tsx) ----------
@@ -88,12 +89,14 @@ const CreditTransfer = () => {
   // Opened from a Customer Offers recharge offer: that customer is looked up straight away and
   // the transfer must reach the offer's minimum to earn the bonus.
   const offer = useCvmOffer();
+  // Opened from Customer Offers' "Top Up" (no offers): that line, already verified there.
+  const [passedMsisdn] = useState((useLocation().state as { msisdn?: string } | null)?.msisdn);
   const offerBounds = cvmRechargeBounds(offer);
   const minTransfer = Math.max(MIN_TRANSFER_AMOUNT, offerBounds.min);
   const maxOffer = offerBounds.max;
 
   // ---------- Flow state (single page — no step navigation) ----------
-  const [msisdn, setMsisdn] = useState(offer?.msisdn ?? "0501111133");
+  const [msisdn, setMsisdn] = useState(offer?.msisdn ?? passedMsisdn ?? "0501111133");
   const [checking, setChecking] = useState(false);
   const [customer, setCustomer] = useState<DemoTransferCustomer | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
@@ -112,6 +115,7 @@ const CreditTransfer = () => {
   const [failureOpen, setFailureOpen] = useState(false);
   const [pinError, setPinError] = useState(false);
   const [orderId, setOrderId] = useState("");
+  const [doneOffer, setDoneOffer] = useState<Parameters<typeof CvmOfferSuccessNote>[0]["offer"]>(null);
 
   // ---------- MSISDN lookup — triggered by the Search button, not on every keystroke ----------
   const handleSearch = () => {
@@ -137,11 +141,24 @@ const CreditTransfer = () => {
 
   // From an offer: look the customer up on arrival and start at the offer's minimum amount.
   useEffect(() => {
+    if (passedMsisdn) return handleSearch();
     if (!offer) return;
     handleSearch();
     if (!(offer.kind === "recharge" && offer.rule === "any")) setTimeout(() => setAmount(minTransfer), 850);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Opened straight from Home: the customer's own recharge offers still show, and the transfer
+  // earns the first one its amount fits. Any amount can still be sent, with or without an offer.
+  const offerText = useCvmOfferText();
+  const directOffers = !offer && customer ? (offersOf(customer.msisdn) ?? []).filter((o): o is Extract<CvmOffer, { kind: "recharge" }> => o.kind === "recharge") : [];
+  const fits = (o: CvmOffer, a: number) => { const b = cvmRechargeBounds(o); return a >= b.min && (b.max == null || a <= b.max); };
+  const matchedOffer = amount != null ? directOffers.find((o) => fits(o, amount)) : undefined;
+  const shownOffer = matchedOffer ?? directOffers[0];
+  const upsell = !!shownOffer && amount != null && amount > 0 && !matchedOffer;
+  // The offer's amount rule under the field: always for a carried offer, as an upsell on a direct one.
+  const hintSource = offer ?? (upsell ? shownOffer : undefined);
+  const hintOffer = hintSource?.kind === "recharge" && hintSource.rule !== "any" ? hintSource : undefined;
 
   const eligible = !!customer && !lookupError;
   const insufficientBalance = amount != null && amount > DEALER_WALLET_BALANCE;
@@ -187,6 +204,8 @@ const CreditTransfer = () => {
     }
     const ok = Math.random() < 0.85;
     if (ok) {
+      if (matchedOffer && customer) markOffersUsed(customer.msisdn, [matchedOffer.id]);
+      setDoneOffer(offer ?? (matchedOffer && customer ? { ...matchedOffer, msisdn: customer.msisdn } : null));
       setOrderId(`CT-${Math.floor(100000 + Math.random() * 900000)}`);
       setSuccessOpen(true);
     } else {
@@ -230,6 +249,7 @@ const CreditTransfer = () => {
           description={t("creditTransfer.testNumbersDescription")}
           items={[
             { value: "0501111133", note: t("creditTransfer.testNoteActive") },
+            { value: "0501234544", note: t("creditTransfer.testNoteOffer") },
             { value: "0501111199", note: t("creditTransfer.testNoteTerminated") },
             { value: "0500000099", note: t("creditTransfer.testNoteNotFound") },
           ]}
@@ -238,6 +258,19 @@ const CreditTransfer = () => {
 
         {customer && (
           <>
+            {shownOffer && (
+              <div className="rounded-2xl border-[0.5px] bg-primary/10 border-primary/20 p-3 flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                  <Gift className="w-4 h-4 text-primary" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] text-muted-foreground">{t("creditTransfer.offerAvailable")}</p>
+                  <p className="text-[13px] font-semibold text-foreground leading-snug">{offerText(shownOffer).title}</p>
+                  <p className="text-xs font-medium text-primary mt-0.5">{offerText(shownOffer).benefits}</p>
+                </div>
+              </div>
+            )}
+
             <CardSection title={t("creditTransfer.transferAmount")} icon={Send}>
               <div className="space-y-3">
                 <div className="relative">
@@ -257,10 +290,10 @@ const CreditTransfer = () => {
                   </span>
                 </div>
                 <p className={cn("text-[11px]", belowMin || aboveOffer || insufficientBalance ? "text-destructive" : "text-muted-foreground")}>
-                  {offer?.kind === "recharge" && offer.rule !== "any"
-                    ? offer.rule === "exact"
-                      ? t("customerOffers.rechargeExactHint", { amount: offer.minAmount })
-                      : t("customerOffers.rechargeRangeHint", { min: offer.minAmount, max: offer.maxAmount })
+                  {hintOffer
+                    ? hintOffer.rule === "exact"
+                      ? t("customerOffers.rechargeExactHint", { amount: hintOffer.minAmount })
+                      : t("customerOffers.rechargeRangeHint", { min: hintOffer.minAmount, max: hintOffer.maxAmount })
                     : t("creditTransfer.amountRangeHint", { min: minTransfer.toFixed(2), max: DEALER_WALLET_BALANCE.toFixed(2) })}
                 </p>
                 <div className="grid grid-cols-3 gap-2">
@@ -353,7 +386,7 @@ const CreditTransfer = () => {
             <p className="text-xs text-muted-foreground mt-1">
               {t("creditTransfer.reference")} <span className="font-semibold text-foreground">{orderId}</span>
             </p>
-            <CvmOfferSuccessNote offer={offer} />
+            <CvmOfferSuccessNote offer={doneOffer} />
           </div>
           <Button
             className="w-full h-12 rounded-full font-semibold"

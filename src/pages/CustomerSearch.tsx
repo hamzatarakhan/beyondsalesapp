@@ -9,7 +9,8 @@ import BrandLoadingOverlay from "@/components/BrandLoadingOverlay";
 import SematiVerification from "@/components/SematiVerification";
 import RiyalSymbol from "@/components/RiyalSymbol";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Drawer, DrawerContent } from "@/components/ui/drawer";
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
+import { maskPhone } from "@/components/PhoneNumberInput";
 import SimCard from "@/components/activation/SimCard";
 import { cn } from "@/lib/utils";
 import { BILL_STATUS_STYLE, DEMO_ACCOUNTS, STATUS_STYLE, billTotal, totalDueOf, type BillAccount } from "@/lib/billAccounts";
@@ -77,6 +78,7 @@ interface DemoSubscription {
   brand: SubBrand;
   msisdn: string;
   accountNumber: string;
+  /** Empty when the line has no active plan. */
   plan: string;
   /** FRiENDi: a line can have more than one plan active at the same time. */
   activePlans?: string[];
@@ -143,6 +145,15 @@ const DEMO_CUSTOMERS: DemoSearchCustomer[] = [
     nationality: "in",
     subscriptions: [
       { type: "prepaid", brand: "friendi", msisdn: "0567891234", accountNumber: "100603381", plan: "Bundleha 55GB", activePlans: ["Bundleha 55GB", "Bundleha 25GB"], iccid: "8996605100094120456", email: "priya.sharma@example.com", activationDate: "2026-06-11" },
+    ],
+  },
+  // Active line with no plan (expired, not renewed).
+  {
+    idNumber: "2345678901",
+    name: "Omar Al-Shammari",
+    nationality: "sa",
+    subscriptions: [
+      { type: "prepaid", brand: "virgin", msisdn: "0598812345", accountNumber: "100604410", plan: "", iccid: "8996605100094120464", email: "omar.shammari@example.com", activationDate: "2026-02-03" },
     ],
   },
   // Every line status: overdue, Vnet, terminated with a balance, hard disconnected, suspended.
@@ -215,11 +226,11 @@ const findByMsisdn = (msisdn: string) => {
   return null;
 };
 
-/** The customer and lines a search shows. MSISDN search shows only the verified line. */
+/** The customer and lines a search shows: nothing until a number passes the OTP; MSISDN search shows only that line. */
 const resultFor = ({ tab, query, verified }: SearchState) => {
   if (tab === "id") {
     const customer = DEMO_CUSTOMERS.find((c) => c.idNumber === query);
-    return customer ? { customer, lines: customer.subscriptions } : null;
+    return customer && verified.length ? { customer, lines: customer.subscriptions } : null;
   }
   const found = verified.includes(query) ? findByMsisdn(query) : null;
   return found ? { customer: found.customer, lines: [found.sub] } : null;
@@ -276,6 +287,10 @@ const CustomerSearch = () => {
         return setLookupError({ title: t("customerSearch.notFoundTitle"), message: t("customerSearch.lookupErrorNotFound") });
       }
       setSearch({ tab: "id", query: idNumber, verified: [] });
+      // The code goes to one of the customer's registered numbers, picked masked; terminated lines can't receive it.
+      const customer = DEMO_CUSTOMERS.find((c) => c.idNumber === idNumber)!;
+      setPickedNumber("");
+      setPickNumbers(customer.subscriptions.filter((s) => statusOf(s) !== "terminated").map((s) => s.msisdn));
     });
   };
 
@@ -293,6 +308,9 @@ const CustomerSearch = () => {
       setOtpFor({ msisdn, then: "view" });
     });
   };
+
+  const [pickNumbers, setPickNumbers] = useState<string[] | null>(null);
+  const [pickedNumber, setPickedNumber] = useState("");
 
   // ---------- Check Bills: dealer Nafath (as from Home) → customer OTP → Bill Payment ----------
   const [billsFor, setBillsFor] = useState<DemoSubscription | null>(null);
@@ -318,7 +336,9 @@ const CustomerSearch = () => {
   const [otpError, setOtpError] = useState(false);
   const [otpSecondsLeft, setOtpSecondsLeft] = useState(30);
   // Vnet lines aren't voice-reachable — the code goes to their contact number.
-  const otpTarget = otpFor ? accountOf(otpFor.msisdn)?.contactNumber ?? otpFor.msisdn : "";
+  const otpNumber = otpFor ? accountOf(otpFor.msisdn)?.contactNumber ?? otpFor.msisdn : "";
+  // Search by ID never shows the customer's numbers in full.
+  const otpTarget = search?.tab === "id" ? maskPhone(otpNumber) : otpNumber;
 
   useEffect(() => {
     if (!otpFor) return;
@@ -357,17 +377,7 @@ const CustomerSearch = () => {
 
   // Smart buttons: what this customer has right now, each one opens its own feature.
   // To add one (suspension, complaints...), add an entry here: a test for the line, a label and where it goes.
-  const smartButtons = (sub: DemoSubscription, status: LineStatus, due: number, account?: BillAccount) => [
-    ...(account && due > 0
-      ? [{
-          id: "bill",
-          icon: Receipt,
-          label: t("customerSearch.smartBill"),
-          value: <><RiyalSymbol /> {due.toFixed(2)}</>,
-          tone: billStatusOf(account) === "Overdue" ? "border-destructive/30 bg-destructive/10 text-destructive" : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-          onClick: () => (serviceInMaintenance("/bill-payment") ? navigate("/bill-payment") : setBillsFor(sub)),
-        }]
-      : []),
+  const smartButtons = (sub: DemoSubscription, status: LineStatus) => [
     ...(status === "active" && hasOffers(sub.msisdn)
       ? [{
           id: "offers",
@@ -384,7 +394,7 @@ const CustomerSearch = () => {
     const status = statusOf(sub);
     const account = accountOf(sub.msisdn);
     const due = account ? totalDueOf(account) : 0;
-    const smart = smartButtons(sub, status, due, account);
+    const smart = smartButtons(sub, status);
     const historyOpen = openHistory.includes(sub.msisdn);
     return (
       <div key={sub.msisdn} className="bg-card rounded-2xl p-4 shadow-sm border border-border/60">
@@ -407,14 +417,14 @@ const CustomerSearch = () => {
             ))}
           </div>
         )}
-        <SummaryRow label={t("customerSearch.msisdn")} value={sub.msisdn} />
+        <SummaryRow label={t("customerSearch.msisdn")} value={<span dir="ltr">{search?.tab === "id" ? maskPhone(sub.msisdn) : sub.msisdn}</span>} />
         {/* Account number only on an MSISDN search, not on the ID tab's list of lines. */}
         {search?.tab === "msisdn" && <SummaryRow label={t("customerSearch.accountNumber")} value={sub.accountNumber} />}
         {/* FRiENDi: several plans active at once, one Plan row each, in the Plan row's place. */}
         {(sub.activePlans?.length ?? 0) > 1 ? (
           sub.activePlans!.map((p, i) => <SummaryRow key={p} label={t("customerSearch.planNumber", { n: i + 1 })} value={p} />)
         ) : (
-          <SummaryRow label={t("customerSearch.plan")} value={sub.plan} />
+          <SummaryRow label={t("customerSearch.plan")} value={sub.plan || <span className="text-muted-foreground font-medium">{t("customerSearch.noActivePlan")}</span>} />
         )}
         <SummaryRow label={t("customerSearch.iccid")} value={sub.iccid} />
         <SummaryRow label={t("customerSearch.email")} value={sub.email} />
@@ -422,6 +432,10 @@ const CustomerSearch = () => {
           label={t("customerSearch.activationDate")}
           value={<span className="text-emerald-600 dark:text-emerald-400">{sub.activationDate}</span>}
         />
+        {/* Suspended on request is "self"; soft/hard disconnection is always for non-payment. */}
+        {(status === "suspended" || status === "sd" || status === "hd") && (
+          <SummaryRow label={t("customerSearch.suspensionReason")} value={<span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold", LINE_STATUS_STYLE[status])}>{t(status === "suspended" ? "customerSearch.reasonSelf" : "customerSearch.reasonNonPayment")}</span>} />
+        )}
         {sub.terminationDate && (
           <SummaryRow label={t("customerSearch.terminationDate")} value={<span className="text-destructive">{sub.terminationDate}</span>} />
         )}
@@ -439,15 +453,28 @@ const CustomerSearch = () => {
                 </span>
               }
             />
+            {/* Payment history and the way to pay sit together under the balance they belong to. */}
+            <div className="mt-2 flex items-center justify-between gap-2">
             <button
               type="button"
               aria-expanded={historyOpen}
               onClick={() => setOpenHistory((list) => (historyOpen ? list.filter((m) => m !== sub.msisdn) : [...list, sub.msisdn]))}
-              className="mt-2 flex items-center gap-1 text-[11px] font-semibold text-primary"
+              className="flex items-center gap-1 text-[11px] font-semibold text-primary"
             >
               {historyOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5 rtl:rotate-180" />}
               {t("customerSearch.paymentHistory")}
             </button>
+            {due > 0 && (
+              <button
+                type="button"
+                onClick={() => (serviceInMaintenance("/bill-payment") ? navigate("/bill-payment") : setBillsFor(sub))}
+                className="inline-flex items-center gap-1.5 rounded-full border-[0.5px] border-primary/20 bg-primary/10 text-primary px-3 py-1.5 text-[11px] font-semibold active:opacity-70"
+              >
+                <Receipt className="w-3.5 h-3.5" />
+                {t("customerSearch.checkBills")}
+              </button>
+            )}
+            </div>
             {historyOpen && (
               <div className="mt-2 rounded-xl bg-muted/50 px-3 animate-in fade-in slide-in-from-top-1 duration-200">
                 {sub.payments?.length ? (
@@ -537,6 +564,7 @@ const CustomerSearch = () => {
                   { value: "2111111116", note: t("customerSearch.testNoteSingleLine") },
                   { value: "1324567896", note: t("customerSearch.testNoteMultiLine") },
                   { value: "2298765432", note: t("customerSearch.testNoteFriendiLine") },
+                  { value: "2345678901", note: t("customerSearch.testNoteNoPlan") },
                   { value: "1876543210", note: t("customerSearch.testNoteAllStatuses") },
                   { value: "1456789012", note: t("customerSearch.testNotePaidBill") },
                   { value: "1999999999", note: t("customerSearch.testNoteNotFound") },
@@ -559,6 +587,11 @@ const CustomerSearch = () => {
             <CardSection title={t("customerSearch.information")} icon={User}>
               <SummaryRow label={t("customerSearch.name")} value={result.customer.name} />
               <SummaryRow label={t("customerSearch.nationality")} value={t(`activation.identity.nationalities.${result.customer.nationality}`)} />
+              {result.customer.subscriptions.some((s) => statusOf(s) === "active" && hasOffers(s.msisdn)) && (
+                <div className="pt-2">
+                  <Pill className="inline-flex items-center gap-1 border-[0.5px] bg-primary/10 border-primary/20 text-primary"><Gift className="w-3 h-3" />{t("customerSearch.offersTag")}</Pill>
+                </div>
+              )}
             </CardSection>
 
             <div className="space-y-2">
@@ -575,6 +608,34 @@ const CustomerSearch = () => {
 
       {/* Dealer verification — the same check Home asks for before Bill Payment. */}
       <SematiVerification open={!!billsFor} audience="dealer" onClose={() => setBillsFor(null)} onVerified={afterDealerNafath} />
+
+      {/* Search by ID: the customer picks which registered number gets the code (masked). */}
+      <Drawer open={!!pickNumbers} onOpenChange={(o) => { if (!o) setPickNumbers(null); }}>
+        <DrawerContent className="bg-card rounded-t-3xl border-0 px-5 pb-8 pt-2">
+          <div className="py-4 space-y-4">
+            <div className="text-center space-y-1">
+              <DrawerTitle className="text-lg font-bold text-foreground">{t("activation3.checkout.otpSendTo")}</DrawerTitle>
+              <DrawerDescription className="text-sm text-muted-foreground">{t("activation3.checkout.otpPickNumber")}</DrawerDescription>
+            </div>
+            <div className="space-y-2">
+              {pickNumbers?.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setPickedNumber(n)}
+                  className={cn(
+                    "w-full flex items-center justify-between rounded-xl px-3 py-3 text-start text-sm border",
+                    pickedNumber === n ? "border-[0.5px] bg-primary/10 border-primary/20 text-foreground font-semibold" : "border-border bg-card text-foreground",
+                  )}
+                >
+                  <span dir="ltr">{maskPhone(n)}</span>
+                </button>
+              ))}
+            </div>
+            <Button className="w-full h-12 rounded-full" disabled={!pickedNumber} onClick={() => { setPickNumbers(null); setOtpFor({ msisdn: pickedNumber, then: "view" }); }}>{t("activation3.checkout.otpSend")}</Button>
+          </div>
+        </DrawerContent>
+      </Drawer>
 
       {/* OTP */}
       <Drawer open={!!otpFor} onOpenChange={(o) => { if (!o) setOtpFor(null); }}>

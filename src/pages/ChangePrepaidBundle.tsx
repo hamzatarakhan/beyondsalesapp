@@ -37,8 +37,8 @@ import {
   X,
 } from "lucide-react";
 import RiyalSymbol from "@/components/RiyalSymbol";
-import { CvmOfferSuccessNote } from "@/components/CvmOfferBanner";
-import { cvmExit, useCvmOffer } from "@/lib/cvmOffers";
+import { CvmOfferSuccessNote, useCvmOfferText } from "@/components/CvmOfferBanner";
+import { cvmExit, markOffersUsed, offersOf, useCvmOffer, type CvmOffer } from "@/lib/cvmOffers";
 
 // ---------- Local UI primitives (mirrors SubscriptionMigration.tsx's page-local helpers) ----------
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -174,6 +174,7 @@ const ChangePrepaidBundle = () => {
   const [cancelReason, setCancelReason] = useState("");
   const [cancelOtherText, setCancelOtherText] = useState("");
   const [orderId, setOrderId] = useState("");
+  const [doneOffer, setDoneOffer] = useState<Parameters<typeof CvmOfferSuccessNote>[0]["offer"]>(null);
 
   // ---------- MSISDN auto-lookup (mirrors SubscriptionMigration's debounced lookup) ----------
   useEffect(() => {
@@ -212,12 +213,19 @@ const ChangePrepaidBundle = () => {
   // Internet/International), just without PAYG — Internet and International aren't split
   // into their own line type for FM the way 5G MBB is for VM.
   const MOBILE_PREPAID_CATEGORIES = isFriendi ? ["combo", "flexi", "data", "calls"] : ["aman", "base-plan", "flex"];
-  const planList: Plan[] =
+  // The customer's change-plan offers show on their plan's card and at checkout, whether the
+  // dealer came from Customer Offers or straight here; picking that plan earns the offer.
+  const offerText = useCvmOfferText();
+  const planOffers = line ? (offersOf(line.msisdn) ?? []).filter((o): o is Extract<CvmOffer, { kind: "changePlan" }> => o.kind === "changePlan") : [];
+  const offerOn = (title?: string) => planOffers.find((o) => o.planTitle === title);
+  const planList: Plan[] = (
     line?.lineType === "mbb"
       ? planCatalog.filter((p) => p.categories.includes("data"))
-      : planCatalog.filter((p) => p.categories.some((c) => MOBILE_PREPAID_CATEGORIES.includes(c)));
+      : planCatalog.filter((p) => p.categories.some((c) => MOBILE_PREPAID_CATEGORIES.includes(c)))
+  ).map((p) => { const o = offerOn(p.title); return o ? { ...p, bonuses: offerText(o).benefits?.split(" · ") ?? [] } : p; });
   const selectedPlanObj = selectedPlan != null ? planList[selectedPlan] : undefined;
   const currentPlanObj = line ? planCatalog.find((p) => p.title === line.planName) : undefined;
+  const selectedOffer = offerOn(selectedPlanObj?.title);
 
   // Picking up a selection made on the "View all plans" page: it navigates back here with
   // the chosen plan title (and MSISDN, since /plans is a separate route/page that remounts
@@ -309,6 +317,8 @@ const ChangePrepaidBundle = () => {
     setConfirmOpen(false);
     const ok = Math.random() < 0.85;
     if (ok) {
+      if (selectedOffer && line) markOffersUsed(line.msisdn, [selectedOffer.id]);
+      setDoneOffer(selectedOffer && line ? { ...selectedOffer, msisdn: line.msisdn } : null);
       setOrderId(`PCB-${Math.floor(100000 + Math.random() * 900000)}`);
       setSuccessOpen(true);
     } else {
@@ -363,7 +373,7 @@ const ChangePrepaidBundle = () => {
               heading={t("changePrepaidBundle.testNumbersHeading")}
               description={t("changePrepaidBundle.testNumbersDescription")}
               items={[
-                { value: "0501234567", note: t("changePrepaidBundle.testNoteMobilePrepaid"), group: t("changePrepaidBundle.testGroupValid") },
+                { value: "0501234567", note: t("changePrepaidBundle.testNoteOffer"), group: t("changePrepaidBundle.testGroupValid") },
                 { value: "0501234580", note: t("changePrepaidBundle.testNoteMbb"), group: t("changePrepaidBundle.testGroupValid") },
                 { value: "0501234544", note: t("changePrepaidBundle.testNoteFriendiCombo"), group: t("changePrepaidBundle.testGroupValid") },
                 { value: "0501234533", note: t("changePrepaidBundle.testNoteTerminated"), group: t("changePrepaidBundle.testGroupErrors") },
@@ -513,6 +523,7 @@ const ChangePrepaidBundle = () => {
             <CardSection title={t("changePrepaidBundle.planChangeSummary")} icon={ClipboardList}>
               <SummaryRow label={t("changePrepaidBundle.msisdn")} value={line?.msisdn ?? t("changePrepaidBundle.dash")} />
               <SummaryRow label={t("changePrepaidBundle.newPlan")} value={selectedPlanObj?.title ?? t("changePrepaidBundle.dash")} />
+              {selectedOffer && <SummaryRow label={t("changePrepaidBundle.offer")} value={<span className="text-primary">{offerText(selectedOffer).benefits}</span>} />}
             </CardSection>
 
             <CardSection title={t("changePrepaidBundle.paymentSummary")} icon={Receipt}>
@@ -712,7 +723,7 @@ const ChangePrepaidBundle = () => {
             <p className="text-xs text-muted-foreground mt-1">
               {t("changePrepaidBundle.reference")} <span className="font-semibold text-foreground">{orderId}</span>
             </p>
-            <CvmOfferSuccessNote offer={offer} />
+            <CvmOfferSuccessNote offer={doneOffer} />
           </div>
           <Button className="w-full h-12 rounded-full font-semibold" onClick={() => { setSuccessOpen(false); resetAll(); navigate(...cvmExit(offer)); }}>
             {t("changePrepaidBundle.done")}

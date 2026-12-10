@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
-import { ChevronRight, ArrowLeftRight, BadgeCheck, CalendarClock, Globe, Percent, Phone, PhoneOutgoing, Plug, Receipt, Signal, Wallet } from "lucide-react";
+import { ChevronRight, ArrowLeftRight, BadgeCheck, CalendarClock, Globe, MessageCircle, Percent, Phone, PhoneForwarded, PhoneOutgoing, Plug, Receipt, Signal, Tv, Wallet } from "lucide-react";
 import RiyalSymbol from "@/components/RiyalSymbol";
 import { benefitTerm, type CvmBenefitKind, type CvmOffer } from "@/lib/cvmOffers";
 import { useCvmOfferText } from "@/components/CvmOfferBanner";
@@ -16,6 +16,9 @@ const BENEFIT_ICON: Record<CvmBenefitKind, typeof Signal> = {
   idd: PhoneOutgoing,
   cashback: Wallet,
   discount: Percent,
+  content: Tv,
+  whatsapp: MessageCircle,
+  flexi: PhoneForwarded,
 };
 
 const Row = ({ icon: Icon, children }: { icon: typeof Signal; children: React.ReactNode }) => (
@@ -73,7 +76,7 @@ const CvmOfferTile = ({ offer: o, action, selected, onSelect }: { offer: CvmOffe
     "benefits" in o
       ? o.benefits.map((b) => (
           <Row key={b.kind + b.amount} icon={BENEFIT_ICON[b.kind]}>
-            <B>{b.kind === "cashback" ? <><RiyalSymbol /> {b.amount}</> : b.kind === "discount" ? `${b.amount}%` : `+${b.amount}`}</B>{" "}
+            <B>{b.kind === "cashback" ? <><RiyalSymbol /> {b.amount}</> : b.kind === "discount" ? `${b.amount}%` : b.kind === "content" ? b.amount : `+${b.amount}`}</B>{" "}
             {t(`${k}.benefit.${b.kind}`)}
             {benefitTerm(b) && <span className="text-muted-foreground"> {t(`customerOffers.${benefitTerm(b)!.key}`, { days: benefitTerm(b)!.n, count: benefitTerm(b)!.n })}</span>}
           </Row>

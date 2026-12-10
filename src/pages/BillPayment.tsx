@@ -132,11 +132,11 @@ const BillPayment = () => {
   // to Notifications instead of Home.
   const backTo = (location.state as { from?: string } | null)?.from === "notifications" ? "/notifications" : "/";
   const offerText = useCvmOfferText();
-  // Opened from Customer Search → that account is looked up straight away, and every exit goes
-  // back to the same search result.
+  // Opened from Customer Search (or Customer Offers) → that account is looked up straight away;
+  // from Customer Search every exit goes back to the same search result.
   const [lookup] = useState(() => (location.state as { billLookup?: BillLookup } | null)?.billLookup ?? null);
   const leave = (to = "/") =>
-    lookup ? navigate("/customer-search", { state: { resume: lookup.resume } }) : navigate(to);
+    lookup?.resume ? navigate("/customer-search", { state: { resume: lookup.resume } }) : navigate(to);
   const finish = () => leave();
 
   const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {

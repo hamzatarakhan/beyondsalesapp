@@ -13,7 +13,7 @@ export function validInDays(days: number): string {
 }
 
 
-export type CvmBenefitKind = "minutes" | "data" | "social" | "idd" | "cashback" | "discount";
+export type CvmBenefitKind = "minutes" | "data" | "social" | "idd" | "cashback" | "discount" | "content" | "whatsapp" | "flexi";
 /** One-time offer: days = how long the benefit lasts. Recurrent offer: renewals = how many renewals it repeats for.
  * Cashback and discounts have neither. */
 export interface CvmBenefit { kind: CvmBenefitKind; amount: string; days?: number; renewals?: number }
@@ -77,6 +77,7 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
       { id: "C-1", kind: "changePlan", planTitle: "Baqah 150", validUntil: validInDays(4), benefits: [{ kind: "data", amount: "20 GB", renewals: 3 }, { kind: "social", amount: "10 GB", days: 30 }, { kind: "discount", amount: "10" }] },
       { id: "C-2", kind: "changePlan", planTitle: "Baqah 100", renew: true, validUntil: validInDays(5), benefits: [{ kind: "minutes", amount: "500", days: 7 }] },
       { id: "D-1", kind: "direct", validUntil: validInDays(2), benefits: [{ kind: "social", amount: "2 GB", days: 7 }] },
+      { id: "D-3", kind: "direct", validUntil: validInDays(4), benefits: [{ kind: "content", amount: "STC TV", days: 30 }, { kind: "whatsapp", amount: "2 GB", days: 7 }, { kind: "flexi", amount: "60", days: 30 }] },
       { id: "D-2", kind: "direct", failsOptIn: true, validUntil: validInDays(3), benefits: [{ kind: "idd", amount: "30", days: 30 }] },
       { id: "M-120A", kind: "migration", planTitle: "Switch Postpaid 120", discountPct: 10, months: 6, validUntil: validInDays(4) },
       { id: "M-150B", kind: "migration", planTitle: "Switch Postpaid 150", discountPct: 20, months: 3, validUntil: validInDays(3) },

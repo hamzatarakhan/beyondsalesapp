@@ -785,6 +785,8 @@
     "testNumbersHeading": "أرقام تجريبية",
     "testNumbersDescription": "استخدم هذه الأرقام لتجربة كل حالة. هذا المربع لن يظهر في التطبيق الفعلي.",
     "testNoteActive": "نشط — مؤهل",
+    "testNoteOffer": "نشط — لديه عرض شحن",
+    "offerAvailable": "عرض شحن متاح",
     "testNoteTerminated": "ملغى — غير مؤهل",
     "testNoteNotFound": "الرقم غير موجود",
     "lookupErrorNotFound": "لم يتم العثور على الرقم. يرجى التحقق من رقم الجوال والمحاولة مرة أخرى.",
@@ -905,7 +907,10 @@
       "social": "+{{amount}} بيانات تواصل اجتماعي",
       "idd": "+{{amount}} دقيقة دولية",
       "cashback": "{{amount}} ريال استرداد نقدي",
-      "discount": "خصم {{amount}}%"
+      "discount": "خصم {{amount}}%",
+      "content": "محتوى {{amount}} مجاني",
+      "whatsapp": "+{{amount}} بيانات واتساب",
+      "flexi": "+{{amount}} دقيقة مرنة (محلية ودولية)"
     },
     "note": {
       "bonus": "تُضاف المكافأة بعد نجاح العملية وتظهر في تطبيق الخدمة الذاتية.",
@@ -1014,7 +1019,10 @@
         "social": "بيانات تواصل إضافية",
         "idd": "دقائق دولية إضافية",
         "cashback": "استرداد نقدي",
-        "discount": "خصم"
+        "discount": "خصم",
+        "content": "محتوى مجاني",
+        "whatsapp": "بيانات واتساب",
+        "flexi": "دقائق مرنة محلية ودولية"
       },
       "exactTopUp": "شحن بمبلغ محدد",
       "rangeTopUp": "نطاق الشحن",
@@ -1026,6 +1034,7 @@
       "kickerSpecial": "باقة خاصة"
     },
     "validUntil": "صالح حتى {{date}}",
+    "topUp": "شحن الرصيد",
     "rechargeExactHint": "يتطلب هذا العرض شحن {{amount}} ريال بالضبط.",
     "rechargeRangeHint": "يمكنك الاستفادة من هذا العرض بإدخال مبلغ بين {{min}} و{{max}} ريال.",
     "review": {
@@ -1171,7 +1180,8 @@
     "testNoteSingleLine": "اشتراك واحد",
     "testNoteMultiLine": "ثلاثة اشتراكات عبر العلامتين",
     "planNumber": "الباقة {{n}}",
-    "testNoteFriendiLine": "خط فرندي عليه باقتان نشطتان",
+    "testNoteFriendiLine": "خط فرندي بباقتين فعّالتين",
+    "testNoteNoPlan": "خط نشط بدون باقة",
     "testNoteNotFound": "الرقم غير موجود",
     "lookupErrorNotFound": "لم يتم العثور على رقم الهوية. يرجى التحقق من الرقم والمحاولة مرة أخرى.",
     "notFoundTitle": "غير موجود",
@@ -1189,6 +1199,10 @@
     "activationDate": "تاريخ التفعيل",
     "searchBy": "البحث بواسطة",
     "smartBill": "فاتورة مستحقة",
+    "suspensionReason": "سبب الإيقاف",
+    "reasonSelf": "بطلب من العميل",
+    "reasonNonPayment": "عدم السداد",
+    "noActivePlan": "لا توجد باقة فعّالة",
     "smartOffers": "عروض متاحة"
   },
   "simStatusCheck": {
@@ -1547,6 +1561,8 @@
     "changeTypeDowngrade": "تخفيض",
     "changeTypeRenew": "تجديد",
     "planChangeSummary": "ملخص تغيير الباقة",
+    "offer": "العرض",
+    "testNoteOffer": "مسبق الدفع، عرض على باقة 150",
     "newPlan": "الباقة الجديدة",
     "changeType": "نوع التغيير",
     "dash": "—",
