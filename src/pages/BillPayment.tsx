@@ -132,8 +132,8 @@ const BillPayment = () => {
   // to Notifications instead of Home.
   const backTo = (location.state as { from?: string } | null)?.from === "notifications" ? "/notifications" : "/";
   const offerText = useCvmOfferText();
-  // Opened from Customer Search (or Customer Offers) → that account is looked up straight away;
-  // from Customer Search every exit goes back to the same search result.
+  // Opened from Customer Search (or Customer Offers) → stage 1 with that number / ID filled in and its
+  // OTP already passed; the dealer taps Search. From Customer Search every exit goes back to the same result.
   const [lookup] = useState(() => (location.state as { billLookup?: BillLookup } | null)?.billLookup ?? null);
   const leave = (to = "/") =>
     lookup?.resume ? navigate("/customer-search", { state: { resume: lookup.resume } }) : navigate(to);
@@ -307,8 +307,6 @@ const BillPayment = () => {
     }, 800);
   };
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (lookup) handleSearch(); }, []);
 
   // ---------- Derived ----------
   const isMulti = (accounts?.length ?? 0) > 1;

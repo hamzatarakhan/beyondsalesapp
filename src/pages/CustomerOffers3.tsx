@@ -608,21 +608,20 @@ const CustomerOffers3 = () => {
                 <EmptyState icon={Gift} title={t("customerOffers.emptyTitle")} description={t("customerOffers.emptyDesc")} />
                 {/* No offers: the customer can still change plan, or top up / pay the bill, on the line already verified here. */}
                 {customer && (
-                  <div className="flex flex-col items-center gap-2">
+                  <div className="grid grid-cols-2 gap-2 w-full">
                     <Button
-                      variant="outline"
-                      className="h-11 rounded-full border-primary text-primary px-6"
+                      className="h-11 rounded-full px-3"
                       onClick={() =>
                         customer.type === "prepaid"
-                          ? navigate("/change-prepaid-bundle", { state: { pickPlan: { msisdn: customer.msisdn, chip: "all", title: "", verifiedMsisdn: customer.msisdn } } })
-                          : navigate("/change-postpaid-plan", { state: { pickPlan: { msisdn: customer.msisdn, title: "" } } })
+                          ? navigate("/change-prepaid-bundle", { state: { prefill: { msisdn: customer.msisdn, verified: true } } })
+                          : navigate("/change-postpaid-plan", { state: { prefill: { msisdn: customer.msisdn, verified: true } } })
                       }
                     >
                       {customer.type === "prepaid" ? t("changePrepaidBundle.title") : t("changePostpaidPlan.title")}
                     </Button>
                     <Button
-                      variant="outline"
-                      className="h-11 rounded-full border-primary text-primary px-6"
+                      variant="ghost"
+                      className="h-11 rounded-full border-[0.5px] border-primary/10 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary px-3"
                       onClick={() =>
                         customer.type === "prepaid"
                           ? navigate("/credit-transfer", { state: { msisdn: customer.msisdn } })

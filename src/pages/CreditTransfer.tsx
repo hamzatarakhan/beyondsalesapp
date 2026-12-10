@@ -89,7 +89,7 @@ const CreditTransfer = () => {
   // Opened from a Customer Offers recharge offer: that customer is looked up straight away and
   // the transfer must reach the offer's minimum to earn the bonus.
   const offer = useCvmOffer();
-  // Opened from Customer Offers' "Top Up" (no offers): that line, already verified there.
+  // Opened from Customer Offers' "Top Up" (no offers): that number is filled in; the dealer taps Search.
   const [passedMsisdn] = useState((useLocation().state as { msisdn?: string } | null)?.msisdn);
   const offerBounds = cvmRechargeBounds(offer);
   const minTransfer = Math.max(MIN_TRANSFER_AMOUNT, offerBounds.min);
@@ -141,7 +141,6 @@ const CreditTransfer = () => {
 
   // From an offer: look the customer up on arrival and start at the offer's minimum amount.
   useEffect(() => {
-    if (passedMsisdn) return handleSearch();
     if (!offer) return;
     handleSearch();
     if (!(offer.kind === "recharge" && offer.rule === "any")) setTimeout(() => setAmount(minTransfer), 850);

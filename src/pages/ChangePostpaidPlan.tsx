@@ -167,7 +167,10 @@ const ChangePostpaidPlan = () => {
   const [planSearch, setPlanSearch] = useState("");
 
   const [otpOpen, setOtpOpen] = useState(false);
-  const [otpVerified, setOtpVerified] = useState(!!offer);
+  const [otpDone, setOtpVerified] = useState(!!offer);
+  // A number the customer already verified in the feature that sent the dealer here.
+  const [preVerified, setPreVerified] = useState("");
+  const otpVerified = otpDone || (!!preVerified && preVerified === msisdn);
   const [otpDigits, setOtpDigits] = useState<string[]>(["", "", "", ""]);
   const [otpError, setOtpError] = useState(false);
   const [otpSecondsLeft, setOtpSecondsLeft] = useState(30);
@@ -227,7 +230,14 @@ const ChangePostpaidPlan = () => {
   // Change Bundle / Subscription Migration's own AllPlans pages.
   const [pendingPlanPick, setPendingPlanPick] = useState<string | null>(null);
   useEffect(() => {
-    const state = location.state as { pickPlan?: { msisdn: string; title: string } } | null;
+    const state = location.state as { pickPlan?: { msisdn: string; title: string }; prefill?: { msisdn: string; verified?: boolean } } | null;
+    // Sent from another feature: stage 1 with the number filled in; the ID details are still the dealer's to enter.
+    if (state?.prefill) {
+      setMsisdn(state.prefill.msisdn);
+      if (state.prefill.verified) setPreVerified(state.prefill.msisdn);
+      navigate(location.pathname + location.search, { replace: true, state: null });
+      return;
+    }
     const pick = state?.pickPlan;
     if (!pick) return;
     setMsisdn(pick.msisdn);

@@ -235,7 +235,14 @@ const ChangePrepaidBundle = () => {
   // it's staged in `pendingPlanPick` and applied by the effect below once `line` is set.
   const [pendingPlanPick, setPendingPlanPick] = useState<{ chip: string; title: string } | null>(null);
   useEffect(() => {
-    const state = location.state as { pickPlan?: { msisdn: string; chip: string; title: string; verifiedMsisdn?: string } } | null;
+    const state = location.state as { pickPlan?: { msisdn: string; chip: string; title: string; verifiedMsisdn?: string }; prefill?: { msisdn: string; verified?: boolean } } | null;
+    // Sent from another feature: stage 1 with the number filled in; an OTP already passed there counts here.
+    if (state?.prefill) {
+      setMsisdn(state.prefill.msisdn);
+      setVerifiedMsisdn(state.prefill.verified ? state.prefill.msisdn : "");
+      navigate(location.pathname + location.search, { replace: true, state: null });
+      return;
+    }
     const pick = state?.pickPlan;
     if (!pick) return;
     setMsisdn(pick.msisdn);
