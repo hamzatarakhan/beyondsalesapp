@@ -1,23 +1,20 @@
 import { useMemo, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { Calendar } from "@/components/ui/calendar";
-import TimeWheel, { minutesLabel } from "@/components/TimeWheel";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AppHeader from "@/components/AppHeader";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
-import { cn } from "@/lib/utils";
 import { ReceivedBroadcastCard } from "@/pages/BroadcastReceived";
-import { CalendarDays, Clock, Plus, Search, SlidersHorizontal, Users, X } from "lucide-react";
+import { CalendarDays, Plus, Search, SlidersHorizontal, Users, X } from "lucide-react";
 import { BroadcastMessage, CAN_SEND_BROADCAST, broadcastDateTime, getReceivedBroadcasts, getSentBroadcasts } from "@/data/broadcasts";
 
 type Tab = "sent" | "received";
 
-// Date and time filter: a date range plus an optional time-of-day window (minutes since midnight).
-type Filter = { range?: DateRange; fromMin: number | null; toMin: number | null };
-type TimeKey = "fromMin" | "toMin";
-const NO_FILTER: Filter = { range: undefined, fromMin: null, toMin: null };
+// Date filter.
+type Filter = { range?: DateRange };
+const NO_FILTER: Filter = {};
 const fmtDay = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
@@ -30,9 +27,6 @@ function matchesFilter(b: BroadcastMessage, f: Filter) {
     const to = startOfDay(f.range.to ?? f.range.from).getTime();
     if (day < from || day > to) return false;
   }
-  const mins = when.getHours() * 60 + when.getMinutes();
-  if (f.fromMin !== null && mins < f.fromMin) return false;
-  if (f.toMin !== null && mins > f.toMin) return false;
   return true;
 }
 
@@ -46,8 +40,7 @@ const Broadcast = () => {
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const [draft, setDraft] = useState<Filter>(NO_FILTER);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [editingTime, setEditingTime] = useState<TimeKey>("fromMin");
-  const filterActive = !!filter.range?.from || filter.fromMin !== null || filter.toMin !== null;
+  const filterActive = !!filter.range?.from;
 
   // Search by member: Sent matches any recipient's name or ID code, Received matches the sender.
   const list = useMemo(() => {
@@ -86,12 +79,12 @@ const Broadcast = () => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={tab === "sent" ? t("broadcast.searchMember") : t("broadcast.searchSender")}
-            className="w-full h-12 rounded-xl bg-card border border-border/60 ps-4 pe-11 text-base outline-none focus:ring-2 focus:ring-primary/30"
+            className="w-full h-12 rounded-xl bg-card border border-border/60 ps-4 pe-11 text-base outline-none focus:border-primary focus:ring-1 focus:ring-inset focus:ring-primary"
           />
           <Search className="w-5 h-5 text-muted-foreground absolute end-4 top-1/2 -translate-y-1/2" />
         </div>
         <button
-          onClick={() => { setDraft(filter); setEditingTime("fromMin"); setFilterOpen(true); }}
+          onClick={() => { setDraft(filter); setFilterOpen(true); }}
           className="relative w-12 h-12 rounded-xl bg-card border border-border/60 flex items-center justify-center"
           aria-label={t("broadcast.filter")}
         >
@@ -128,7 +121,7 @@ const Broadcast = () => {
       </button>
       )}
 
-      {/* Date and time filter */}
+      {/* Date filter */}
       <Drawer open={filterOpen} onOpenChange={setFilterOpen}>
         <DrawerContent className="max-h-[90vh] overflow-hidden">
           <div className="relative pt-2 pb-2 px-4 text-center">
@@ -148,7 +141,7 @@ const Broadcast = () => {
                 // One day only (was a From/To range): stored as a one-day range so the filter logic is unchanged.
                 mode="single"
                 selected={draft.range?.from}
-                onSelect={(day) => setDraft((d) => ({ ...d, range: day ? { from: day, to: day } : undefined }))}
+                onSelect={(day) => setDraft({ range: day ? { from: day, to: day } : undefined })}
                 numberOfMonths={1}
                 defaultMonth={new Date(2026, 10, 1)}
                 className="w-full p-0"
@@ -176,31 +169,6 @@ const Broadcast = () => {
                 ))}
               </div>
               */}
-            </div>
-            <div>
-              <p className="text-sm font-medium text-foreground mb-2">{t("broadcast.time")}</p>
-              {/* From time / To time rows hidden per request: the wheel now sets one time, and the list
-                  shows broadcasts sent at or after it on the picked day.
-              <div className="rounded-xl bg-muted/40 border border-border/60 px-3 divide-y divide-border/60 text-sm mb-2">
-                {(["fromMin", "toMin"] as const).map((k) => {
-                  const on = editingTime === k;
-                  const v = draft[k];
-                  return (
-                    <button key={k} type="button" onClick={() => setEditingTime(k)} className="w-full flex items-center justify-between py-2.5">
-                      <span className={cn("flex items-center gap-2", on ? "text-primary font-medium" : "text-muted-foreground")}>
-                        <Clock className="w-4 h-4" />{k === "fromMin" ? t("broadcast.timeFrom") : t("broadcast.timeTo")}
-                      </span>
-                      <span className={cn("font-semibold", on ? "text-primary" : "text-foreground")} dir="ltr">{v === null ? "—" : minutesLabel(v)}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              */}
-              <TimeWheel
-                value={draft[editingTime] ?? (editingTime === "fromMin" ? 0 : 23 * 60 + 59)}
-                onChange={(v) => setDraft((d) => ({ ...d, [editingTime]: v }))}
-                labels={{ hour: t("broadcast.hour"), minute: t("broadcast.minute"), period: t("broadcast.period") }}
-              />
             </div>
           </div>
           <div className="shrink-0 px-4 pt-3 pb-6 space-y-3 border-t border-border/60">

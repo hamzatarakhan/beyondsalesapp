@@ -33,10 +33,10 @@ export const ReceivedBroadcastCard = ({ b, onClick, title, extra, icon: Icon, in
     >
       <div className="flex items-start justify-between gap-2">
         <p className="font-semibold text-foreground flex items-center gap-2 min-w-0">
+          {b.unread && <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" aria-label={t("broadcast.unread")} />}
           {Icon && <Icon className="w-4 h-4 shrink-0 text-muted-foreground" />}
           <span className="truncate">{title ?? b.from}</span>
           {extra && <span className="shrink-0 text-[11px] font-medium text-primary bg-primary/10 rounded-full px-2 py-0.5" dir="ltr">{extra}</span>}
-          {b.unread && <span className="w-2 h-2 rounded-full bg-primary shrink-0" aria-label={t("broadcast.unread")} />}
         </p>
       </div>
       {b.message && <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{b.message}</p>}

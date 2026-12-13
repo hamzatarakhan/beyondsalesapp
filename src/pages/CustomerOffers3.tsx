@@ -122,8 +122,8 @@ const OfferRail = ({ rail, selected, children }: { rail: boolean; selected: numb
       <div className="overflow-hidden" ref={emblaRef}>
         <div className="flex touch-pan-y items-stretch">
           {cards.map((card, i) => (
-            <div key={i} className="shrink-0 grow-0 basis-[85%] ps-3 first:ps-4 last:pe-4 flex">
-              <div className={cn("w-full flex [&>*]:w-full transition-all duration-200", active === i ? "scale-100 opacity-100" : "scale-[0.96] opacity-70")}>
+            <div key={i} className="shrink-0 grow-0 basis-[85%] min-w-0 ps-3 first:ps-4 last:pe-4 flex">
+              <div className={cn("w-full min-w-0 flex [&>*]:w-full [&>*]:min-w-0 transition-all duration-200", active === i ? "scale-100 opacity-100" : "scale-[0.96] opacity-70")}>
                 {card}
               </div>
             </div>
@@ -449,6 +449,10 @@ const CustomerOffers3 = () => {
       offer: o.kind === "migration" ? { pct: o.discountPct, months: o.months } : undefined,
     };
   };
+  const hasTags = (o: CvmOffer) => {
+    const card = planCardOf(o);
+    return !!(card?.offer || card?.discount || card?.bonuses?.length);
+  };
   // The validity line: "Valid until" in grey, the date a little stronger.
   const validity = (date: string, kicker?: string) => (
     <span className="truncate">
@@ -679,7 +683,9 @@ const CustomerOffers3 = () => {
                 {visible.map((s) => {
                   // Prepaid to Postpaid: one card per plan, its offers switched on the card itself.
                   const seen = new Set<string>();
-                  const main = s.offers.filter((o) => o.kind !== "migration" || (!seen.has(o.planTitle) && !!seen.add(o.planTitle)));
+                  const main = s.offers.filter((o) => o.kind !== "migration" || (!seen.has(o.planTitle) && !!seen.add(o.planTitle)))
+                    // Plans carrying an offer or bonus tag lead the row; the rest keep their order.
+                    .sort((a, b) => Number(hasTags(b)) - Number(hasTags(a)));
                   // On "All" each type is one swipeable row with See all; a chip or See all shows the vertical list.
                   const rail = !seeAll && filter === "all" && main.length > 1;
                   const offerCard = (o: CvmOffer) => {
