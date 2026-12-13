@@ -114,6 +114,7 @@ import Tickets from "./pages/Tickets";
 import NewTicket from "./pages/NewTicket";
 import Broadcast from "./pages/Broadcast";
 import BroadcastNew from "./pages/BroadcastNew";
+import { TrainingHubList, TrainingMaterialPage, TrainingContentPage } from "./pages/TrainingHub";
 import { BroadcastReceivedList, BroadcastReceivedDetail, BroadcastSentDetail } from "./pages/BroadcastReceived";
 import TicketDetails from "./pages/TicketDetails";
 import TicketComments from "./pages/TicketComments";
@@ -278,6 +279,9 @@ const App = () => {
           <Route path="/onboarding-requests" element={<OnboardingRequests />} />
           <Route path="/my-shifts" element={<MyShifts />} />
           <Route path="/tickets" element={<Tickets />} />
+          <Route path="/training-hub" element={<TrainingHubList />} />
+          <Route path="/training-hub/:materialId" element={<TrainingMaterialPage />} />
+          <Route path="/training-hub/:materialId/:contentId" element={<TrainingContentPage />} />
           <Route path="/broadcast" element={<Broadcast />} />
           <Route path="/broadcast/new" element={<BroadcastNew />} />
           <Route path="/broadcast/received" element={<BroadcastReceivedList />} />

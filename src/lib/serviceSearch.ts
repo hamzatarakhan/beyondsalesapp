@@ -55,6 +55,7 @@ const SEARCH_KEYWORDS: Record<string, string> = {
   "/stock-returns": "return stock رجوع إرجاع مخزون",
   "/tickets": "tickets ticket support help issue request تذاكر تذكرة دعم مساعدة",
   "/visit-management": "visit visits dealer visit check in checkin schedule زيارة زيارات تسجيل حضور",
+  "/training-hub": "training hub learn guide video course material تدريب تعلم دليل",
   "/my-shifts": "shift shifts working shift schedule attendance clock دوام وردية مناوبة",
   "/channel-onboarding": "onboarding channel member register تسجيل",
   "/onboarding-requests": "onboarding requests channel member طلبات تسجيل",

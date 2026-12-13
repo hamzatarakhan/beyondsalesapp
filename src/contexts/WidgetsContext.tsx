@@ -29,6 +29,7 @@ const DEFAULT_WIDGETS: WidgetConfig[] = [
   { id: "dealer-visit", enabled: true },
   { id: "tickets", enabled: true },
   { id: "broadcast", enabled: true },
+  { id: "training-hub", enabled: true },
   { id: "working-shift", enabled: true },
 ];
 
@@ -50,6 +51,7 @@ export const WIDGET_LABEL_KEYS: Record<string, string> = {
   "dealer-visit": "home.dealerVisit.title",
   "tickets": "home.tickets.title",
   "broadcast": "home.catBroadcast",
+  "training-hub": "trainingHub.title",
 };
 
 interface WidgetsContextValue {

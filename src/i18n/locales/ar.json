@@ -6537,6 +6537,55 @@
     "waiting": "بانتظار دفع العميل…",
     "anotherWay": "الدفع بطريقة أخرى"
   },
+  "trainingHub": {
+    "title": "مركز التدريب",
+    "seeAll": "عرض الكل",
+    "search": "بحث",
+    "new": "جديد",
+    "empty": "لا توجد مواد تدريبية.",
+    "readMore": "قراءة المزيد",
+    "readLess": "عرض أقل",
+    "description": "الوصف",
+    "tapLink": "اضغط لفتح الرابط",
+    "tapFile": "اضغط لفتح الملف",
+    "viewWebPage": "عرض صفحة الويب",
+    "enlarge": "تكبير",
+    "play": "تشغيل",
+    "pause": "إيقاف مؤقت",
+    "materialType": {
+      "eReload": "الشحن الإلكتروني",
+      "b2b": "قطاع الأعمال",
+      "customerCare": "خدمة العملاء"
+    },
+    "category": {
+      "eVoucher": "القسيمة الإلكترونية",
+      "subscription": "الاشتراك"
+    },
+    "contentType": {
+      "video": "فيديو",
+      "pdf": "ملف PDF",
+      "link": "رابط",
+      "image": "صورة",
+      "article": "مقال"
+    },
+    "details": {
+      "video": "تفاصيل الفيديو",
+      "image": "تفاصيل الصورة",
+      "article": "تفاصيل المقال",
+      "link": "تفاصيل الرابط",
+      "pdf": "تفاصيل ملف PDF"
+    },
+    "filter": {
+      "title": "تصفية",
+      "subtitle": "يرجى اختيار خيارات التصفية",
+      "materialType": "نوع المادة",
+      "category": "الفئة",
+      "contentType": "نوع المحتوى",
+      "all": "الكل",
+      "apply": "تطبيق",
+      "clear": "مسح التصفية"
+    }
+  },
   "maintenance": {
     "title": "النظام تحت الصيانة",
     "message": "نعمل على تحسين النظام. يرجى المحاولة بعد قليل.",

@@ -41,6 +41,7 @@ import {
   Boxes,
   Search,
   Gift,
+  GraduationCap,
   PauseCircle,
   LucideIcon,
 } from "lucide-react";
@@ -170,7 +171,7 @@ const Menu = () => {
     {
       title: t("menu.otherWidgets"),
       items: [
-        // Training Hub hidden for now (no screen yet)
+        { icon: GraduationCap, label: t("menu.trainingHub"), path: "/training-hub" },
         { icon: Calendar, label: t("menu.myShifts"), path: "/my-shifts" },
         { icon: MapPin, label: t("home.dealerVisit.title"), path: "/visit-management" },
         { icon: ClipboardCheck, label: t("menu.checkIn"), path: "/visit-management" },

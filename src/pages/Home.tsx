@@ -52,6 +52,7 @@ import ActivityIcon, { ActivityColor, BadgeTone } from "@/components/ActivityIco
 import WorkingShiftWidget from "@/components/WorkingShiftWidget";
 import DealerVisitWidget from "@/components/DealerVisitWidget";
 import BroadcastWidget from "@/components/BroadcastWidget";
+import TrainingHubWidget from "@/components/TrainingHubWidget";
 import UatTag from "@/components/UatTag";
 
 import SematiVerification from "@/components/SematiVerification";
@@ -564,6 +565,7 @@ const Home = () => {
     "dealer-visit": { label: t("home.dealerVisit.title"), path: "/visit-management" },
     tickets: { label: t("home.tickets.title"), path: "/tickets" },
     broadcast: { label: t("home.catBroadcast"), path: "/broadcast" },
+    "training-hub": { label: t("trainingHub.title"), path: "/training-hub" },
   };
 
   const categoryWidgets: Record<string, JSX.Element | null> = Object.fromEntries(
@@ -613,6 +615,7 @@ const Home = () => {
     ...categoryWidgets,
     "working-shift": <WorkingShiftWidget key="working-shift" />,
     broadcast: <BroadcastWidget key="broadcast" />,
+    "training-hub": <TrainingHubWidget key="training-hub" />,
     "dealer-visit": <DealerVisitWidget key="dealer-visit" />,
     // "other-options" hidden per request — commented out (not deleted) until asked to bring
     // it back. Matching DEFAULT_WIDGETS/WIDGET_LABEL_KEYS entries in WidgetsContext.tsx are

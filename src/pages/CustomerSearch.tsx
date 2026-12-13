@@ -289,8 +289,11 @@ const CustomerSearch = () => {
       setSearch({ tab: "id", query: idNumber, verified: [] });
       // The code goes to one of the customer's registered numbers, picked masked; terminated lines can't receive it.
       const customer = DEMO_CUSTOMERS.find((c) => c.idNumber === idNumber)!;
+      const numbers = customer.subscriptions.filter((s) => statusOf(s) !== "terminated").map((s) => s.msisdn);
+      // One number: nothing to pick, send the code straight to it.
+      if (numbers.length === 1) return setOtpFor({ msisdn: numbers[0], then: "view" });
       setPickedNumber("");
-      setPickNumbers(customer.subscriptions.filter((s) => statusOf(s) !== "terminated").map((s) => s.msisdn));
+      setPickNumbers(numbers);
     });
   };
 
