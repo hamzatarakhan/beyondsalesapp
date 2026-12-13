@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+
 // Broadcast demo data. Sent broadcasts live in memory so a broadcast sent from the
 // compose screen shows up at the top of the Sent list for the rest of the session.
 
@@ -58,9 +60,24 @@ const received: BroadcastMessage[] = [
   { id: "BC-2170", message: "The app will be unavailable on Friday from 2:00 AM to 4:00 AM.", date: "3 Nov 2026 - 6:05 PM", from: "Huda Al-Mutairi", voiceSeconds: 5 },
 ];
 
-// Whether the signed-in user may send broadcasts. Demo value: no permissions backend yet, so the
-// "New Broadcast" actions show for everyone; set false to preview a receive-only user.
-export const CAN_SEND_BROADCAST = true;
+// Whether the signed-in user may send broadcasts. Demo value: no permissions backend yet, so the Manager / Dealer
+// switch on the Home widget (or ?broadcast=send / receive) picks the view; it lasts for the browser tab.
+const PREVIEW_KEY = "broadcast-preview";
+const previewMode = new URLSearchParams(window.location.search).get("broadcast");
+if (previewMode) sessionStorage.setItem(PREVIEW_KEY, previewMode);
+let preview = sessionStorage.getItem(PREVIEW_KEY) ?? "send";
+const listeners = new Set<() => void>();
+
+export const useCanSendBroadcast = () =>
+  useSyncExternalStore(
+    (cb) => { listeners.add(cb); return () => listeners.delete(cb); },
+    () => !preview.startsWith("receive"),
+  );
+export const setCanSendBroadcast = (canSend: boolean) => {
+  preview = canSend ? "send" : "receive";
+  sessionStorage.setItem(PREVIEW_KEY, preview);
+  listeners.forEach((l) => l());
+};
 
 export const getSentBroadcasts = () => sent;
 export const getReceivedBroadcasts = () => received;

@@ -4,11 +4,12 @@ import { Calendar } from "@/components/ui/calendar";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AppHeader from "@/components/AppHeader";
+import EmptyState from "@/components/EmptyState";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { ReceivedBroadcastCard } from "@/pages/BroadcastReceived";
-import { CalendarDays, Plus, Search, SlidersHorizontal, Users, X } from "lucide-react";
-import { BroadcastMessage, CAN_SEND_BROADCAST, broadcastDateTime, getReceivedBroadcasts, getSentBroadcasts } from "@/data/broadcasts";
+import { CalendarDays, Inbox, Plus, Search, SlidersHorizontal, Users, X } from "lucide-react";
+import { BroadcastMessage, broadcastDateTime, getReceivedBroadcasts, getSentBroadcasts, useCanSendBroadcast } from "@/data/broadcasts";
 
 type Tab = "sent" | "received";
 
@@ -34,8 +35,10 @@ function matchesFilter(b: BroadcastMessage, f: Filter) {
 const Broadcast = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const canSend = useCanSendBroadcast();
   const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get("tab") === "received" ? "received" : "sent";
+  // Receive-only dealers have no Sent tab: the page is just their received messages.
+  const tab: Tab = !canSend || params.get("tab") === "received" ? "received" : "sent";
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const [draft, setDraft] = useState<Filter>(NO_FILTER);
@@ -57,7 +60,7 @@ const Broadcast = () => {
       <AppHeader title={t("broadcast.title")} showBack onBackClick={() => navigate("/")} />
 
       {/* Underline tabs — same style as Orders History (Orders / Summary). */}
-      <div className="px-4">
+      {canSend && <div className="px-4 mb-4">
         <Tabs value={tab} onValueChange={(v) => setParams({ tab: v }, { replace: true })}>
           <TabsList className="w-full grid grid-cols-2 bg-transparent p-0 h-auto border-b border-border rounded-none">
             {(["sent", "received"] as Tab[]).map((k) => (
@@ -71,9 +74,9 @@ const Broadcast = () => {
             ))}
           </TabsList>
         </Tabs>
-      </div>
+      </div>}
 
-      <div className="px-4 mt-4 flex items-center gap-3">
+      <div className="px-4 flex items-center gap-3">
         <div className="flex-1 relative">
           <input
             value={query}
@@ -85,11 +88,10 @@ const Broadcast = () => {
         </div>
         <button
           onClick={() => { setDraft(filter); setFilterOpen(true); }}
-          className="relative w-12 h-12 rounded-xl bg-card border border-border/60 flex items-center justify-center"
+          className="w-12 h-12 rounded-xl bg-card border border-border/60 flex items-center justify-center"
           aria-label={t("broadcast.filter")}
         >
           <SlidersHorizontal className="w-5 h-5 text-primary" />
-          {filterActive && <span className="absolute top-2 end-2 w-2 h-2 rounded-full bg-primary" />}
         </button>
       </div>
 
@@ -107,12 +109,16 @@ const Broadcast = () => {
           />
         ))}
         {list.length === 0 && (
-          <p className="text-center text-sm text-muted-foreground py-10">{searching ? t("broadcast.noMatch") : t("broadcast.empty")}</p>
+          <EmptyState
+            icon={Inbox}
+            title={t(searching ? "broadcast.noMatch" : "broadcast.empty")}
+            description={t(searching ? "broadcast.noMatchHint" : "broadcast.emptyHint")}
+          />
         )}
       </div>
 
       {/* New Broadcast only on the Sent tab (hidden on Received), and only for users allowed to send. */}
-      {tab === "sent" && CAN_SEND_BROADCAST && (
+      {tab === "sent" && canSend && (
       <button
         onClick={() => navigate("/broadcast/new")}
         className="app-fab h-12 px-5 rounded-full bg-primary text-primary-foreground font-medium flex items-center gap-2"

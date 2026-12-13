@@ -3,6 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useCanSendBroadcast } from "@/data/broadcasts";
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
@@ -150,6 +151,7 @@ const WalletTopUpOverlayHost = () => {
 };
 
 const App = () => {
+  const canSendBroadcast = useCanSendBroadcast();
   const [showSplash, setShowSplash] = useState(true);
   return (
   <QueryClientProvider client={queryClient}>
@@ -283,10 +285,10 @@ const App = () => {
           <Route path="/training-hub/:materialId" element={<TrainingMaterialPage />} />
           <Route path="/training-hub/:materialId/:contentId" element={<TrainingContentPage />} />
           <Route path="/broadcast" element={<Broadcast />} />
-          <Route path="/broadcast/new" element={<BroadcastNew />} />
+          <Route path="/broadcast/new" element={canSendBroadcast ? <BroadcastNew /> : <Navigate to="/broadcast" replace />} />
           <Route path="/broadcast/received" element={<BroadcastReceivedList />} />
           <Route path="/broadcast/received/:id" element={<BroadcastReceivedDetail />} />
-          <Route path="/broadcast/sent/:id" element={<BroadcastSentDetail />} />
+          <Route path="/broadcast/sent/:id" element={canSendBroadcast ? <BroadcastSentDetail /> : <Navigate to="/broadcast" replace />} />
           <Route path="/tickets/new" element={<NewTicket />} />
           <Route path="/tickets/:id" element={<TicketDetails />} />
           <Route path="/tickets/:id/comments" element={<TicketComments />} />

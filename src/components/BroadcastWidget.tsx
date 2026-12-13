@@ -1,36 +1,57 @@
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, Inbox, Plus, Send } from "lucide-react";
+import { ChevronRight, Inbox, Mail, Plus, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CAN_SEND_BROADCAST, getReceivedBroadcasts, getSentBroadcasts } from "@/data/broadcasts";
+import { getReceivedBroadcasts, getSentBroadcasts, setCanSendBroadcast, useCanSendBroadcast } from "@/data/broadcasts";
 
 // Home Broadcast widget: Sent / Received counters, each opening its own list,
-// See all, and New Broadcast for users allowed to send.
+// See all, and New Broadcast for users allowed to send. Receive-only dealers get Unread / Received and no New Broadcast.
 const BroadcastWidget = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const canSend = useCanSendBroadcast();
 
   const sent = getSentBroadcasts().length;
   const received = getReceivedBroadcasts();
+  const unread = received.filter((b) => b.unread).length;
 
   const stats = [
-    { key: "sent", label: t("home.broadcastWidget.sent"), count: sent, icon: Send, path: "/broadcast?tab=sent" },
+    // Receive-only dealers get Unread in the place of Sent.
+    !canSend
+      ? { key: "unread", label: t("home.broadcastWidget.unread"), count: unread, icon: Mail, path: "/broadcast/received?filter=unread" }
+      : { key: "sent", label: t("home.broadcastWidget.sent"), count: sent, icon: Send, path: "/broadcast?tab=sent" },
     { key: "received", label: t("home.broadcastWidget.received"), count: received.length, icon: Inbox, path: "/broadcast?tab=received" },
-    // Unread counter hidden per request — kept for when it comes back.
-    // { key: "unread", label: t("home.broadcastWidget.unread"), count: unread, icon: Mail, path: "/broadcast/received?filter=unread" },
   ];
 
   return (
     <div className="px-4 mb-4">
       <div className="bg-card rounded-2xl p-4 shadow-[var(--card-shadow)] border border-border/60">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="font-semibold text-foreground">{t("home.catBroadcast")}</h3>
+          <div className="flex items-center gap-2">
+            <h3 className="font-semibold text-foreground">{t("home.catBroadcast")}</h3>
+            {/* Demo only: switch between the manager (can send) and dealer (receive-only) views. Remove once permissions are live. */}
+            <div className="flex rounded-full bg-muted/60 p-0.5">
+              {[true, false].map((manager) => (
+                <button
+                  key={String(manager)}
+                  onClick={() => setCanSendBroadcast(manager)}
+                  aria-pressed={canSend === manager}
+                  className={cn(
+                    "rounded-full border-[0.5px] px-2.5 py-1 text-[11px] font-medium leading-none",
+                    canSend === manager ? "bg-primary/10 border-primary/20 text-primary" : "border-transparent text-muted-foreground",
+                  )}
+                >
+                  {t(manager ? "home.broadcastWidget.viewManager" : "home.broadcastWidget.viewDealer")}
+                </button>
+              ))}
+            </div>
+          </div>
           <button onClick={() => navigate("/broadcast?tab=received")} className="flex items-center gap-1 text-link text-sm font-medium">
             {t("home.broadcastWidget.seeAll")} <ChevronRight className="w-4 h-4 rtl:rotate-180" />
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 mb-3">
+        <div className={cn("grid grid-cols-2 gap-2", canSend && "mb-3")}>
           {stats.map((s) => {
             // Unread stands out only while there is something unread.
             const hot = s.key === "unread" && s.count > 0;
@@ -51,7 +72,7 @@ const BroadcastWidget = () => {
           })}
         </div>
 
-        {CAN_SEND_BROADCAST && (
+        {canSend && (
           <button
             onClick={() => navigate("/broadcast/new")}
             className="w-full py-3 rounded-full border-[0.5px] border-primary/10 bg-primary/10 text-primary font-medium text-sm flex items-center justify-center gap-1"
