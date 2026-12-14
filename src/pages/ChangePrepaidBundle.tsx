@@ -102,6 +102,7 @@ const DEMO_PREPAID_LINES: DemoPrepaidLine[] = [
   { msisdn: "0501234580", status: "active", subscriptionType: "prepaid", lineType: "mbb", planName: "100 GB", consumption: { dataUsedGB: 61, dataTotalGB: 100, minsUsed: 0, minsTotal: null, validUntil: "2 Oct 2026" } },
   // Friendi demo lines — same MSISDN space, only meaningful when the active brand is Friendi.
   { msisdn: "0501234544", status: "active", subscriptionType: "prepaid", lineType: "mobile", planName: "Bundleha 45GB", consumption: { dataUsedGB: 20, dataTotalGB: 45, minsUsed: 0, minsTotal: null, validUntil: "18 Sep 2026" } },
+  { msisdn: "0501234566", status: "active", subscriptionType: "prepaid", lineType: "mobile", planName: "Bundleha 45GB", consumption: { dataUsedGB: 20, dataTotalGB: 45, minsUsed: 0, minsTotal: null, validUntil: "18 Sep 2026" } },
   { msisdn: "0501234555", status: "active", subscriptionType: "prepaid", lineType: "mbb", planName: "Internet 100 GB", consumption: { dataUsedGB: 40, dataTotalGB: 100, minsUsed: 0, minsTotal: null, validUntil: "22 Sep 2026" } },
   { msisdn: "0501234533", status: "terminated", subscriptionType: "prepaid", lineType: "mobile", planName: "Baqah 150", consumption: { dataUsedGB: 0, dataTotalGB: 55, minsUsed: 0, minsTotal: null, validUntil: "—" } },
   { msisdn: "0502234567", status: "active", subscriptionType: "postpaid", lineType: "mobile", planName: "Switch Postpaid 150", consumption: { dataUsedGB: 0, dataTotalGB: null, minsUsed: 0, minsTotal: null, validUntil: "—" } },

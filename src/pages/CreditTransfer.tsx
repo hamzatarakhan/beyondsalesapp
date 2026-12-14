@@ -69,6 +69,7 @@ const DEMO_TRANSFER_CUSTOMERS: DemoTransferCustomer[] = [
   // Customer Offers demo customers (recharge offers open Credit Transfer).
   { msisdn: "0501234567", name: "Mohammed Al-Otaibi", status: "active" },
   { msisdn: "0501234544", name: "Sultan Al-Mutairi", status: "active" },
+  { msisdn: "0501234566", name: "Nasser Al-Subaie", status: "active" },
   { msisdn: "0501234599", name: "Reem Al-Shehri", status: "active" },
 ];
 

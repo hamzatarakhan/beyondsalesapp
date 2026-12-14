@@ -35,7 +35,7 @@ import { CANCEL_REASONS } from "@/lib/cancelReasons";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { primeKeyboard, releaseKeyboard } from "@/lib/keyboard";
-import { CVM_CUSTOMERS, cvmRechargeBounds, cvmBillRequired, discounted, markOffersUsed, migrationOfferFor, migrationOffersOn, offerOption, offersOf, withMigrationOffers, type OfferChoice, type CvmCustomer, type CvmOffer, type CvmOfferKind } from "@/lib/cvmOffers";
+import { CVM_CUSTOMERS, cvmRechargeBounds, cvmBillRequired, currentPlansOf, discounted, markOffersUsed, migrationOfferFor, migrationOffersOn, offerOption, offersOf, withMigrationOffers, type OfferChoice, type CvmCustomer, type CvmOffer, type CvmOfferKind } from "@/lib/cvmOffers";
 import { AlertCircle, ArrowLeftRight, Check, ChevronRight, CalendarClock, ClipboardList, CreditCard, Gift, Phone, Receipt, ReceiptText, Repeat, RotateCcw, Search, Send, User, UserCheck, Wallet, X, XCircle } from "lucide-react";
 
 // Customer Offers (CVM, from Pelatro): MSISDN → OTP → every offer Pelatro has for the customer.
@@ -407,6 +407,7 @@ const CustomerOffers3 = () => {
   };
   const pickedOffer = offers.find((o) => o.id === pick) ?? null;
 
+  const currentPlans = customer ? currentPlansOf(customer) : [];
   // Everything the Review stage needs for the selected offer: amount check, plan price, total to pay.
   const reviewInfo = (o: CvmOffer) => {
     const bounds = cvmRechargeBounds(o);
@@ -532,6 +533,7 @@ const CustomerOffers3 = () => {
                 { value: "0501234567", note: t("customerOffers.testPrepaid"), group: t("customerOffers.testGroupOffers") },
                 { value: "0502222211", note: t("customerOffers.testPostpaid"), group: t("customerOffers.testGroupOther") },
                 { value: "0501234544", note: t("customerOffers.testFriendi"), group: t("customerOffers.testGroupOffers") },
+                { value: "0501234566", note: t("customerOffers.testFriendiPlans"), group: t("customerOffers.testGroupOffers") },
                 { value: "0501234599", note: t("customerOffers.testPelatroDown"), group: t("customerOffers.testGroupOther") },
                 { value: "0501234512", note: t("customerOffers.testNoOffers"), group: t("customerOffers.testGroupOther") },
                 { value: "0501234533", note: t("customerOffers.testTerminated"), group: t("customerOffers.testGroupOther") },
@@ -555,11 +557,18 @@ const CustomerOffers3 = () => {
                 <ClipboardList className="w-4 h-4 text-primary" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[11px] text-muted-foreground truncate">{t("customerOffers.currentPlan")} · {customer.msisdn}</p>
-                <p className="text-sm font-semibold text-foreground truncate">
-                  {customer.planName}
-                  <span className="font-normal text-muted-foreground"> · {t(customer.type === "prepaid" ? "customerOffers.prepaid" : "customerOffers.postpaid")}</span>
-                </p>
+                <p className="text-[11px] text-muted-foreground truncate">{t(currentPlans.length > 1 ? "customerOffers.currentPlans" : "customerOffers.currentPlan")} · {customer.msisdn}</p>
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-semibold text-foreground truncate">
+                    {customer.planName}
+                    <span className="font-normal text-muted-foreground"> · {t(customer.type === "prepaid" ? "customerOffers.prepaid" : "customerOffers.postpaid")}</span>
+                  </p>
+                  {currentPlans.length > 1 && (
+                    <span className="shrink-0 rounded-full border-[0.5px] border-primary/20 bg-primary/10 text-primary text-[11px] font-semibold px-2 py-0.5">
+                      {t("customerOffers.morePlans", { n: currentPlans.length - 1 })}
+                    </span>
+                  )}
+                </div>
               </div>
               <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0 rtl:rotate-180" />
             </button>}
@@ -877,7 +886,7 @@ const CustomerOffers3 = () => {
                 icon={o.kind === "recharge" ? Send : o.kind === "migration" ? ArrowLeftRight : o.kind === "direct" ? Gift : isBill ? ReceiptText : Repeat}
               >
                 <OfferRow label={t(`${k}.number`)} value={customer.msisdn} />
-                <OfferRow label={t(`${k}.currentPlan`)} value={customer.planName} />
+                <OfferRow label={t(`${k}.currentPlan`)} value={currentPlans.map((p) => <span key={p} className="block">{p}</span>)} />
                 {isBill && <OfferRow label={t(`${k}.billNumber`)} value={CVM_BILL.number} />}
                 {isBill && <OfferRow label={t(`${k}.billCycle`)} value={CVM_BILL.cycle} />}
                 {isBill && <OfferRow label={t(`${k}.afterPayment`)} value={t(`${k}.reconnected`)} />}
@@ -1031,16 +1040,19 @@ const CustomerOffers3 = () => {
       <Drawer open={planInfoOpen} onOpenChange={setPlanInfoOpen}>
         <DrawerContent className="bg-card rounded-t-3xl border-0 px-5 pb-6 pt-2">
           <DrawerHeader className="text-start px-0 pb-3">
-            <DrawerTitle>{t("customerOffers.currentPlan")}</DrawerTitle>
+            <DrawerTitle>{t(currentPlans.length > 1 ? "customerOffers.currentPlans" : "customerOffers.currentPlan")}</DrawerTitle>
             <DrawerDescription>
               {customer?.msisdn} · {customer && t(customer.type === "prepaid" ? "customerOffers.prepaid" : "customerOffers.postpaid")}
             </DrawerDescription>
           </DrawerHeader>
-          {(() => {
-            const cur = customer ? planOf(customer.planName) : undefined;
-            if (!cur) return <p className="text-sm text-foreground pb-2">{customer?.planName}</p>;
+          {/* One card per active plan: Virgin lines have one, FRiENDi lines can have several. */}
+          <div className="max-h-[65vh] overflow-y-auto space-y-3">
+          {currentPlans.map((name) => {
+            const cur = planOf(name);
+            if (!cur) return <p key={name} className="text-sm text-foreground pb-2">{name}</p>;
             return (
               <PlanCard
+                key={name}
                 plan={{ ...cur, badge: undefined }}
                 selected
                 active
@@ -1050,7 +1062,8 @@ const CustomerOffers3 = () => {
                 minsLabel={(cur.categories ?? []).includes("switch-postpaid") ? t("activation.plan.localMins") : t("activation.plan.flexMins")}
               />
             );
-          })()}
+          })}
+          </div>
         </DrawerContent>
       </Drawer>
 

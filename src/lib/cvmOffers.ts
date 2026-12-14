@@ -54,10 +54,15 @@ export interface CvmCustomer {
   type: "prepaid" | "postpaid";
   status: "active" | "terminated";
   planName: string;
+  /** FRiENDi: other plans active on the line at the same time. Virgin lines have only planName. */
+  otherPlans?: string[];
   offers: CvmOffer[];
   /** Prototype: the first Pelatro call for this customer fails (timeout / unavailable). */
   offersFailFirst?: boolean;
 }
+
+/** Every plan active on the line, main one first. */
+export const currentPlansOf = (c: CvmCustomer) => [c.planName, ...(c.otherPlans ?? [])];
 
 /** Every number here also exists in the demo data of the flow its offers open. */
 export const CVM_CUSTOMERS: CvmCustomer[] = [
@@ -116,6 +121,20 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
       { id: "FR-1", kind: "recharge", rule: "range", minAmount: 30, maxAmount: 99, validUntil: validInDays(3), benefits: [{ kind: "data", amount: "10 GB", days: 7 }] },
       { id: "FC-1", kind: "changePlan", planTitle: "Bundleha 55GB", validUntil: validInDays(4), benefits: [{ kind: "data", amount: "5 GB", renewals: 2 }, { kind: "discount", amount: "10" }] },
       { id: "FD-1", kind: "direct", validUntil: validInDays(5), benefits: [{ kind: "social", amount: "1 GB", days: 7 }] },
+    ],
+  },
+  // FRiENDi customer with three plans active at once ("Current Plans").
+  {
+    msisdn: "0501234566",
+    brand: "friendi",
+    type: "prepaid",
+    status: "active",
+    planName: "Bundleha 45GB",
+    otherPlans: ["Bundleha 20GB", "Bundleha Flexi 20"],
+    offers: [
+      { id: "FR-2", kind: "recharge", rule: "range", minAmount: 30, maxAmount: 99, validUntil: validInDays(3), benefits: [{ kind: "data", amount: "10 GB", days: 7 }] },
+      { id: "FC-2", kind: "changePlan", planTitle: "Bundleha 55GB", validUntil: validInDays(4), benefits: [{ kind: "data", amount: "5 GB", renewals: 2 }] },
+      { id: "FD-2", kind: "direct", validUntil: validInDays(5), benefits: [{ kind: "social", amount: "1 GB", days: 7 }] },
     ],
   },
   // Pelatro times out on the first load — "Couldn't load offers" with Try again.

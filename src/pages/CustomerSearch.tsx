@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import AppHeader from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
 import PrototypeTestBox from "@/components/PrototypeTestBox";
 import BrandLoadingOverlay from "@/components/BrandLoadingOverlay";
 import SematiVerification from "@/components/SematiVerification";
@@ -73,6 +74,17 @@ interface Payment {
   reference: string;
 }
 
+/** Prepaid: what the customer has left right now. Sample values until the API fields are mapped. */
+interface PrepaidUsage {
+  walletBalance: number;
+  /** One expiry date per active plan, same order as the plans. Empty when there is no plan. */
+  planExpiry: string[];
+  dataLeftGB?: number;
+  dataTotalGB?: number;
+  minsLeft?: number;
+  minsTotal?: number;
+}
+
 interface DemoSubscription {
   type: SubscriptionType;
   brand: SubBrand;
@@ -88,6 +100,8 @@ interface DemoSubscription {
   /** Prepaid / data only — postpaid status comes from the billing account. */
   status?: LineStatus;
   terminationDate?: string;
+  /** Prepaid only. */
+  usage?: PrepaidUsage;
   /** Postpaid only, newest first — the last 6 months. */
   payments?: Payment[];
 }
@@ -117,7 +131,7 @@ const DEMO_CUSTOMERS: DemoSearchCustomer[] = [
     name: "Tamer Mohammed Vadhi Tofahh",
     nationality: "jo",
     subscriptions: [
-      { type: "prepaid", brand: "virgin", msisdn: "0597398903", accountNumber: "100482113", plan: "Baqah 100", iccid: "8996605100094116741", email: "bilal.randhawa@gmail.com", activationDate: "2026-08-16" },
+      { type: "prepaid", brand: "virgin", msisdn: "0501234567", accountNumber: "100482113", plan: "Baqah 100", iccid: "8996605100094116741", email: "bilal.randhawa@gmail.com", activationDate: "2026-08-16", usage: { walletBalance: 24.5, planExpiry: ["2026-12-28"], dataLeftGB: 18, dataTotalGB: 40, minsLeft: 440, minsTotal: 750 } },
     ],
   },
   // One customer with lines across both brands and all three subscription types — the
@@ -135,7 +149,7 @@ const DEMO_CUSTOMERS: DemoSearchCustomer[] = [
           payment("2026-08-06", 135.5, "wallet", "BP-388106"),
         ],
       },
-      { type: "prepaid", brand: "friendi", msisdn: "0561234567", accountNumber: "100517005", plan: "Bundleha 45GB", iccid: "8996605100094119115", email: "ahmed.otaibi@example.com", activationDate: "2026-05-19" },
+      { type: "prepaid", brand: "friendi", msisdn: "0561234567", accountNumber: "100517005", plan: "Bundleha 45GB", iccid: "8996605100094119115", email: "ahmed.otaibi@example.com", activationDate: "2026-05-19", usage: { walletBalance: 12.75, planExpiry: ["2026-12-21"], dataLeftGB: 31, dataTotalGB: 45, minsLeft: 120, minsTotal: 500 } },
       { type: "data", brand: "virgin", msisdn: "0509876543", accountNumber: "100517006", plan: "Data 50GB", iccid: "8996605100094117603", email: "ahmed.otaibi@example.com", activationDate: "2026-07-01" },
     ],
   },
@@ -144,7 +158,7 @@ const DEMO_CUSTOMERS: DemoSearchCustomer[] = [
     name: "Priya Sharma",
     nationality: "in",
     subscriptions: [
-      { type: "prepaid", brand: "friendi", msisdn: "0567891234", accountNumber: "100603381", plan: "Bundleha 55GB", activePlans: ["Bundleha 55GB", "Bundleha 25GB"], iccid: "8996605100094120456", email: "priya.sharma@example.com", activationDate: "2026-06-11" },
+      { type: "prepaid", brand: "friendi", msisdn: "0567891234", accountNumber: "100603381", plan: "Bundleha 55GB", activePlans: ["Bundleha 55GB", "Bundleha 25GB"], iccid: "8996605100094120456", email: "priya.sharma@example.com", activationDate: "2026-06-11", usage: { walletBalance: 40, planExpiry: ["2026-12-30", "2026-12-17"], dataLeftGB: 52, dataTotalGB: 80, minsLeft: 210, minsTotal: 600 } },
     ],
   },
   // Active line with no plan (expired, not renewed).
@@ -153,7 +167,7 @@ const DEMO_CUSTOMERS: DemoSearchCustomer[] = [
     name: "Omar Al-Shammari",
     nationality: "sa",
     subscriptions: [
-      { type: "prepaid", brand: "virgin", msisdn: "0598812345", accountNumber: "100604410", plan: "", iccid: "8996605100094120464", email: "omar.shammari@example.com", activationDate: "2026-02-03" },
+      { type: "prepaid", brand: "virgin", msisdn: "0598812345", accountNumber: "100604410", plan: "", iccid: "8996605100094120464", email: "omar.shammari@example.com", activationDate: "2026-02-03", usage: { walletBalance: 3.2, planExpiry: [] } },
     ],
   },
   // Every line status: overdue, Vnet, terminated with a balance, hard disconnected, suspended.
@@ -169,7 +183,7 @@ const DEMO_CUSTOMERS: DemoSearchCustomer[] = [
       { type: "postpaid", brand: "virgin", msisdn: "0502222233444", accountNumber: "100729451", plan: "Vnet 500", iccid: "8996605100094121011", email: "sara.harbi@example.com", activationDate: "2026-01-14", payments: [payment("2026-06-02", 512.5, "pos", "BP-351890")] },
       { type: "postpaid", brand: "virgin", msisdn: "0502222244", accountNumber: "100729452", plan: "Switch Postpaid 120", iccid: "8996605100094121029", email: "sara.harbi@example.com", activationDate: "2025-04-08", terminationDate: "2026-06-15" },
       { type: "postpaid", brand: "virgin", msisdn: "0502222255", accountNumber: "100729453", plan: "Switch Postpaid 120", iccid: "8996605100094121037", email: "sara.harbi@example.com", activationDate: "2025-09-30" },
-      { type: "prepaid", brand: "virgin", msisdn: "0501120003", accountNumber: "100729454", plan: "Baqah 70", iccid: "8996605100094121045", email: "sara.harbi@example.com", activationDate: "2026-02-12", status: "suspended" },
+      { type: "prepaid", brand: "virgin", msisdn: "0501120003", accountNumber: "100729454", plan: "Baqah 70", iccid: "8996605100094121045", email: "sara.harbi@example.com", activationDate: "2026-02-12", status: "suspended", usage: { walletBalance: 8, planExpiry: ["2026-12-19"], dataLeftGB: 6, dataTotalGB: 20, minsLeft: 90, minsTotal: 300 } },
     ],
   },
   {
@@ -256,7 +270,7 @@ const CustomerSearch = () => {
   const [checking, setChecking] = useState(false);
   const [search, setSearch] = useState<SearchState | null>(resume);
   const [lookupError, setLookupError] = useState<{ title: string; message: string } | null>(null);
-  const [openHistory, setOpenHistory] = useState<string[]>([]);
+  const [openLines, setOpenLines] = useState<string[]>([]);
 
   // Saudi National ID starts with 1, Iqama ID starts with 2 — same rule BillPayment.tsx
   // uses for its Civil ID lookup.
@@ -268,7 +282,7 @@ const CustomerSearch = () => {
   const clearResult = () => {
     setSearch(null);
     setLookupError(null);
-    setOpenHistory([]);
+    setOpenLines([]);
   };
   const changeTab = (v: SearchTab) => { if (v === tab) return; setTab(v); clearResult(); };
   const changeIdNumber = (v: string) => { setIdNumber(v); clearResult(); };
@@ -398,7 +412,31 @@ const CustomerSearch = () => {
     const account = accountOf(sub.msisdn);
     const due = account ? totalDueOf(account) : 0;
     const smart = smartButtons(sub, status);
-    const historyOpen = openHistory.includes(sub.msisdn);
+    // The card's fold: Payment History on postpaid, More Details on prepaid.
+    const expanded = openLines.includes(sub.msisdn);
+    const toggleExpanded = () => setOpenLines((list) => (expanded ? list.filter((m) => m !== sub.msisdn) : [...list, sub.msisdn]));
+    const usage = sub.usage;
+    const planValue = (plan: string, i: number) =>
+      usage?.planExpiry[i] ? (
+        <>
+          {plan}
+          <span className="block mt-0.5 text-[11px] font-normal text-muted-foreground">{t("customerSearch.validUntil", { date: usage.planExpiry[i] })}</span>
+        </>
+      ) : plan;
+    const allowances = [
+      { label: t("customerSearch.dataLeft"), left: usage?.dataLeftGB, total: usage?.dataTotalGB, unit: "GB" },
+      { label: t("customerSearch.minutesLeft"), left: usage?.minsLeft, total: usage?.minsTotal, unit: t("changePrepaidBundle.min") },
+    ].flatMap((a) => (a.left != null && a.total ? [{ ...a, left: a.left, total: a.total }] : []));
+    const lineDetails = (
+      <>
+        <SummaryRow label={t("customerSearch.iccid")} value={sub.iccid} />
+        <SummaryRow label={t("customerSearch.email")} value={sub.email} />
+        <SummaryRow
+          label={t("customerSearch.activationDate")}
+          value={<span className="text-emerald-600 dark:text-emerald-400">{sub.activationDate}</span>}
+        />
+      </>
+    );
     return (
       <div key={sub.msisdn} className="bg-card rounded-2xl p-4 shadow-sm border border-border/60">
         <div className="flex items-center justify-between gap-2 mb-2">
@@ -425,22 +463,47 @@ const CustomerSearch = () => {
         {search?.tab === "msisdn" && <SummaryRow label={t("customerSearch.accountNumber")} value={sub.accountNumber} />}
         {/* FRiENDi: several plans active at once, one Plan row each, in the Plan row's place. */}
         {(sub.activePlans?.length ?? 0) > 1 ? (
-          sub.activePlans!.map((p, i) => <SummaryRow key={p} label={t("customerSearch.planNumber", { n: i + 1 })} value={p} />)
+          sub.activePlans!.map((p, i) => <SummaryRow key={p} label={t("customerSearch.planNumber", { n: i + 1 })} value={planValue(p, i)} />)
         ) : (
-          <SummaryRow label={t("customerSearch.plan")} value={sub.plan || <span className="text-muted-foreground font-medium">{t("customerSearch.noActivePlan")}</span>} />
+          <SummaryRow label={t("customerSearch.plan")} value={sub.plan ? planValue(sub.plan, 0) : <span className="text-muted-foreground font-medium">{t("customerSearch.noActivePlan")}</span>} />
         )}
-        <SummaryRow label={t("customerSearch.iccid")} value={sub.iccid} />
-        <SummaryRow label={t("customerSearch.email")} value={sub.email} />
-        <SummaryRow
-          label={t("customerSearch.activationDate")}
-          value={<span className="text-emerald-600 dark:text-emerald-400">{sub.activationDate}</span>}
-        />
+        {usage && <SummaryRow label={t("customerSearch.walletBalance")} value={<><RiyalSymbol /> {usage.walletBalance.toFixed(2)}</>} />}
+        {!usage && lineDetails}
         {/* Suspended on request is "self"; soft/hard disconnection is always for non-payment. */}
         {(status === "suspended" || status === "sd" || status === "hd") && (
           <SummaryRow label={t("customerSearch.suspensionReason")} value={<span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold", LINE_STATUS_STYLE[status])}>{t(status === "suspended" ? "customerSearch.reasonSelf" : "customerSearch.reasonNonPayment")}</span>} />
         )}
         {sub.terminationDate && (
           <SummaryRow label={t("customerSearch.terminationDate")} value={<span className="text-destructive">{sub.terminationDate}</span>} />
+        )}
+
+        {usage && (
+          <>
+            {allowances.length > 0 && (
+              <div className="mt-2 rounded-xl bg-muted/50 p-3 space-y-3">
+                {allowances.map((a) => (
+                  <div key={a.label} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-muted-foreground">{a.label}</span>
+                      <span className="font-semibold text-foreground" dir="ltr">{a.left} / {a.total} {a.unit}</span>
+                    </div>
+                    <Progress value={Math.min(100, Math.round((a.left / a.total) * 100))} className="h-2" />
+                  </div>
+                ))}
+              </div>
+            )}
+            {/* ICCID, email and activation date are needed less often, so they stay folded on prepaid. */}
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={toggleExpanded}
+              className="mt-3 flex items-center gap-1 text-[11px] font-semibold text-primary"
+            >
+              {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5 rtl:rotate-180" />}
+              {t("customerSearch.moreDetails")}
+            </button>
+            {expanded && <div className="mt-1 animate-in fade-in slide-in-from-top-1 duration-200">{lineDetails}</div>}
+          </>
         )}
 
         {account && (
@@ -460,11 +523,11 @@ const CustomerSearch = () => {
             <div className="mt-2 flex items-center justify-between gap-2">
             <button
               type="button"
-              aria-expanded={historyOpen}
-              onClick={() => setOpenHistory((list) => (historyOpen ? list.filter((m) => m !== sub.msisdn) : [...list, sub.msisdn]))}
+              aria-expanded={expanded}
+              onClick={toggleExpanded}
               className="flex items-center gap-1 text-[11px] font-semibold text-primary"
             >
-              {historyOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5 rtl:rotate-180" />}
+              {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5 rtl:rotate-180" />}
               {t("customerSearch.paymentHistory")}
             </button>
             {due > 0 && (
@@ -478,7 +541,7 @@ const CustomerSearch = () => {
               </button>
             )}
             </div>
-            {historyOpen && (
+            {expanded && (
               <div className="mt-2 rounded-xl bg-muted/50 px-3 animate-in fade-in slide-in-from-top-1 duration-200">
                 {sub.payments?.length ? (
                   sub.payments.map((p) => (
@@ -573,8 +636,8 @@ const CustomerSearch = () => {
                   { value: "1999999999", note: t("customerSearch.testNoteNotFound") },
                 ]
               : [
-                  { value: "0502222211", note: t("customerSearch.testMsisdnOffers") },
-                  { value: "0597398903", note: t("customerSearch.testNotePrepaid") },
+                  { value: "0502222211", note: t("customerSearch.testMsisdnUnpaid") },
+                  { value: "0501234567", note: t("customerSearch.testNotePrepaid") },
                   { value: "0502222277", note: t("customerSearch.testNotePaidBill") },
                   { value: "0501120003", note: t("customerSearch.testNoteSuspended") },
                   { value: "0502222233444", note: t("billPayment.testNoteVnet") },
