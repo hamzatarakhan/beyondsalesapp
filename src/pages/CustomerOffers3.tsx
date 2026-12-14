@@ -864,10 +864,8 @@ const CustomerOffers3 = () => {
                       <span className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm"><RiyalSymbol /></span>
                     </div>
                     <p className={cn("text-[11px]", belowOffer ? "text-amber-700 dark:text-amber-300" : !amountOk && amountText !== "" ? "text-destructive" : "text-muted-foreground")}>
-                      {belowOffer
-                        ? t("customerOffers.rechargeBelowHint", { more: Number((o.minAmount - amount).toFixed(2)), benefit: benefits })
-                        : o.rule === "range"
-                        ? t(amount > (o.maxAmount ?? Infinity) ? "customerOffers.rechargeAboveHint" : `${k}.hintRange`, { min: o.minAmount, max: o.maxAmount })
+                      {o.rule === "range"
+                        ? t("customerOffers.rechargeRangeHint", { min: o.minAmount, max: o.maxAmount })
                         : !amountOk && amountText !== ""
                         ? t(`${k}.hintMin`, { min: cvmRechargeBounds(o).min })
                         : t(`${k}.hintAny`)}

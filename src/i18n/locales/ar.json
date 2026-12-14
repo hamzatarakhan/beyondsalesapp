@@ -1038,12 +1038,10 @@
     },
     "validUntil": "صالح حتى {{date}}",
     "topUp": "شحن الرصيد",
-    "rechargeBelowHint": "أضف {{more}} ريال للحصول على {{benefit}}، أو تابع بدون العرض.",
-    "rechargeAboveHint": "هذا العرض للشحن حتى {{max}} ريال.",
     "offerNotApplied": "غير مطبّق",
     "offerAppliedTag": "مطبّق",
     "rechargeExactHint": "يتطلب هذا العرض شحن {{amount}} ريال بالضبط.",
-    "rechargeRangeHint": "يمكنك الاستفادة من هذا العرض بإدخال مبلغ بين {{min}} و{{max}} ريال.",
+    "rechargeRangeHint": "للحصول على هذا العرض، أدخل مبلغًا بين {{min}} و{{max}} ريال.",
     "review": {
       "number": "رقم MSISDN",
       "currentPlan": "الباقة الحالية",
