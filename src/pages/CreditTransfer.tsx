@@ -290,7 +290,9 @@ const CreditTransfer = () => {
                   </span>
                 </div>
                 <p className={cn("text-[11px]", belowMin || aboveOffer || insufficientBalance ? "text-destructive" : "text-muted-foreground")}>
-                  {hintOffer
+                  {upsell && hintOffer && !belowMin && amount! < hintOffer.minAmount
+                    ? t("customerOffers.rechargeBelowHint", { more: Number((hintOffer.minAmount - amount!).toFixed(2)), benefit: offerText(hintOffer).benefits })
+                    : hintOffer
                     ? hintOffer.rule === "exact"
                       ? t("customerOffers.rechargeExactHint", { amount: hintOffer.minAmount })
                       : t("customerOffers.rechargeRangeHint", { min: hintOffer.minAmount, max: hintOffer.maxAmount })

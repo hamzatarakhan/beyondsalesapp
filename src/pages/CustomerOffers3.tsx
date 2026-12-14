@@ -803,7 +803,7 @@ const CustomerOffers3 = () => {
         {step === 2 && customer && selected && !planPickerOpen && !allPlansOpen && (() => {
           const o = selected;
           const k = "customerOffers.review";
-          const { applied, belowOffer, amountOk, idOk, plan, migPlanObj, planPrice, postpaidDiff, isBill, pay, total, walletShort } = reviewInfo(o);
+          const { applied, belowOffer, amount, amountOk, idOk, plan, migPlanObj, planPrice, postpaidDiff, isBill, pay, total, walletShort } = reviewInfo(o);
           const migOffer = applied?.kind === "migration" ? applied : undefined;
           const idKeys = o.kind === "migration" ? "subscriptionMigration" : "changePostpaidPlan";
           const idRule = ID_TYPE_RULES[idType];
@@ -819,23 +819,31 @@ const CustomerOffers3 = () => {
           return (
             <>
               {/* The offer being applied — same card for every type, so nothing here depends on the kind. */}
-              {belowOffer ? null : !applied ? (
+              {!applied && !belowOffer ? (
                 <p className="rounded-2xl bg-card shadow-sm p-4 text-sm text-muted-foreground">{t(`${k}.noOfferOnPlan`)}</p>
               ) : (
-              <div className="rounded-2xl border-[0.5px] bg-primary/10 border-primary/20 p-3 space-y-2.5">
+              // Below the offer's amount the card stays, greyed and marked "Not applied", so the dealer sees what is missed.
+              <div className={cn("rounded-2xl border-[0.5px] p-3 space-y-2.5", belowOffer ? "bg-card border-border" : "bg-primary/10 border-primary/20")}>
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                    <Gift className="w-4 h-4 text-primary" />
+                  <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0", belowOffer ? "bg-muted" : "bg-primary/10")}>
+                    <Gift className={cn("w-4 h-4", belowOffer ? "text-muted-foreground" : "text-primary")} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] text-muted-foreground">{t(`customerOffers.section.${sectionKey}`)}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] text-muted-foreground">{t(`customerOffers.section.${sectionKey}`)}</p>
+                      {o.kind === "recharge" && o.rule === "range" && amount > 0 && amountOk && (
+                        <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0", belowOffer ? "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300" : "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300")}>
+                          {t(belowOffer ? "customerOffers.offerNotApplied" : "customerOffers.offerAppliedTag")}
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[13px] font-semibold text-foreground leading-snug text-balance">{title}</p>
-                    {benefits && o.kind !== "btl" && <p className="text-xs font-medium text-primary mt-0.5">{benefits}</p>}
+                    {benefits && o.kind !== "btl" && <p className={cn("text-xs font-medium mt-0.5", belowOffer ? "text-muted-foreground" : "text-primary")}>{benefits}</p>}
                     {/* Retention lists its next bills in the details below. */}
                     {nextBill && o.kind !== "retention" && <p className="text-[11px] text-muted-foreground mt-0.5">{t(`customerOffers.tile.nextBills`)} {nextBill}</p>}
                   </div>
                 </div>
-                <ValidityLine>{validity(applied.validUntil)}</ValidityLine>
+                <ValidityLine>{validity((applied ?? o).validUntil)}</ValidityLine>
               </div>
               )}
 
@@ -855,9 +863,11 @@ const CustomerOffers3 = () => {
                       />
                       <span className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm"><RiyalSymbol /></span>
                     </div>
-                    <p className={cn("text-[11px]", !amountOk && amountText !== "" ? "text-destructive" : "text-muted-foreground")}>
-                      {o.rule === "range"
-                        ? t((!amountOk || belowOffer) && amountText !== "" ? "customerOffers.rechargeRangeHint" : `${k}.hintRange`, { min: o.minAmount, max: o.maxAmount })
+                    <p className={cn("text-[11px]", belowOffer ? "text-amber-700 dark:text-amber-300" : !amountOk && amountText !== "" ? "text-destructive" : "text-muted-foreground")}>
+                      {belowOffer
+                        ? t("customerOffers.rechargeBelowHint", { more: Number((o.minAmount - amount).toFixed(2)), benefit: benefits })
+                        : o.rule === "range"
+                        ? t(amount > (o.maxAmount ?? Infinity) ? "customerOffers.rechargeAboveHint" : `${k}.hintRange`, { min: o.minAmount, max: o.maxAmount })
                         : !amountOk && amountText !== ""
                         ? t(`${k}.hintMin`, { min: cvmRechargeBounds(o).min })
                         : t(`${k}.hintAny`)}
