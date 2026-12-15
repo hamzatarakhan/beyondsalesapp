@@ -257,7 +257,8 @@ export const cvmRechargeBounds = (o: { kind: string } | null | undefined): { min
   const r = o as Extract<CvmOffer, { kind: "recharge" }> | null | undefined;
   if (!r || r.kind !== "recharge") return { min: 0 };
   if (r.rule === "any") return { min: MIN_TRANSFER_AMOUNT };
-  return { min: r.minAmount, max: r.rule === "exact" ? r.minAmount : r.maxAmount };
+  // A range offer is earned from its minimum up: above the max the customer still gets it (Harshita, 15 Dec).
+  return { min: r.minAmount, max: r.rule === "exact" ? r.minAmount : undefined };
 };
 
 /** Amount the customer must pay on a bill offer: the full due, or X% of it on a waiver offer. */
