@@ -362,7 +362,7 @@ const CustomerOffers3 = () => {
     setIdNumber(demoIdFor(ID_TYPE_RULES["saudi-id"]));
     setSelected(o);
     setPayMethod("wallet");
-    setAmountText(o.kind === "recharge" && o.rule === "exact" ? String(o.minAmount) : "");
+    setAmountText(o.kind === "recharge" && o.rule !== "any" ? String(o.minAmount) : "");
     setStep(2);
   };
   const newRef = () => `CVM-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -413,7 +413,7 @@ const CustomerOffers3 = () => {
     const bounds = cvmRechargeBounds(o);
     const amount = amountText === "" ? 0 : Number(amountText);
     // Below a range offer the top-up still goes through, just without the offer.
-    const belowOffer = o.kind === "recharge" && o.rule === "range" && amount > 0 && amount < bounds.min;
+    const belowOffer = o.kind === "recharge" && o.rule !== "any" && amount > 0 && amount < bounds.min;
     const amountOk = o.kind !== "recharge" || belowOffer || (amount > 0 && amount >= bounds.min && (bounds.max == null || amount <= bounds.max));
     const plan = "planTitle" in o ? planOf(o.planTitle) : undefined;
     const migPlanObj = o.kind === "migration" ? SWITCH_POSTPAID.find((x) => x.title === migPlan) : undefined;
@@ -810,7 +810,7 @@ const CustomerOffers3 = () => {
           const currentPlanEnds = (o.kind === "changePlan" || o.kind === "btl") && customer.brand !== "friendi" ? planValidUntil(customer.msisdn) : undefined;
           const { title, benefits, nextBill } = offerText(applied ?? o);
           const money = (n: number) => <><RiyalSymbol /> {n.toFixed(2)}</>;
-          const decisionDone = o.kind === "recharge" && o.rule !== "exact" ? amountOk : idOk && (o.kind !== "migration" || !!migPlanObj);
+          const decisionDone = o.kind === "recharge" ? amountOk : idOk && (o.kind !== "migration" || !!migPlanObj);
           const sectionKey = SECTIONS.find((x) => x.kinds.includes(o.kind))?.key ?? "plans";
           const newPlanName = o.kind === "migration" ? migPlanObj?.title : "planTitle" in o ? o.planTitle : undefined;
           const presets = o.kind === "recharge" && o.rule === "range" && o.maxAmount != null
@@ -831,7 +831,7 @@ const CustomerOffers3 = () => {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-[11px] text-muted-foreground">{t(`customerOffers.section.${sectionKey}`)}</p>
-                      {o.kind === "recharge" && o.rule === "range" && amount > 0 && amountOk && (
+                      {o.kind === "recharge" && o.rule !== "any" && amount > 0 && amountOk && (
                         <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0", belowOffer ? "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300" : "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300")}>
                           {t(belowOffer ? "customerOffers.offerNotApplied" : "customerOffers.offerAppliedTag")}
                         </span>
@@ -850,7 +850,7 @@ const CustomerOffers3 = () => {
               {currentPlanEnds && <PlanChangeWarning date={currentPlanEnds} />}
 
               {/* Migration: the plan is the one picked on its card (back to change it); the customer ID is not asked here. */}
-              {o.kind === "recharge" && o.rule !== "exact" && (
+              {o.kind === "recharge" && (
                 <CardSection title={t(`${k}.amount`)} icon={Send}>
                   <div className="space-y-3">
                     <div className="relative">
@@ -866,11 +866,13 @@ const CustomerOffers3 = () => {
                     <p className={cn("text-[11px]", belowOffer ? "text-amber-700 dark:text-amber-300" : !amountOk && amountText !== "" ? "text-destructive" : "text-muted-foreground")}>
                       {o.rule === "range"
                         ? t("customerOffers.rechargeRangeHint", { min: o.minAmount, max: o.maxAmount })
+                        : o.rule === "exact"
+                        ? t("customerOffers.rechargeExactHint", { amount: o.minAmount })
                         : !amountOk && amountText !== ""
                         ? t(`${k}.hintMin`, { min: cvmRechargeBounds(o).min })
                         : t(`${k}.hintAny`)}
                     </p>
-                    <div className="grid grid-cols-3 gap-2">
+                    {o.rule !== "exact" && <div className="grid grid-cols-3 gap-2">
                       {presets.map((v) => (
                         <button
                           key={v}
@@ -884,7 +886,7 @@ const CustomerOffers3 = () => {
                           <RiyalSymbol /> {v.toFixed(2)}
                         </button>
                       ))}
-                    </div>
+                    </div>}
                   </div>
                 </CardSection>
               )}
@@ -900,7 +902,6 @@ const CustomerOffers3 = () => {
                 {isBill && <OfferRow label={t(`${k}.afterPayment`)} value={t(`${k}.reconnected`)} />}
                 {o.kind === "migration" && <OfferRow label={t(`${k}.migrationType`)} value={t(`${k}.preToPost`)} />}
                 {(applied?.kind === "migration" || applied?.kind === "retention") && <OfferRow label={t(`${k}.discount`)} value={t(`${k}.discountFor`, { pct: applied.discountPct, months: applied.months })} />}
-                {migOffer && migPlanObj && <OfferRow label={t(`${k}.nextBills`)} value={t("customerOffers.nextBillValue", { price: discounted(migPlanObj.price, migOffer.discountPct).toFixed(2), was: migPlanObj.price.toFixed(2), months: migOffer.months })} />}
                 {o.kind === "retention" && <OfferRow label={t(`${k}.nextBills`)} value={nextBill} />}
                 {(PLAN_KINDS.includes(o.kind) || o.kind === "migration") && newPlanName && <OfferRow label={t(`${k}.newPlan`)} value={newPlanName} />}
                 {PLAN_KINDS.includes(o.kind) && (
@@ -1036,7 +1037,7 @@ const CustomerOffers3 = () => {
               {(() => {
                 const ri = reviewInfo(selected);
                 if (selected.kind === "migration" && !ri.migPlanObj) return t("customerOffers.review.chooseCta");
-                if (selected.kind === "recharge" && selected.rule !== "exact" && !ri.amountOk) return t("customerOffers.review.enterAmount");
+                if (selected.kind === "recharge" && !ri.amountOk) return t("customerOffers.review.enterAmount");
                 return ri.total > 0 ? <>{t("changePostpaidPlan.pay")} <RiyalSymbol /> {ri.total.toFixed(2)}</> : t("changePostpaidPlan.submit");
               })()}
             </Button>

@@ -377,12 +377,6 @@ const BroadcastNew = () => {
             <CheckCircle2 className="w-12 h-12 text-emerald-500" />
             <h2 className="text-lg font-semibold text-foreground">{t("broadcast.sentTitle")}</h2>
             <p className="text-sm text-muted-foreground">{t("broadcast.sentBody")}</p>
-            <button
-              onClick={() => navigate("/broadcast?tab=sent", { replace: true })}
-              className="mt-2 w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold"
-            >
-              {t("broadcast.goToSent")}
-            </button>
           </div>
         </DialogContent>
       </Dialog>

@@ -622,6 +622,7 @@ const SubscriptionMigration = () => {
               description={t("subscriptionMigration.testNumbersDescription")}
               items={[
                 { value: "0501111133", note: t("subscriptionMigration.testNoteNormalCustomer"), group: t("subscriptionMigration.testGroupPreToPost"), direction: "pre-to-post" as const },
+                { value: "0501234567", note: t("subscriptionMigration.testNoteMigrationOffers"), group: t("subscriptionMigration.testGroupPreToPost"), direction: "pre-to-post" as const },
                 { value: "0501111155", note: t("subscriptionMigration.testNoteWhitelistedWaiver"), group: t("subscriptionMigration.testGroupPreToPost"), direction: "pre-to-post" as const },
                 { value: "0502222222", note: t("subscriptionMigration.testNoteNormalCustomer"), group: t("subscriptionMigration.testGroupPostToPre"), direction: "post-to-pre" as const },
                 { value: "0502222211", note: t("subscriptionMigration.testNoteOutstandingBills"), group: t("subscriptionMigration.testGroupPostToPre"), direction: "post-to-pre" as const },
@@ -846,7 +847,6 @@ const SubscriptionMigration = () => {
               {planOffer && (
                 <>
                   <SummaryRow label={t("customerOffers.review.discount")} value={t("customerOffers.review.discountFor", { pct: planOffer.discountPct, months: planOffer.months })} />
-                  <SummaryRow label={t("customerOffers.review.nextBills")} value={t("customerOffers.nextBillValue", { price: discounted(planPrice, planOffer.discountPct).toFixed(2), was: planPrice.toFixed(2), months: planOffer.months })} />
                 </>
               )}
             </CardSection>

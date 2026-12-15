@@ -92,9 +92,8 @@ const CreditTransfer = () => {
   const offer = useCvmOffer();
   // Opened from Customer Offers' "Top Up" (no offers): that number is filled in; the dealer taps Search.
   const [passedMsisdn] = useState((useLocation().state as { msisdn?: string } | null)?.msisdn);
-  const offerBounds = cvmRechargeBounds(offer);
-  const minTransfer = Math.max(MIN_TRANSFER_AMOUNT, offerBounds.min);
-  const maxOffer = offerBounds.max;
+  // No top-up limit from an offer: any amount can be sent, the offer is only earned when the amount fits it.
+  const minTransfer = MIN_TRANSFER_AMOUNT;
 
   // ---------- Flow state (single page — no step navigation) ----------
   const [msisdn, setMsisdn] = useState(offer?.msisdn ?? passedMsisdn ?? "0501111133");
@@ -144,7 +143,7 @@ const CreditTransfer = () => {
   useEffect(() => {
     if (!offer) return;
     handleSearch();
-    if (!(offer.kind === "recharge" && offer.rule === "any")) setTimeout(() => setAmount(minTransfer), 850);
+    if (!(offer.kind === "recharge" && offer.rule === "any")) setTimeout(() => setAmount(Math.max(MIN_TRANSFER_AMOUNT, cvmRechargeBounds(offer).min)), 850);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -152,21 +151,20 @@ const CreditTransfer = () => {
   // earns the first one its amount fits. Any amount can still be sent, with or without an offer.
   const offerText = useCvmOfferText();
   const directOffers = !offer && customer ? (offersOf(customer.msisdn) ?? []).filter((o): o is Extract<CvmOffer, { kind: "recharge" }> => o.kind === "recharge") : [];
+  const candidates: CvmOffer[] = offer ? (customer ? [offer] : []) : directOffers;
   const fits = (o: CvmOffer, a: number) => { const b = cvmRechargeBounds(o); return a >= b.min && (b.max == null || a <= b.max); };
-  const matchedOffer = amount != null ? directOffers.find((o) => fits(o, amount)) : undefined;
-  const shownOffer = matchedOffer ?? directOffers[0];
+  const matchedOffer = amount != null ? candidates.find((o) => fits(o, amount)) : undefined;
+  const shownOffer = matchedOffer ?? candidates[0];
   const upsell = !!shownOffer && amount != null && amount > 0 && !matchedOffer;
-  // The offer's amount rule under the field: always for a carried offer, as an upsell on a direct one.
-  const hintSource = offer ?? (upsell ? shownOffer : undefined);
-  const hintOffer = hintSource?.kind === "recharge" && hintSource.rule !== "any" ? hintSource : undefined;
+  // The offer's amount rule under the field, one static line; amber when the amount misses the offer.
+  const hintOffer = shownOffer?.kind === "recharge" && shownOffer.rule !== "any" ? shownOffer : undefined;
 
   const eligible = !!customer && !lookupError;
   const insufficientBalance = amount != null && amount > DEALER_WALLET_BALANCE;
   const belowMin = amount != null && amount > 0 && amount < minTransfer;
-  const aboveOffer = amount != null && maxOffer != null && amount > maxOffer;
 
   // ---------- Gates ----------
-  const canTransfer = eligible && amount != null && amount >= minTransfer && !aboveOffer && !insufficientBalance;
+  const canTransfer = eligible && amount != null && amount >= minTransfer && !insufficientBalance;
 
   const pin = pinDigits.join("");
 
@@ -204,8 +202,8 @@ const CreditTransfer = () => {
     }
     const ok = Math.random() < 0.85;
     if (ok) {
-      if (matchedOffer && customer) markOffersUsed(customer.msisdn, [matchedOffer.id]);
-      setDoneOffer(offer ?? (matchedOffer && customer ? { ...matchedOffer, msisdn: customer.msisdn } : null));
+      if (!offer && matchedOffer && customer) markOffersUsed(customer.msisdn, [matchedOffer.id]);
+      setDoneOffer(matchedOffer && customer ? { ...matchedOffer, msisdn: customer.msisdn } : null);
       setOrderId(`CT-${Math.floor(100000 + Math.random() * 900000)}`);
       setSuccessOpen(true);
     } else {
@@ -250,6 +248,7 @@ const CreditTransfer = () => {
           items={[
             { value: "0501111133", note: t("creditTransfer.testNoteActive") },
             { value: "0501234544", note: t("creditTransfer.testNoteOffer") },
+            { value: "0501234567", note: t("creditTransfer.testNoteOfferExact") },
             { value: "0501111199", note: t("creditTransfer.testNoteTerminated") },
             { value: "0500000099", note: t("creditTransfer.testNoteNotFound") },
           ]}
@@ -259,14 +258,22 @@ const CreditTransfer = () => {
         {customer && (
           <>
             {shownOffer && (
-              <div className="rounded-2xl border-[0.5px] bg-primary/10 border-primary/20 p-3 flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                  <Gift className="w-4 h-4 text-primary" />
+              // Same card as Customer Offers: grey and "Not applied" when the amount misses the offer.
+              <div className={cn("rounded-2xl border-[0.5px] p-3 flex items-center gap-2.5", upsell ? "bg-card border-border" : "bg-primary/10 border-primary/20")}>
+                <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0", upsell ? "bg-muted" : "bg-primary/10")}>
+                  <Gift className={cn("w-4 h-4", upsell ? "text-muted-foreground" : "text-primary")} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] text-muted-foreground">{t("creditTransfer.offerAvailable")}</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] text-muted-foreground">{t("creditTransfer.offerAvailable")}</p>
+                    {amount != null && amount > 0 && (
+                      <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0", upsell ? "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300" : "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300")}>
+                        {t(upsell ? "customerOffers.offerNotApplied" : "customerOffers.offerAppliedTag")}
+                      </span>
+                    )}
+                  </div>
                   <p className="text-[13px] font-semibold text-foreground leading-snug">{offerText(shownOffer).title}</p>
-                  <p className="text-xs font-medium text-primary mt-0.5">{offerText(shownOffer).benefits}</p>
+                  <p className={cn("text-xs font-medium mt-0.5", upsell ? "text-muted-foreground" : "text-primary")}>{offerText(shownOffer).benefits}</p>
                 </div>
               </div>
             )}
@@ -289,7 +296,7 @@ const CreditTransfer = () => {
                     <RiyalSymbol />
                   </span>
                 </div>
-                <p className={cn("text-[11px]", belowMin || aboveOffer || insufficientBalance ? "text-destructive" : "text-muted-foreground")}>
+                <p className={cn("text-[11px]", belowMin || insufficientBalance ? "text-destructive" : upsell && hintOffer ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>
                   {hintOffer
                     ? hintOffer.rule === "exact"
                       ? t("customerOffers.rechargeExactHint", { amount: hintOffer.minAmount })
