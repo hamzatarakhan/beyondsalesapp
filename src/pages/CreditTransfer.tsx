@@ -151,6 +151,12 @@ const CreditTransfer = () => {
   // earns the first one its amount fits. Any amount can still be sent, with or without an offer.
   const offerText = useCvmOfferText();
   const directOffers = !offer && customer ? (offersOf(customer.msisdn) ?? []).filter((o): o is Extract<CvmOffer, { kind: "recharge" }> => o.kind === "recharge") : [];
+  // Found a customer with a recharge offer: start the amount at its minimum, as Customer Offers does.
+  const firstOffer = directOffers[0];
+  useEffect(() => {
+    if (firstOffer && firstOffer.rule !== "any") setAmount(Math.max(MIN_TRANSFER_AMOUNT, firstOffer.minAmount));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customer?.msisdn]);
   const candidates: CvmOffer[] = offer ? (customer ? [offer] : []) : directOffers;
   const fits = (o: CvmOffer, a: number) => { const b = cvmRechargeBounds(o); return a >= b.min && (b.max == null || a <= b.max); };
   const matchedOffer = amount != null ? candidates.find((o) => fits(o, amount)) : undefined;
