@@ -259,9 +259,11 @@ const PlanSelector = ({ selectedPlan, onSelect, plans = PLANS, categoryFilter, i
       const matchesSearch = !normalizedSearch || p.title.toLowerCase().includes(normalizedSearch);
       return matchesType && matchesValidity && matchesPrice && matchesData && matchesMins && matchesSearch;
     })
-    // In "All": group families richest-first (Aman → Baqa → Flex → 5G Data →
-    // Switch Postpaid → Vnet). In a specific chip: richest plan first.
+    // The customer's offer plans lead the slider. Then in "All": group families richest-first
+    // (Aman → Baqa → Flex → 5G Data → Switch Postpaid → Vnet). In a specific chip: richest plan first.
     .sort((a, b) => {
+      const offer = Number(!!b.offerValidUntil) - Number(!!a.offerValidUntil);
+      if (offer !== 0) return offer;
       if (activePlanType === "all") {
         const fr = familyRank(a) - familyRank(b);
         if (fr !== 0) return fr;

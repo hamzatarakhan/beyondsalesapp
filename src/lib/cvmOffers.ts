@@ -211,10 +211,10 @@ export const withMigrationOffers = <P extends { title: string }>(
   plans: P[],
   offers: CvmOffer[] | undefined,
   choice: OfferChoice = {},
-): (P & { offer?: { pct: number; months: number }; offerOptions?: OfferOption[] })[] =>
+): (P & { offer?: { pct: number; months: number }; offerOptions?: OfferOption[]; offerValidUntil?: string })[] =>
   plans.map((p) => {
     const o = migrationOfferFor(offers, p.title, choice);
-    return o ? { ...p, offer: { pct: o.discountPct, months: o.months }, offerOptions: migrationOffersOn(offers, p.title).map(offerOption) } : p;
+    return o ? { ...p, offer: { pct: o.discountPct, months: o.months }, offerValidUntil: o.validUntil, offerOptions: migrationOffersOn(offers, p.title).map(offerOption) } : p;
   });
 
 /** The flow an offer opens, or null when it is opted into straight from the offers page. */

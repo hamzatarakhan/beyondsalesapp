@@ -20,6 +20,8 @@ export interface PlanCardData {
   offer?: { pct: number; months: number };
   /** All of the customer's offers on this plan; with two or more, the card lets the dealer switch between them. */
   offerOptions?: { id: string; pct: number; months: number }[];
+  /** The customer's offer on this plan ends on this date: shown at the bottom of the card, as on Customer Offers. */
+  offerValidUntil?: string;
   validityLabel?: string;
   validity?: string[];
   priceSuffix?: string;
@@ -586,9 +588,15 @@ const PlanCard = ({
   // Only the tags that fit whole are shown; the rest sit behind "+N more", which lists them all in
   // a sheet. One line, never cut mid-word, never scrolls sideways (cards live in swipe rails).
   const tagClass = "inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-semibold border border-red-200 dark:border-red-500/20 whitespace-nowrap shrink-0";
+  // Aman's "Trusted for Kids" pill sits first in the same row as the offer tags.
+  const kidsPill = layout === "aman" && !hideTitleRow ? (
+    <span data-lead className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-semibold whitespace-nowrap shrink-0">
+      <ShieldCheck className="w-3 h-3" /> {t("activation.plan.aman.trustedPill")}
+    </span>
+  ) : null;
   const tagRowRef = useRef<HTMLDivElement>(null);
   const [fitTags, setFitTags] = useState(tags.length);
-  const tagKey = tags.join("|");
+  const tagKey = tags.join("|") + (kidsPill ? "|kids" : "");
   useLayoutEffect(() => {
     const row = tagRowRef.current;
     if (!row) return;
@@ -596,10 +604,11 @@ const PlanCard = ({
       const widths = [...row.querySelectorAll<HTMLElement>("[data-measure-tag]")].map((el) => el.offsetWidth);
       const moreW = row.querySelector<HTMLElement>("[data-measure-more]")?.offsetWidth ?? 0;
       const GAP = 6;
-      let used = 0;
+      const lead = row.querySelector<HTMLElement>("[data-lead]")?.offsetWidth;
+      let used = lead ?? 0;
       let n = 0;
       for (; n < widths.length; n++) {
-        const next = used + (n ? GAP : 0) + widths[n];
+        const next = used + (n || lead ? GAP : 0) + widths[n];
         const left = widths.length - n - 1;
         if (next + (left ? GAP + moreW : 0) > row.clientWidth) break;
         used = next;
@@ -612,13 +621,14 @@ const PlanCard = ({
     return () => ro.disconnect();
   }, [tagKey]);
   const hiddenTags = tags.length - fitTags;
-  const tagRow = tags.length > 0 ? (
+  const tagRow = tags.length > 0 || kidsPill ? (
     <div ref={tagRowRef} className="relative flex flex-nowrap gap-1.5 mb-2 overflow-hidden">
       {/* Invisible copies, only to measure what fits. */}
       <div aria-hidden className="absolute invisible pointer-events-none flex gap-1.5">
         {tags.map((tag) => <span key={tag} data-measure-tag className={tagClass}><Gift className="w-3 h-3" /> {tag}</span>)}
         <span data-measure-more className={tagClass}>{t("activation.plan.moreCount", { count: tags.length })}</span>
       </div>
+      {kidsPill}
       {tags.slice(0, fitTags).map((tag) => (
         <span key={tag} className={tagClass}><Gift className="w-3 h-3" /> {tag}</span>
       ))}
@@ -801,15 +811,6 @@ const PlanCard = ({
             <>
               <PlanTitleRow title={plan.title} validity={validity} selected={selected} onSelect={handleSelect} onMoreDetails={onMoreDetails} hideRadio={hideRadio} hidden={hideTitleRow} />
               {bonusTags}
-              {/* Trusted for Kids pill — suppressed when embedded, shown as a chip on the
-                  collapsed row instead. */}
-              {!hideTitleRow && (
-                <div className="mb-2">
-                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-semibold">
-                    <ShieldCheck className="w-3 h-3" /> {t("activation.plan.aman.trustedPill")}
-                  </span>
-                </div>
-              )}
               <div className="flex items-end justify-between mb-4">
                 <p className="text-3xl font-bold leading-none text-primary">{plan.internet}</p>
                 {!hideTitleRow && <PriceDisplay plan={plan} />}
@@ -901,7 +902,19 @@ const PlanCard = ({
             </>
           )}
         </div>
-        {footer && <div className="px-4 pb-4 -mt-3">{footer}</div>}
+        {(footer || plan.offerValidUntil) && (
+          <div className="px-4 pb-4 -mt-3">
+            {footer ?? (
+              <div className="border-t border-dashed border-border pt-3 flex items-center justify-between gap-2 text-[11px]">
+                <span className="flex items-center gap-1 text-muted-foreground min-w-0">
+                  <CalendarClock className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{t("customerOffers.offerValidUntil")}</span>
+                </span>
+                <span className="font-semibold text-foreground whitespace-nowrap">{plan.offerValidUntil}</span>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <InfoSheet open={openSheet === "tags"} onClose={() => setOpenSheet(null)} title={t("activation.plan.allTagsTitle")} description={plan.title}>

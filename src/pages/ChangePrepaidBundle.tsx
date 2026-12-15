@@ -223,7 +223,7 @@ const ChangePrepaidBundle = () => {
     line?.lineType === "mbb"
       ? planCatalog.filter((p) => p.categories.includes("data"))
       : planCatalog.filter((p) => p.categories.some((c) => MOBILE_PREPAID_CATEGORIES.includes(c)))
-  ).map((p) => { const o = offerOn(p.title); return o ? { ...p, bonuses: offerText(o).benefits?.split(" · ") ?? [] } : p; });
+  ).map((p) => { const o = offerOn(p.title); return o ? { ...p, bonuses: offerText(o).benefits?.split(" · ") ?? [], offerValidUntil: o.validUntil } : p; });
   const selectedPlanObj = selectedPlan != null ? planList[selectedPlan] : undefined;
   const currentPlanObj = line ? planCatalog.find((p) => p.title === line.planName) : undefined;
   const selectedOffer = offerOn(selectedPlanObj?.title);
