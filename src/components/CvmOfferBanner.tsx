@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Gift } from "lucide-react";
 import { benefitTerm, type CvmOffer, type CarriedCvmOffer } from "@/lib/cvmOffers";
 import { cn } from "@/lib/utils";
+import { ValidityLine } from "@/components/PlanCard";
 
 /** Offer headline, benefits line and footnote — shared by the offers page and the flows it opens. */
 export const useCvmOfferText = () => {
@@ -83,6 +84,29 @@ export const OfferCard = ({ title, children, selected, onClick }: { title: strin
     {children}
   </section>
 );
+
+/** The offer being applied, at the top of a checkout: same card as the Customer Offers review step. */
+export const CvmOfferHeader = ({ offer, section }: { offer: CvmOffer; section: "plans" | "migration" }) => {
+  const { t } = useTranslation();
+  const { title, benefits } = useCvmOfferText()(offer);
+  return (
+    <div className="rounded-2xl border-[0.5px] p-3 space-y-2.5 bg-primary/10 border-primary/20">
+      <div className="flex items-center gap-2.5">
+        <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-primary/10">
+          <Gift className="w-4 h-4 text-primary" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] text-muted-foreground">{t(`customerOffers.section.${section}`)}</p>
+          <p className="text-[13px] font-semibold text-foreground leading-snug text-balance">{title}</p>
+          {benefits && <p className="text-xs font-medium mt-0.5 text-primary">{benefits}</p>}
+        </div>
+      </div>
+      <ValidityLine>
+        <span className="truncate">{t("customerOffers.validUntilShort")} <span className="font-medium text-foreground">{offer.validUntil}</span></span>
+      </ValidityLine>
+    </div>
+  );
+};
 
 /** Shown at the top of a flow opened from Customer Offers, so the dealer sees which offer applies. */
 const CvmOfferBanner = ({ offer, large }: { offer: CvmOffer | null; large?: boolean }) => {

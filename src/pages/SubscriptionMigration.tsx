@@ -1,5 +1,5 @@
 import { withErrorCode } from "@/lib/errorCode";
-import { CvmOfferSuccessNote } from "@/components/CvmOfferBanner";
+import { CvmOfferHeader, CvmOfferSuccessNote } from "@/components/CvmOfferBanner";
 import { cvmExit, useCvmOffer, discounted, markOffersUsed, migrationOfferFor, offersOf, withMigrationOffers, type OfferChoice } from "@/lib/cvmOffers";
 import { useEffect, useMemo, useState } from "react";
 import { CANCEL_REASONS } from "@/lib/cancelReasons";
@@ -821,6 +821,7 @@ const SubscriptionMigration = () => {
         {/* ── Step 2: Checkout ── */}
         {step === 2 && (
           <>
+            {planOffer && <CvmOfferHeader offer={planOffer} section="migration" />}
             <CardSection title={t("subscriptionMigration.subscriptionDetails")} icon={ClipboardList}>
               <SummaryRow
                 label={t("subscriptionMigration.migrationType")}

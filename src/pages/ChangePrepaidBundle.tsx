@@ -37,7 +37,7 @@ import {
   X,
 } from "lucide-react";
 import RiyalSymbol from "@/components/RiyalSymbol";
-import { CvmOfferSuccessNote, useCvmOfferText } from "@/components/CvmOfferBanner";
+import { CvmOfferHeader, CvmOfferSuccessNote, useCvmOfferText } from "@/components/CvmOfferBanner";
 import { cvmExit, markOffersUsed, offersOf, useCvmOffer, type CvmOffer } from "@/lib/cvmOffers";
 
 // ---------- Local UI primitives (mirrors SubscriptionMigration.tsx's page-local helpers) ----------
@@ -527,11 +527,11 @@ const ChangePrepaidBundle = () => {
         {/* ── Step 2: Checkout ── */}
         {step === 2 && (
           <>
+            {selectedOffer && <CvmOfferHeader offer={selectedOffer} section="plans" />}
             {/* Current Plan and Change Type hidden — the real API doesn't return either. */}
             <CardSection title={t("changePrepaidBundle.planChangeSummary")} icon={ClipboardList}>
               <SummaryRow label={t("changePrepaidBundle.msisdn")} value={line?.msisdn ?? t("changePrepaidBundle.dash")} />
               <SummaryRow label={t("changePrepaidBundle.newPlan")} value={selectedPlanObj?.title ?? t("changePrepaidBundle.dash")} />
-              {selectedOffer && <SummaryRow label={t("changePrepaidBundle.offer")} value={<span className="text-primary">{offerText(selectedOffer).benefits}</span>} />}
             </CardSection>
 
             <CardSection title={t("changePrepaidBundle.paymentSummary")} icon={Receipt}>
