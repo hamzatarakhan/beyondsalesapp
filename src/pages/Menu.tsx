@@ -77,7 +77,7 @@ const Menu = () => {
       title: t("home.catPhase3"),
       items: [
         ...(postpaid ? [{ icon: BillIcon, label: t("home.billPayment"), path: "/bill-payment?option=2&phase=3" }] : []),
-        { icon: IdCard, label: t("home.customerSearch"), path: "/customer-search" },
+        { icon: IdCard, label: t("home.miniCrm"), path: "/customer-search" },
         { icon: PauseCircle, label: t("home.lineSuspension"), path: "/line-suspension" },
         { icon: Gift, label: t("home.customerOffers"), path: "/customer-offers-3" },
       ],

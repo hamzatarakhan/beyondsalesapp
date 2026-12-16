@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import AppHeader from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
 import PrototypeTestBox from "@/components/PrototypeTestBox";
 import BrandLoadingOverlay from "@/components/BrandLoadingOverlay";
 import SematiVerification from "@/components/SematiVerification";
@@ -20,7 +19,7 @@ import type { BillLookup } from "@/pages/BillPayment";
 import { serviceInMaintenance } from "@/lib/maintenance";
 import virginMobileLogo from "@/assets/virgin-mobile-logo.svg";
 import friendiMobileLogo from "@/assets/friendi-mobile-logo.svg";
-import { IdCard, User, AlertCircle, Smartphone, Phone, Gift, ChevronDown, ChevronRight, Receipt } from "lucide-react";
+import { IdCard, User, AlertCircle, Smartphone, Phone, MessageSquareText, Gift, ChevronDown, ChevronRight, Receipt } from "lucide-react";
 
 // ---------- Local UI primitives (mirrors CustomerComplaint.tsx / BillPayment.tsx) ----------
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -74,17 +73,6 @@ interface Payment {
   reference: string;
 }
 
-/** Prepaid: what the customer has left right now. Sample values until the API fields are mapped. */
-interface PrepaidUsage {
-  walletBalance: number;
-  /** One expiry date per active plan, same order as the plans. Empty when there is no plan. */
-  planExpiry: string[];
-  dataLeftGB?: number;
-  dataTotalGB?: number;
-  minsLeft?: number;
-  minsTotal?: number;
-}
-
 interface DemoSubscription {
   type: SubscriptionType;
   brand: SubBrand;
@@ -101,7 +89,6 @@ interface DemoSubscription {
   status?: LineStatus;
   terminationDate?: string;
   /** Prepaid only. */
-  usage?: PrepaidUsage;
   /** Postpaid only, newest first — the last 6 months. */
   payments?: Payment[];
 }
@@ -131,7 +118,7 @@ const DEMO_CUSTOMERS: DemoSearchCustomer[] = [
     name: "Tamer Mohammed Vadhi Tofahh",
     nationality: "jo",
     subscriptions: [
-      { type: "prepaid", brand: "virgin", msisdn: "0501234567", accountNumber: "100482113", plan: "Baqah 100", iccid: "8996605100094116741", email: "bilal.randhawa@gmail.com", activationDate: "2026-08-16", usage: { walletBalance: 24.5, planExpiry: ["2026-12-28"], dataLeftGB: 18, dataTotalGB: 40, minsLeft: 440, minsTotal: 750 } },
+      { type: "prepaid", brand: "virgin", msisdn: "0501234567", accountNumber: "100482113", plan: "Baqah 100", iccid: "8996605100094116741", email: "bilal.randhawa@gmail.com", activationDate: "2026-08-16" },
     ],
   },
   // One customer with lines across both brands and all three subscription types — the
@@ -149,7 +136,7 @@ const DEMO_CUSTOMERS: DemoSearchCustomer[] = [
           payment("2026-08-06", 135.5, "wallet", "BP-388106"),
         ],
       },
-      { type: "prepaid", brand: "friendi", msisdn: "0561234567", accountNumber: "100517005", plan: "Bundleha 45GB", iccid: "8996605100094119115", email: "ahmed.otaibi@example.com", activationDate: "2026-05-19", usage: { walletBalance: 12.75, planExpiry: ["2026-12-21"], dataLeftGB: 31, dataTotalGB: 45, minsLeft: 120, minsTotal: 500 } },
+      { type: "prepaid", brand: "friendi", msisdn: "0561234567", accountNumber: "100517005", plan: "Bundleha 45GB", iccid: "8996605100094119115", email: "ahmed.otaibi@example.com", activationDate: "2026-05-19" },
       { type: "data", brand: "virgin", msisdn: "0509876543", accountNumber: "100517006", plan: "Data 50GB", iccid: "8996605100094117603", email: "ahmed.otaibi@example.com", activationDate: "2026-07-01" },
     ],
   },
@@ -158,7 +145,7 @@ const DEMO_CUSTOMERS: DemoSearchCustomer[] = [
     name: "Priya Sharma",
     nationality: "in",
     subscriptions: [
-      { type: "prepaid", brand: "friendi", msisdn: "0567891234", accountNumber: "100603381", plan: "Bundleha 55GB", activePlans: ["Bundleha 55GB", "Bundleha 25GB"], iccid: "8996605100094120456", email: "priya.sharma@example.com", activationDate: "2026-06-11", usage: { walletBalance: 40, planExpiry: ["2026-12-30", "2026-12-17"], dataLeftGB: 52, dataTotalGB: 80, minsLeft: 210, minsTotal: 600 } },
+      { type: "prepaid", brand: "friendi", msisdn: "0567891234", accountNumber: "100603381", plan: "Bundleha 55GB", activePlans: ["Bundleha 55GB", "Bundleha 25GB", "Bundleha 15GB", "Bundleha 10GB"], iccid: "8996605100094120456", email: "priya.sharma@example.com", activationDate: "2026-06-11" },
     ],
   },
   // Active line with no plan (expired, not renewed).
@@ -167,7 +154,7 @@ const DEMO_CUSTOMERS: DemoSearchCustomer[] = [
     name: "Omar Al-Shammari",
     nationality: "sa",
     subscriptions: [
-      { type: "prepaid", brand: "virgin", msisdn: "0598812345", accountNumber: "100604410", plan: "", iccid: "8996605100094120464", email: "omar.shammari@example.com", activationDate: "2026-02-03", usage: { walletBalance: 3.2, planExpiry: [] } },
+      { type: "prepaid", brand: "virgin", msisdn: "0598812345", accountNumber: "100604410", plan: "", iccid: "8996605100094120464", email: "omar.shammari@example.com", activationDate: "2026-02-03" },
     ],
   },
   // Every line status: overdue, Vnet, terminated with a balance, hard disconnected, suspended.
@@ -183,7 +170,7 @@ const DEMO_CUSTOMERS: DemoSearchCustomer[] = [
       { type: "postpaid", brand: "virgin", msisdn: "0502222233444", accountNumber: "100729451", plan: "Vnet 500", iccid: "8996605100094121011", email: "sara.harbi@example.com", activationDate: "2026-01-14", payments: [payment("2026-06-02", 512.5, "pos", "BP-351890")] },
       { type: "postpaid", brand: "virgin", msisdn: "0502222244", accountNumber: "100729452", plan: "Switch Postpaid 120", iccid: "8996605100094121029", email: "sara.harbi@example.com", activationDate: "2025-04-08", terminationDate: "2026-06-15" },
       { type: "postpaid", brand: "virgin", msisdn: "0502222255", accountNumber: "100729453", plan: "Switch Postpaid 120", iccid: "8996605100094121037", email: "sara.harbi@example.com", activationDate: "2025-09-30" },
-      { type: "prepaid", brand: "virgin", msisdn: "0501120003", accountNumber: "100729454", plan: "Baqah 70", iccid: "8996605100094121045", email: "sara.harbi@example.com", activationDate: "2026-02-12", status: "suspended", usage: { walletBalance: 8, planExpiry: ["2026-12-19"], dataLeftGB: 6, dataTotalGB: 20, minsLeft: 90, minsTotal: 300 } },
+      { type: "prepaid", brand: "virgin", msisdn: "0501120003", accountNumber: "100729454", plan: "Baqah 70", iccid: "8996605100094121045", email: "sara.harbi@example.com", activationDate: "2026-02-12", status: "suspended" },
     ],
   },
   {
@@ -327,6 +314,8 @@ const CustomerSearch = () => {
   };
 
   const [pickNumbers, setPickNumbers] = useState<string[] | null>(null);
+  // The line whose plans are open in the "Active plans" sheet.
+  const [plansOf, setPlansOf] = useState<{ msisdn: string; brand: SubBrand; plans: string[] } | null>(null);
   const [pickedNumber, setPickedNumber] = useState("");
 
   // ---------- Check Bills: dealer Nafath (as from Home) → customer OTP → Bill Payment ----------
@@ -400,8 +389,7 @@ const CustomerSearch = () => {
           id: "offers",
           icon: Gift,
           label: t("customerSearch.smartOffers"),
-          value: null,
-          tone: "border-primary/20 bg-primary/10 text-primary",
+          value: t("customerSearch.offersCount", { count: offersOf(sub.msisdn)!.length }),
           onClick: () => navigate("/customer-offers-3"),
         }]
       : []),
@@ -415,18 +403,6 @@ const CustomerSearch = () => {
     // The card's fold: Payment History on postpaid, More Details on prepaid.
     const expanded = openLines.includes(sub.msisdn);
     const toggleExpanded = () => setOpenLines((list) => (expanded ? list.filter((m) => m !== sub.msisdn) : [...list, sub.msisdn]));
-    const usage = sub.usage;
-    const planValue = (plan: string, i: number) =>
-      usage?.planExpiry[i] ? (
-        <>
-          {plan}
-          <span className="block mt-0.5 text-[11px] font-normal text-muted-foreground">{t("customerSearch.validUntil", { date: usage.planExpiry[i] })}</span>
-        </>
-      ) : plan;
-    const allowances = [
-      { label: t("customerSearch.dataLeft"), left: usage?.dataLeftGB, total: usage?.dataTotalGB, unit: "GB" },
-      { label: t("customerSearch.minutesLeft"), left: usage?.minsLeft, total: usage?.minsTotal, unit: t("changePrepaidBundle.min") },
-    ].flatMap((a) => (a.left != null && a.total ? [{ ...a, left: a.left, total: a.total }] : []));
     const lineDetails = (
       <>
         <SummaryRow label={t("customerSearch.iccid")} value={sub.iccid} />
@@ -446,64 +422,33 @@ const CustomerSearch = () => {
           </div>
           <img src={BRAND_LOGO[sub.brand]} alt="" className="h-6 w-auto shrink-0" />
         </div>
-        {smart.length > 0 && (
-          <div className="mb-2 flex flex-wrap gap-2">
-            {smart.map(({ id, icon: Icon, label, value, tone, onClick }) => (
-              <button key={id} type="button" onClick={onClick} className={cn("inline-flex items-center gap-1.5 rounded-full border-[0.5px] ps-2.5 pe-2 py-1.5 text-[11px] font-semibold active:opacity-70", tone)}>
-                <Icon className="w-3.5 h-3.5" />
-                {label}
-                {value && <span className="font-bold">{value}</span>}
-                <ChevronRight className="w-3 h-3 rtl:rotate-180 opacity-70" />
-              </button>
-            ))}
-          </div>
-        )}
         <SummaryRow label={t("customerSearch.msisdn")} value={<span dir="ltr">{search?.tab === "id" ? maskPhone(sub.msisdn) : sub.msisdn}</span>} />
         {/* Account number only on an MSISDN search, not on the ID tab's list of lines. */}
         {search?.tab === "msisdn" && <SummaryRow label={t("customerSearch.accountNumber")} value={sub.accountNumber} />}
-        {/* FRiENDi: several plans active at once, one Plan row each, in the Plan row's place. */}
+        {/* FRiENDi can hold several plans: one Plans row like the others, the first plan and "+N"; a tap lists them all in a sheet. */}
         {(sub.activePlans?.length ?? 0) > 1 ? (
-          sub.activePlans!.map((p, i) => <SummaryRow key={p} label={t("customerSearch.planNumber", { n: i + 1 })} value={planValue(p, i)} />)
+          <button
+            type="button"
+            onClick={() => setPlansOf({ msisdn: sub.msisdn, brand: sub.brand, plans: sub.activePlans! })}
+            className="w-full flex items-center justify-between gap-3 py-2 border-b border-border/40 text-start"
+          >
+            <span className="text-[11px] text-muted-foreground">{t("customerSearch.plansCount", { n: sub.activePlans!.length })}</span>
+            <span className="flex items-center gap-1.5 min-w-0">
+              <span className="text-xs font-semibold text-foreground truncate">{sub.activePlans![0]}</span>
+              <span className="shrink-0 rounded-full bg-primary/10 text-primary px-1.5 py-0.5 text-[10px] font-bold">+{sub.activePlans!.length - 1}</span>
+              <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+            </span>
+          </button>
         ) : (
-          <SummaryRow label={t("customerSearch.plan")} value={sub.plan ? planValue(sub.plan, 0) : <span className="text-muted-foreground font-medium">{t("customerSearch.noActivePlan")}</span>} />
+          <SummaryRow label={t("customerSearch.plan")} value={sub.plan ? sub.plan : <span className="text-muted-foreground font-medium">{t("customerSearch.noActivePlan")}</span>} />
         )}
-        {usage && <SummaryRow label={t("customerSearch.walletBalance")} value={<><RiyalSymbol /> {usage.walletBalance.toFixed(2)}</>} />}
-        {!usage && lineDetails}
+        {lineDetails}
         {/* Suspended on request is "self"; soft/hard disconnection is always for non-payment. */}
         {(status === "suspended" || status === "sd" || status === "hd") && (
           <SummaryRow label={t("customerSearch.suspensionReason")} value={<span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold", LINE_STATUS_STYLE[status])}>{t(status === "suspended" ? "customerSearch.reasonSelf" : "customerSearch.reasonNonPayment")}</span>} />
         )}
         {sub.terminationDate && (
           <SummaryRow label={t("customerSearch.terminationDate")} value={<span className="text-destructive">{sub.terminationDate}</span>} />
-        )}
-
-        {usage && (
-          <>
-            {allowances.length > 0 && (
-              <div className="mt-2 rounded-xl bg-muted/50 p-3 space-y-3">
-                {allowances.map((a) => (
-                  <div key={a.label} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-muted-foreground">{a.label}</span>
-                      <span className="font-semibold text-foreground" dir="ltr">{a.left} / {a.total} {a.unit}</span>
-                    </div>
-                    <Progress value={Math.min(100, Math.round((a.left / a.total) * 100))} className="h-2" />
-                  </div>
-                ))}
-              </div>
-            )}
-            {/* ICCID, email and activation date are needed less often, so they stay folded on prepaid. */}
-            <button
-              type="button"
-              aria-expanded={expanded}
-              onClick={toggleExpanded}
-              className="mt-3 flex items-center gap-1 text-[11px] font-semibold text-primary"
-            >
-              {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5 rtl:rotate-180" />}
-              {t("customerSearch.moreDetails")}
-            </button>
-            {expanded && <div className="mt-1 animate-in fade-in slide-in-from-top-1 duration-200">{lineDetails}</div>}
-          </>
         )}
 
         {account && (
@@ -558,13 +503,31 @@ const CustomerSearch = () => {
             )}
           </>
         )}
+        {/* Smart actions: a full-width row each at the bottom of the card, opening its feature. */}
+        {smart.map(({ id, icon: Icon, label, value, onClick }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={onClick}
+            className="mt-3 w-full flex items-center gap-3 rounded-xl border-[0.5px] border-primary/20 bg-primary/10 p-3 text-start active:opacity-70"
+          >
+            <span className="w-9 h-9 rounded-full bg-card text-primary flex items-center justify-center shrink-0">
+              <Icon className="w-4 h-4" />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-[13px] font-semibold text-foreground">{label}</span>
+              {value && <span className="block text-[11px] text-muted-foreground">{value}</span>}
+            </span>
+            <ChevronRight className="w-4 h-4 text-primary rtl:rotate-180" />
+          </button>
+        ))}
       </div>
     );
   };
 
   return (
     <div className="mobile-container min-h-screen bg-background pb-10">
-      <AppHeader title={t("customerSearch.title")} showBack onBackClick={() => navigate("/")} />
+      <AppHeader title={t("customerSearch.titleMiniCrm")} showBack onBackClick={() => navigate("/")} />
 
       <div className="px-4 space-y-4">
         {/* Same selector cards as Bill Payment's "Search bills by". */}
@@ -656,11 +619,6 @@ const CustomerSearch = () => {
             <CardSection title={t("customerSearch.information")} icon={User}>
               <SummaryRow label={t("customerSearch.name")} value={result.customer.name} />
               <SummaryRow label={t("customerSearch.nationality")} value={t(`activation.identity.nationalities.${result.customer.nationality}`)} />
-              {result.customer.subscriptions.some((s) => statusOf(s) === "active" && hasOffers(s.msisdn)) && (
-                <div className="pt-2">
-                  <Pill className="inline-flex items-center gap-1 border-[0.5px] bg-primary/10 border-primary/20 text-primary"><Gift className="w-3 h-3" />{t("customerSearch.offersTag")}</Pill>
-                </div>
-              )}
             </CardSection>
 
             <div className="space-y-2">
@@ -681,27 +639,62 @@ const CustomerSearch = () => {
       {/* Search by ID: the customer picks which registered number gets the code (masked). */}
       <Drawer open={!!pickNumbers} onOpenChange={(o) => { if (!o) setPickNumbers(null); }}>
         <DrawerContent className="bg-card rounded-t-3xl border-0 px-5 pb-8 pt-2">
-          <div className="py-4 space-y-4">
-            <div className="text-center space-y-1">
+          <div className="py-4 space-y-5">
+            <div className="flex flex-col items-center text-center gap-2">
+              <span className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                <MessageSquareText className="w-6 h-6" />
+              </span>
               <DrawerTitle className="text-lg font-bold text-foreground">{t("activation3.checkout.otpSendTo")}</DrawerTitle>
               <DrawerDescription className="text-sm text-muted-foreground">{t("activation3.checkout.otpPickNumber")}</DrawerDescription>
             </div>
-            <div className="space-y-2">
-              {pickNumbers?.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setPickedNumber(n)}
-                  className={cn(
-                    "w-full flex items-center justify-between rounded-xl px-3 py-3 text-start text-sm border",
-                    pickedNumber === n ? "border-[0.5px] bg-primary/10 border-primary/20 text-foreground font-semibold" : "border-border bg-card text-foreground",
-                  )}
-                >
-                  <span dir="ltr">{maskPhone(n)}</span>
-                </button>
-              ))}
+            <div role="radiogroup" className="space-y-2">
+              {pickNumbers?.map((n) => {
+                const on = pickedNumber === n;
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setPickedNumber(n)}
+                    className={cn(
+                      "w-full flex items-center gap-3 rounded-2xl px-4 py-3.5 text-start border transition-colors",
+                      on ? "border-[0.5px] bg-primary/10 border-primary/20" : "border-border bg-card",
+                    )}
+                  >
+                    {/* Only the number: the OTP step can't tell the line's type or brand. */}
+                    <span dir="ltr" className="flex-1 min-w-0 text-start text-sm font-semibold text-foreground">{maskPhone(n)}</span>
+                    <span className={cn("w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0", on ? "border-primary" : "border-muted-foreground/30")}>
+                      {on && <span className="w-2.5 h-2.5 rounded-full bg-primary" />}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
             <Button className="w-full h-12 rounded-full" disabled={!pickedNumber} onClick={() => { setPickNumbers(null); setOtpFor({ msisdn: pickedNumber, then: "view" }); }}>{t("activation3.checkout.otpSend")}</Button>
+          </div>
+        </DrawerContent>
+      </Drawer>
+
+      {/* All active plans of one line */}
+      <Drawer open={!!plansOf} onOpenChange={(o) => { if (!o) setPlansOf(null); }}>
+        <DrawerContent className="bg-card rounded-t-3xl border-0 px-5 pb-8 pt-2">
+          <div className="py-4 space-y-5">
+            <div className="flex flex-col items-center text-center gap-2">
+              {plansOf && <img src={BRAND_LOGO[plansOf.brand]} alt="" className="h-10 w-auto" />}
+              <DrawerTitle className="text-lg font-bold text-foreground">{t("customerSearch.activePlans")}</DrawerTitle>
+              <DrawerDescription className="text-sm text-muted-foreground">
+                {t("customerSearch.activePlansSub", { n: plansOf?.plans.length ?? 0 })} · <span dir="ltr">{plansOf && maskPhone(plansOf.msisdn)}</span>
+              </DrawerDescription>
+            </div>
+            <div className="rounded-2xl border border-border divide-y divide-border/60">
+              {plansOf?.plans.map((p, i) => (
+                <div key={p} className="flex items-center gap-3 px-4 py-3">
+                  <span className="w-7 h-7 rounded-full bg-muted/60 flex items-center justify-center text-[11px] font-bold text-muted-foreground shrink-0">{i + 1}</span>
+                  <span className="flex-1 text-sm font-semibold text-foreground">{p}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </DrawerContent>
       </Drawer>

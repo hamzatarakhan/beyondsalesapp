@@ -474,7 +474,9 @@ const CustomerOffers3 = () => {
       </div>
     );
   };
-  const sections = SECTIONS.map((s) => ({ ...s, offers: offers.filter((o) => s.kinds.includes(o.kind)) })).filter((s) => s.offers.length);
+  // In each slider, the offer with the most benefits comes first.
+  const perks = (o: CvmOffer) => ("benefits" in o ? o.benefits.length : 0);
+  const sections = SECTIONS.map((s) => ({ ...s, offers: offers.filter((o) => s.kinds.includes(o.kind)).sort((a, b) => perks(b) - perks(a)) })).filter((s) => s.offers.length);
   const q = search.trim().toLowerCase();
   const matches = (o: CvmOffer) => {
     if (!q) return true;

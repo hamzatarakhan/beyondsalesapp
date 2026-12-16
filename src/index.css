@@ -2,6 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The Saudi riyal sign (U+20C1) as text, so "SAR" in any string shows the symbol. One glyph, built from RiyalSymbol.tsx. */
+@font-face {
+  font-family: Riyal;
+  src: url("/riyal.woff") format("woff");
+  unicode-range: U+20C1;
+  font-display: block;
+}
+
 @layer base {
   :root {
     /* Telecom Sales App Design System */
@@ -161,7 +169,7 @@
   body {
     @apply text-foreground antialiased;
     background: hsl(var(--frame-canvas));
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: Riyal, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 }
 
@@ -498,6 +506,20 @@ body {
     pointer-events: none;
   }
 
+  /* The canvas under the device, above every portal but below the bezel (and its shadow), so a
+     closing bottom sheet slides away behind the phone's edge instead of over the page. */
+  body::before {
+    content: "";
+    position: fixed;
+    top: calc(var(--app-frame-top) + var(--app-frame-height));
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 99999;
+    background: hsl(var(--frame-canvas));
+    pointer-events: none;
+  }
+
   .app-dialog-content {
     width: calc(var(--app-frame-width) - 32px);
   }
@@ -525,7 +547,7 @@ body {
    Arabic we use IBM Plex Sans Arabic and lift every text step ~1px (floor 12px). Text only:
    spacing and layout are untouched. Unlayered so it beats the Tailwind utilities. */
 html[lang="ar"] body, html[lang="ar"] button, html[lang="ar"] input, html[lang="ar"] select, html[lang="ar"] textarea {
-  font-family: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: Riyal, 'IBM Plex Sans Arabic', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 html[lang="ar"] [class*="tracking-"] { letter-spacing: 0; }
 html[lang="ar"] .uppercase { text-transform: none; }

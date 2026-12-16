@@ -976,7 +976,7 @@ const PrepaidActivation = () => {
               {(planFilters.price[0] !== PRICE_MIN ||
                 planFilters.price[1] !== PRICE_MAX) && (
                 <span className="inline-flex items-center gap-1.5 h-8 pl-3 pr-2 rounded-full border border-primary text-primary bg-transparent text-xs font-medium shrink-0">
-                  Price: {planFilters.price[0]}–{planFilters.price[1]} SAR
+                  Price: {planFilters.price[0]}–{planFilters.price[1]} ⃁
                   <button
                     type="button"
                     onClick={() =>
@@ -1240,7 +1240,7 @@ const PrepaidActivation = () => {
                       Code “{promoApplied.code}” applied -{" "}
                       {promoApplied.type === "percent"
                         ? `${promoApplied.value}% off`
-                        : `${promoApplied.value} SAR off`}
+                        : `${promoApplied.value} ⃁ off`}
                     </span>
                   </div>
                   <button
@@ -1882,10 +1882,10 @@ const ReviewSummary = ({
         {numberMode === "plan" ? (
           <>
             <Row label="Plan Name" value={planTitle || "—"} />
-            <Row label="Plan Price" value={planPrice != null ? `${planPrice} SAR` : "—"} />
+            <Row label="Plan Price" value={planPrice != null ? `${planPrice} ⃁` : "—"} />
           </>
         ) : (
-          <Row label="Initial Balance" value={topupValue ? `${topupValue} SAR` : "—"} />
+          <Row label="Initial Balance" value={topupValue ? `${topupValue} ⃁` : "—"} />
         )}
         {numberSource !== "mnp" && (
           <Row label="Vanity level" value={numberTier} />
@@ -1903,18 +1903,18 @@ const ReviewSummary = ({
         {numberMode === "topup" ? (
           <Row
             label="Top-up"
-            value={topupValue ? `${topupValue} SAR` : "—"}
+            value={topupValue ? `${topupValue} ⃁` : "—"}
           />
         ) : (
           <Row
             label="Plan Price"
-            value={planPrice != null ? `${planPrice} SAR` : "—"}
+            value={planPrice != null ? `${planPrice} ⃁` : "—"}
           />
         )}
         {simType === "psim" && (
           <Row
             label="SIM Price"
-            value={`${simPrice} SAR`}
+            value={`${simPrice} ⃁`}
           />
         )}
         {promoApplied && discountAmount > 0 && (
@@ -1924,7 +1924,7 @@ const ReviewSummary = ({
               {promoApplied.type === "percent" ? ` (-${promoApplied.value}%)` : ""}
             </span>
             <span className="text-xs font-semibold text-emerald-600 text-right">
-              -{discountAmount.toFixed(2)} SAR
+              -{discountAmount.toFixed(2)} ⃁
             </span>
           </div>
         )}
@@ -1933,7 +1933,7 @@ const ReviewSummary = ({
             <div className="flex items-start justify-between gap-3 py-2">
               <span className="text-[11px] text-muted-foreground">VAT (15% included)</span>
               <span className="text-xs font-semibold text-foreground text-right">
-                {vatAmount.toFixed(2)} SAR
+                {vatAmount.toFixed(2)} ⃁
               </span>
             </div>
             <div className="flex items-center justify-between pt-3 mt-1 border-t border-border/60">

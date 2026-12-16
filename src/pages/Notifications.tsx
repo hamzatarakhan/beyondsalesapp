@@ -56,7 +56,7 @@ const POLICY_UPDATE_BODY =
 // that "Read more" still reaches the full text even when the card tap goes elsewhere.
 const OVERDUE_BILL_BODY =
   "Bill BL-2026-07-5590 for MSISDN 0502222222 is now 14 days overdue.\n\n" +
-  "Outstanding amount: 780.00 SAR, including a 25.00 SAR late fee applied after the 10-day grace period.\n\n" +
+  "Outstanding amount: ⃁ 780.00, including a ⃁ 25.00 late fee applied after the 10-day grace period.\n\n" +
   "The line has been placed on a payment hold: outgoing calls, SMS, and mobile data are suspended until the balance is cleared.\n\n" +
   "If payment isn't received within 7 days, the line will move to the disconnection queue per the standard postpaid dunning schedule.\n\n" +
   "Tap to open Bill Payment and collect the outstanding balance, or a partial payment, from the customer now.";
@@ -65,9 +65,9 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   { id: "0a", title: "Bill payment reminder", subtitle: "MSISDN 0502222222", body: OVERDUE_BILL_BODY, date: "23 Dec", time: "9:30 AM", read: false, category: "payment", linkTo: "/bill-payment" },
   { id: "0", title: "Dealer commission & compliance policy update", subtitle: "Operations Announcement", body: POLICY_UPDATE_BODY, date: "23 Dec", time: "9:10 AM", read: false, category: "general" },
   { id: "1", title: "Ramadan working hours update", subtitle: "Operations Announcement", body: RAMADAN_HOURS_BODY, date: "22 Dec", time: "8:52 AM", read: false, category: "general" },
-  { id: "2", title: "Bill payment reminder", subtitle: "MSISDN 0502222222", body: "Bill BL-2026-07-5590 (780.00 SAR) is overdue. Tap to collect payment now.", date: "21 Dec", time: "8:52 AM", read: false, category: "payment", linkTo: "/bill-payment" },
+  { id: "2", title: "Bill payment reminder", subtitle: "MSISDN 0502222222", body: "Bill BL-2026-07-5590 (⃁ 780.00) is overdue. Tap to collect payment now.", date: "21 Dec", time: "8:52 AM", read: false, category: "payment", linkTo: "/bill-payment" },
   { id: "3", title: "Push Stock SO-2026-2005 awaiting your approval", subtitle: "Noura Al-Harbi · Dammam Branch", body: "This push stock has been quoted and is now waiting on your approval before it moves to scanning.", date: "21 Dec", time: "8:52 AM", read: false, category: "orders", linkTo: "/sales-orders/SO-2026-2005" },
-  { id: "4", title: "Outstanding balance flagged for review", subtitle: "Sara Al-Otaibi", body: "Sara Al-Otaibi's outstanding balance is approaching her 500 SAR credit limit. Tap to review and adjust.", date: "20 Dec", time: "8:52 AM", read: true, category: "unpaid", linkTo: "/credit-limit-adjustment" },
+  { id: "4", title: "Outstanding balance flagged for review", subtitle: "Sara Al-Otaibi", body: "Sara Al-Otaibi's outstanding balance is approaching her ⃁ 500 credit limit. Tap to review and adjust.", date: "20 Dec", time: "8:52 AM", read: true, category: "unpaid", linkTo: "/credit-limit-adjustment" },
   { id: "5", title: "New commission structure effective this month", subtitle: "Finance Announcement", body: COMMISSION_UPDATE_BODY, date: "20 Dec", time: "8:52 AM", read: true, category: "general" },
   { id: "6", title: "Payment received", subtitle: "MSISDN 0502222211", body: "A payment was recorded against bill BL-2026-07-4412. Tap to view the payment history or record another payment.", date: "19 Dec", time: "8:52 AM", read: true, category: "payment", linkTo: "/bill-payment" },
   { id: "7", title: "Request Stock PO-2026-1006 — quotation received", subtitle: "Jeddah Branch", body: "The supplier has sent a quotation for this stock request. Tap to review and approve or reject it.", date: "19 Dec", time: "8:52 AM", read: true, category: "orders", linkTo: "/purchase-orders/PO-2026-1006" },

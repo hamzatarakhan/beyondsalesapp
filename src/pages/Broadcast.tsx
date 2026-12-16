@@ -144,10 +144,10 @@ const Broadcast = () => {
           <div className="px-4 pb-4 space-y-4 flex-1 min-h-0 overflow-y-auto">
             <div>
               <Calendar
-                // One day only (was a From/To range): stored as a one-day range so the filter logic is unchanged.
-                mode="single"
-                selected={draft.range?.from}
-                onSelect={(day) => setDraft({ range: day ? { from: day, to: day } : undefined })}
+                // A range of days: tap the first day, then the last (one tap alone filters that single day).
+                mode="range"
+                selected={draft.range}
+                onSelect={(range) => setDraft({ range })}
                 numberOfMonths={1}
                 defaultMonth={new Date(2026, 10, 1)}
                 className="w-full p-0"
@@ -162,7 +162,6 @@ const Broadcast = () => {
                   day: "h-10 w-10 mx-auto p-0 font-normal rounded-full aria-selected:opacity-100 hover:bg-accent hover:text-accent-foreground",
                 }}
               />
-              {/* Date From / Date To hidden: a single date is picked now.
               <div className="mt-3 rounded-xl bg-muted/40 border border-border/60 px-3 divide-y divide-border/60 text-sm">
                 {([
                   { label: t("broadcast.dateFrom"), value: draft.range?.from },
@@ -174,7 +173,6 @@ const Broadcast = () => {
                   </div>
                 ))}
               </div>
-              */}
             </div>
           </div>
           <div className="shrink-0 px-4 pt-3 pb-6 space-y-3 border-t border-border/60">

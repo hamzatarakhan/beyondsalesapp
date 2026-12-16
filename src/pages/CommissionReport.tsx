@@ -520,7 +520,7 @@ const MyCommission = ({ go, member }: { go: (s: Screen) => void; member?: boolea
       <Card>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-semibold text-foreground">{rangeTitle}</h3>
-          <span className="text-[11px] text-muted-foreground">SAR, Approved Runs</span>
+          <span className="text-[11px] text-muted-foreground">⃁, Approved Runs</span>
         </div>
         {payout.length === 0 && <EmptyState title={t("commissionReport.noPayoutTitle")} hint={t("commissionReport.noPayoutHint")} compact />}
         {payout.length > 0 && <div ref={scroller} onScroll={(e) => setAtStart(e.currentTarget.scrollLeft < 4)}
@@ -644,15 +644,15 @@ const BREAKDOWNS: Record<BreakdownKind, Breakdown> = {
     { title: "First Recharge", amount: 600, rows: [["Any", "20%"]] }, { title: "Second Recharge", amount: 600, rows: [["Any", "20%"]] } ] },
   scheme2postpaid: { banner: "Total Earned", value: 9800, activities: "83 Line", head: "Earnings breakdown", sections: [
     { title: "Postpaid Activations", amount: "0.0", rows: [["Any", "0%"]] },
-    { title: "Acquisition", amount: 5850, rows: [["Below 200 . 22 Line", "50%"], ["Above 200 . 42 Line", "100 SAR"]] },
-    { title: "3rd Bill Issued, Line Active", amount: 1750, rows: [["Below 200 . 22 Line", "50%"], ["Above 200 . 42 Line", "100 SAR"]] } ] },
+    { title: "Acquisition", amount: 5850, rows: [["Below 200 . 22 Line", "50%"], ["Above 200 . 42 Line", "⃁ 100"]] },
+    { title: "3rd Bill Issued, Line Active", amount: 1750, rows: [["Below 200 . 22 Line", "50%"], ["Above 200 . 42 Line", "⃁ 100"]] } ] },
   pli: { banner: "Total Earned", value: 5250, activities: "42 Line", head: "Earnings breakdown", sections: [
     { title: "Partner Level Target", amount: 3750, rows: [["Silver level . 30 Line", "75%"]] },
     { title: "Level Bonus", amount: 1500, rows: [["Any", "Fixed Amount"]] } ] },
   hbb: { banner: "Total Earned", value: 9800, activities: "105 Line", head: "Earnings breakdown", conditions: true, sections: [
     { title: "Activated Units", amount: 5250, rows: [["Any", "50% Fixed Amount"]] }, { title: "Activated Units(Incentive)", amount: 5250, rows: [["Any", "50% Fixed Amount"]] } ] },
   fr: { banner: "Total Earned", value: 1200, activities: "24 Line", head: "Earnings breakdown", sections: [
-    { title: "FR Promotional Packages", amount: 1200, rows: [["Any . 24 Line", "50 SAR"]] } ] },
+    { title: "FR Promotional Packages", amount: 1200, rows: [["Any . 24 Line", "⃁ 50"]] } ] },
   clawbacks: { banner: "Taken Back", value: -550, bad: true, activities: "6 Lines", head: "Deduction reasons", sections: [
     { title: "Acquisition received", amount: -550, rows: [["Below 200 . 3 Lines", "-50%"], ["Below 200 . 3 Lines", "-50%"]] } ],
     // Placeholder lines in the HBB design's format: stopped before the 3rd bill, so 1 or 2 bills issued.
@@ -665,7 +665,7 @@ const BREAKDOWNS: Record<BreakdownKind, Breakdown> = {
       { phone: "+966504396022", kind: "Postpaid 150 · stopped 26 Sep · 1 bill issued", detail: "", amount: -5 },
     ] },
   hbbClawbacks: { banner: "Taken Back", value: -150, bad: true, activities: "3 Lines", head: "Deduction reasons", sections: [
-    { title: "Early disconnect", amount: -150, rows: [["Any . 3 Lines", "-50 SAR"]] } ],
+    { title: "Early disconnect", amount: -150, rows: [["Any . 3 Lines", "⃁ -50"]] } ],
     // From the HBB / V-Net early-disconnect design; the 150 is paid on the total, shown here as 50 per line.
     lines: [
       { phone: "+966500002210", kind: "HBB unlimited · stopped 20 Sep · 1 bill issued", detail: "", amount: -50 },

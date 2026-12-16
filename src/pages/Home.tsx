@@ -360,7 +360,7 @@ const Home = () => {
     ...(activeOperator === "friendi"
       ? []
       : [{ id: "p3-bill-payment", icon: Receipt, label: t("home.billPayment"), path: "/bill-payment?option=2&phase=3" }]),
-    { id: "p3-customer-search", icon: IdCard, label: t("home.customerSearch"), path: "/customer-search" },
+    { id: "p3-customer-search", icon: IdCard, label: t("home.miniCrm"), path: "/customer-search" },
   ];
 
   // Dealer-wallet actions plus the wallet-related browsing features (E-Wallet
