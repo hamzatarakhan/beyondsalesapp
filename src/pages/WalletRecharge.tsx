@@ -178,9 +178,12 @@ interface WalletRechargeProps {
    * route — closes the overlay in place rather than navigating, so the flow that opened it
    * (still mounted underneath) picks back up exactly where it was, state intact. */
   onDone?: () => void;
+  /** Phase 3 tile only: Voucher and Card. Everywhere else (Wallet & Top-up, Menu, the in-flow
+   * "Top up now") eWallet Recharge is voucher only, since card payment isn't confirmed yet. */
+  full?: boolean;
 }
 
-const WalletRecharge = ({ onDone }: WalletRechargeProps = {}) => {
+const WalletRecharge = ({ onDone, full = false }: WalletRechargeProps = {}) => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { balance: DEALER_WALLET_BALANCE, topUp } = useWalletBalance();
@@ -189,7 +192,7 @@ const WalletRecharge = ({ onDone }: WalletRechargeProps = {}) => {
   const [method, setMethod] = useState<Method>("voucher");
   // Prototype-only scenario switch: some wallet types are configured voucher-only, so this
   // hides the Card option entirely to demo that configuration. Not part of the real build.
-  const [voucherOnly, setVoucherOnly] = useState(false);
+  const [voucherOnly, setVoucherOnly] = useState(!full);
   const changeVoucherOnly = (next: boolean) => {
     setVoucherOnly(next);
     if (next) setMethod("voucher");
@@ -317,7 +320,7 @@ const WalletRecharge = ({ onDone }: WalletRechargeProps = {}) => {
 
   const resetAll = () => {
     setMethod("voucher");
-    setVoucherOnly(false);
+    setVoucherOnly(!full);
     setVoucherCode("");
     setCardAmount(null);
     setCardView("list");
@@ -392,7 +395,7 @@ const WalletRecharge = ({ onDone }: WalletRechargeProps = {}) => {
                 { value: "12345678901234", note: t("walletRecharge.testNoteValid") },
               ]}
               onSelect={setVoucherCode}
-              extra={
+              extra={full &&
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 leading-snug">
                     {t("walletRecharge.voucherOnlyToggle")}

@@ -1139,8 +1139,7 @@
     "cancel": "Cancel"
   },
   "customerSearch": {
-    "offersCount_one": "{{count}} offer for this line",
-    "offersCount_other": "{{count}} offers for this line",
+    "offersHint": "This line has offers ready to use",
     "plansCount": "Plans ({{n}})",
     "activePlans": "Active plans",
     "activePlansSub": "{{n}} plans on this line",
@@ -1172,7 +1171,9 @@
     "search": "Search",
     "testNumbersHeading": "test numbers",
     "testNumbersDescription": "Use these to try every case. This box won't appear in the real implementation.",
-    "testNoteSingleLine": "One subscription",
+    "testNoteSingleLine": "One subscription, with offers",
+    "testNoteOffers": "Two lines: one with offers, one without",
+    "testNoteOffersFriendi": "FRiENDi prepaid, with offers",
     "testNoteMultiLine": "Three subscriptions across both brands",
     "planNumber": "Plan {{n}}",
     "testNoteFriendiLine": "FRiENDi line with 4 active plans",

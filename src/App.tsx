@@ -190,6 +190,7 @@ const App = () => {
           <Route path="/bill-payment" element={<BillPayment />} />
           <Route path="/credit-transfer" element={<CreditTransfer />} />
           <Route path="/wallet-recharge" element={<WalletRecharge />} />
+          <Route path="/wallet-recharge-3" element={<WalletRecharge full />} />
           <Route path="/customer-recharge" element={<CustomerRecharge />} />
           <Route path="/customer-recharge/e-reload" element={<EReloadWallet />} />
           <Route path="/customer-recharge/voucher" element={<ChargeVoucher />} />

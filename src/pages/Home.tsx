@@ -361,6 +361,7 @@ const Home = () => {
       ? []
       : [{ id: "p3-bill-payment", icon: Receipt, label: t("home.billPayment"), path: "/bill-payment?option=2&phase=3" }]),
     { id: "p3-customer-search", icon: IdCard, label: t("home.miniCrm"), path: "/customer-search" },
+    { id: "p3-wallet-recharge", icon: Zap, label: t("home.walletRecharge"), path: "/wallet-recharge-3" },
   ];
 
   // Dealer-wallet actions plus the wallet-related browsing features (E-Wallet
@@ -539,7 +540,7 @@ const Home = () => {
     [...activities, ...simReplacementOptions, ...simTerminationOptions, lineSuspensionOption, ...phase3Options, simStatusCheckOption, ...eWalletOptions, ...otherServicesOptions, ...otherWidgetsOptions, ...broadcastOptions].map((x) => [x.id, x as Tile]),
   );
   const categories: { id: string; title: string; ids: string[]; walletBalance?: boolean; color: ActivityColor }[] = [
-    { id: "phase-3", color: "amber", title: t("home.catPhase3"), ids: ["p3-bill-payment", "p3-customer-search", "line-suspension", "customer-offers-3"] },
+    { id: "phase-3", color: "amber", title: t("home.catPhase3"), ids: ["p3-bill-payment", "p3-customer-search", "line-suspension", "customer-offers-3", "p3-wallet-recharge"] },
     { id: "sim-numbers", color: "primary", title: t("home.catSimNumbers"), ids:["sim-3", "sim-3-option-2", "fulfilment", "sim-status-check", "sim-replacement-2", "sim-termination-3", "cancel-port-in"] },
     { id: "plans-subscription", color: "violet", title: t("home.catPlansSubscription"), ids: ["change-prepaid-bundle", "change-postpaid-plan", "migration-pre-to-post", "migration-post-to-pre"] },
     { id: "billing-credit", color: "emerald", title: t("home.catBillingCredit"), ids: ["credit-transfer", "bill-payment-2", "credit-limit-5"] },

@@ -412,8 +412,9 @@ const CustomerOffers3 = () => {
   const reviewInfo = (o: CvmOffer) => {
     const bounds = cvmRechargeBounds(o);
     const amount = amountText === "" ? 0 : Number(amountText);
-    // Below a range offer the top-up still goes through, just without the offer.
-    const belowOffer = o.kind === "recharge" && o.rule !== "any" && amount > 0 && amount < bounds.min;
+    // An amount the offer doesn't fit (below its minimum, or other than an exact offer's amount) still
+    // recharges, just without the offer.
+    const belowOffer = o.kind === "recharge" && o.rule !== "any" && amount > 0 && (amount < bounds.min || (bounds.max != null && amount > bounds.max));
     const amountOk = o.kind !== "recharge" || belowOffer || (amount > 0 && amount >= bounds.min && (bounds.max == null || amount <= bounds.max));
     const plan = "planTitle" in o ? planOf(o.planTitle) : undefined;
     const migPlanObj = o.kind === "migration" ? SWITCH_POSTPAID.find((x) => x.title === migPlan) : undefined;

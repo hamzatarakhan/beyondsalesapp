@@ -113,6 +113,16 @@ interface SearchState {
 const payment = (date: string, amount: number, method: Payment["method"], reference: string): Payment => ({ date, amount, method, reference });
 
 const DEMO_CUSTOMERS: DemoSearchCustomer[] = [
+  // Offers case: the FRiENDi line has offers (Customer Offers demo), the Virgin line has none.
+  {
+    idNumber: "2444444441",
+    name: "Faisal Nasser Al-Dossari",
+    nationality: "sa",
+    subscriptions: [
+      { type: "prepaid", brand: "friendi", msisdn: "0501234544", accountNumber: "100912201", plan: "Bundleha 45GB", iccid: "8996605100094122100", email: "faisal.dossari@example.com", activationDate: "2025-11-09" },
+      { type: "prepaid", brand: "virgin", msisdn: "0501234512", accountNumber: "100912202", plan: "Baqah Flex 100", iccid: "8996605100094122118", email: "faisal.dossari@example.com", activationDate: "2026-03-21" },
+    ],
+  },
   {
     idNumber: "2111111116",
     name: "Tamer Mohammed Vadhi Tofahh",
@@ -389,7 +399,7 @@ const CustomerSearch = () => {
           id: "offers",
           icon: Gift,
           label: t("customerSearch.smartOffers"),
-          value: t("customerSearch.offersCount", { count: offersOf(sub.msisdn)!.length }),
+          value: t("customerSearch.offersHint"),
           onClick: () => navigate("/customer-offers-3"),
         }]
       : []),
@@ -591,6 +601,7 @@ const CustomerSearch = () => {
             tab === "id"
               ? [
                   { value: "2111111116", note: t("customerSearch.testNoteSingleLine") },
+                  { value: "2444444441", note: t("customerSearch.testNoteOffers") },
                   { value: "1324567896", note: t("customerSearch.testNoteMultiLine") },
                   { value: "2298765432", note: t("customerSearch.testNoteFriendiLine") },
                   { value: "2345678901", note: t("customerSearch.testNoteNoPlan") },
@@ -601,6 +612,7 @@ const CustomerSearch = () => {
               : [
                   { value: "0502222211", note: t("customerSearch.testMsisdnUnpaid") },
                   { value: "0501234567", note: t("customerSearch.testNotePrepaid") },
+                  { value: "0501234544", note: t("customerSearch.testNoteOffersFriendi") },
                   { value: "0502222277", note: t("customerSearch.testNotePaidBill") },
                   { value: "0501120003", note: t("customerSearch.testNoteSuspended") },
                   { value: "0502222255", note: t("customerSearch.testNoteDisconnected") },
