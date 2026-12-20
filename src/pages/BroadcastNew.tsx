@@ -184,12 +184,7 @@ const BroadcastNew = () => {
             <div className="space-y-4">
               {SHOW_HIERARCHY_FILTER && (
               <div>
-                <label className="block text-sm font-medium text-foreground mb-1">{t("broadcast.hierarchyType")}</label>
-                {/* Only the dealer's own downline can be messaged, so say that up front. */}
-                <p className="flex items-start gap-1.5 text-xs text-muted-foreground mb-2">
-                  <Info className="w-3.5 h-3.5 shrink-0 mt-px" />
-                  {t("broadcast.hierarchyTypeHint")}
-                </p>
+                <label className="block text-sm font-medium text-foreground mb-2">{t("broadcast.hierarchyType")}</label>
                 <Popover>
                   <PopoverTrigger className="w-full h-12 rounded-xl bg-card border border-border/60 px-3 flex items-center justify-between gap-2 text-base text-start">
                     <span className={cn("truncate", draftFilter.hierarchy.length === 0 && "text-muted-foreground")}>
@@ -214,6 +209,11 @@ const BroadcastNew = () => {
                     })}
                   </PopoverContent>
                 </Popover>
+                {/* Only the dealer's own downline can be messaged, so say that under the field. */}
+                <p className="flex items-start gap-1.5 text-xs font-medium text-info mt-1.5">
+                  <Info className="w-3.5 h-3.5 shrink-0 mt-px" />
+                  {t("broadcast.hierarchyTypeHint")}
+                </p>
               </div>
               )}
               {([
