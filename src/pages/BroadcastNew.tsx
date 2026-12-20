@@ -9,14 +9,14 @@ import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { CheckCircle2, ChevronDown, Eye, FileText, IdCard, Image as ImageIcon, Mic, Plus, Search, SlidersHorizontal, Square, Trash2, User, X } from "lucide-react";
+import { CheckCircle2, ChevronDown, Eye, FileText, IdCard, Image as ImageIcon, Mic, Plus, Search, SlidersHorizontal, Square, Trash2, User, X, Info } from "lucide-react";
 import { BROADCAST_MEMBERS, BroadcastDoc, BroadcastMember, HIERARCHY_TYPES, HierarchyType, addSentBroadcast, formatVoice } from "@/data/broadcasts";
 
 // Hierarchy Type is multi-select (empty = all); Region / Wilaya / Location pick one each.
 type Filter = { hierarchy: HierarchyType[]; region: string; wilaya: string; location: string };
 const NO_FILTER: Filter = { hierarchy: [], region: "", wilaya: "", location: "" };
-// Hierarchy Type filter hidden for now; flip to true to bring it back.
-const SHOW_HIERARCHY_FILTER = false;
+// Hierarchy Type filter; flip to false to hide it again.
+const SHOW_HIERARCHY_FILTER = true;
 const uniq = (xs: string[]) => [...new Set(xs)];
 const PREVIEW_COUNT = 3;
 
@@ -184,7 +184,12 @@ const BroadcastNew = () => {
             <div className="space-y-4">
               {SHOW_HIERARCHY_FILTER && (
               <div>
-                <label className="block text-sm font-medium text-foreground mb-2">{t("broadcast.hierarchyType")}</label>
+                <label className="block text-sm font-medium text-foreground mb-1">{t("broadcast.hierarchyType")}</label>
+                {/* Only the dealer's own downline can be messaged, so say that up front. */}
+                <p className="flex items-start gap-1.5 text-xs text-muted-foreground mb-2">
+                  <Info className="w-3.5 h-3.5 shrink-0 mt-px" />
+                  {t("broadcast.hierarchyTypeHint")}
+                </p>
                 <Popover>
                   <PopoverTrigger className="w-full h-12 rounded-xl bg-card border border-border/60 px-3 flex items-center justify-between gap-2 text-base text-start">
                     <span className={cn("truncate", draftFilter.hierarchy.length === 0 && "text-muted-foreground")}>

@@ -6546,7 +6546,8 @@
     "minute": "الدقيقة",
     "period": "صباحًا أو مساءً",
     "hierarchyType": "نوع التسلسل الإداري",
-    "selectHierarchyType": "اختر نوع التسلسل الإداري"
+    "selectHierarchyType": "اختر نوع التسلسل الإداري",
+    "hierarchyTypeHint": "تظهر فقط الأشخاص التابعون لك في التسلسل الإداري."
   },
   "paymentLink": {
     "option": "رابط الدفع / QR",

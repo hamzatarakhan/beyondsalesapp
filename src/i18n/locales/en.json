@@ -6567,7 +6567,8 @@
     "minute": "Minute",
     "period": "AM or PM",
     "hierarchyType": "Hierarchy Type",
-    "selectHierarchyType": "Select the hierarchy type"
+    "selectHierarchyType": "Select the hierarchy type",
+    "hierarchyTypeHint": "Only the people below you in your hierarchy are listed."
   },
   "paymentLink": {
     "option": "Payment link / QR",
