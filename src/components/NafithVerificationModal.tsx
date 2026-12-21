@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { X } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import nafithLogo from "@/assets/nafith-logo.svg";
 
@@ -8,13 +10,14 @@ interface Props {
   open: boolean;
   onClose: () => void;
   onVerified: () => void;
-  /** Opened from Pay/Submit: no Cancel and no closing by tapping outside — the customer must accept in Nafith. */
+  /** Opened from Pay/Submit: an X (no Cancel button) to step back before Continue, no closing by tapping outside, and a line that payment comes after Nafith. */
   noCancel?: boolean;
 }
 
 // Dedicated Nafith promissory-note verification modal — opens directly into the
 // notice/waiting states (no method-select step) since Nafith is the only method here.
 const NafithVerificationModal = ({ open, onClose, onVerified, noCancel }: Props) => {
+  const { t } = useTranslation();
   const [step, setStep] = useState<Step>("notice");
 
   const runValidation = () => {
@@ -31,6 +34,12 @@ const NafithVerificationModal = ({ open, onClose, onVerified, noCancel }: Props)
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !noCancel && onClose()}>
       <DialogContent className="max-w-[320px] rounded-3xl border-0 p-8 text-center [&>button]:hidden">
+        {/* Once the customer is signing (waiting step) there is no way out; before Continue the dealer can still close. */}
+        {noCancel && step === "notice" && (
+          <button onClick={onClose} aria-label="Close" className="absolute top-4 right-4 w-7 h-7 flex items-center justify-center rounded-full text-muted-foreground hover:bg-muted">
+            <X className="w-4 h-4" />
+          </button>
+        )}
         {step === "notice" && (
           <div className="flex flex-col items-center gap-4">
             <img src={nafithLogo} alt="Nafith" className="h-10" />
@@ -39,6 +48,7 @@ const NafithVerificationModal = ({ open, onClose, onVerified, noCancel }: Props)
               <p className="text-xs text-muted-foreground">
                 There's an additional promissory note linked to this application. Please inform the customer to review and accept it in Nafith to proceed.
               </p>
+              {noCancel && <p className="text-xs font-medium text-primary mt-2">{t("activation3.checkout.nafithPayNote")}</p>}
             </div>
             <button
               onClick={runValidation}
