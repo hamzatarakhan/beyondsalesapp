@@ -3186,9 +3186,17 @@ const NewActivation3 = () => {
               <Button className="w-full h-12 text-sm font-semibold rounded-full" disabled={!canContinue} onClick={onContinue}>{t("activation3.continue")}</Button>
             </>
           ) : (
+            <>
+            {/* Nafith opens from Pay with no way back, so say so before the dealer taps it. */}
+            {showNafith && !nafithVerified && (
+              <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground mb-2 px-1">
+                <FileText className="w-3.5 h-3.5 mt-0.5 shrink-0 text-primary" /> {t("activation3.checkout.nafithPayNote")}
+              </p>
+            )}
             <Button className="w-full h-12 text-sm font-semibold rounded-full" disabled={!canPay} onClick={() => (showNafith && !nafithVerified ? setNafithVerifyOpen(true) : setPayConfirmOpen(true))}>
               {total === 0 ? t("activation3.checkout.submit") : <>{t("activation3.checkout.pay")} <RiyalSymbol /> {total.toFixed(2)}</>}
             </Button>
+            </>
           )}
         </div>
       </div>
@@ -3197,7 +3205,7 @@ const NewActivation3 = () => {
       <SematiVerification open={customerVerifyOpen} audience="customer" allowedMethods={ID_TYPE_VERIFICATION_METHODS[idType]} onClose={() => setCustomerVerifyOpen(false)} onVerified={() => { setCustomerVerifyOpen(false); setCustomerVerified(true); }} />
 
       <BrandLoadingOverlay open={optionSwitching || activationSubmitting} />
-      <NafithVerificationModal open={nafithVerifyOpen} onClose={() => setNafithVerifyOpen(false)} onVerified={() => {
+      <NafithVerificationModal noCancel open={nafithVerifyOpen} onClose={() => setNafithVerifyOpen(false)} onVerified={() => {
         // Nafith is opened from Pay, so once it's verified carry straight on to the payment confirmation.
         setNafithVerifyOpen(false);
         setNafithVerified(true);
@@ -3767,7 +3775,8 @@ const NewActivation3 = () => {
       </Drawer>
 
       {/* Pay confirmation */}
-      <Drawer open={payConfirmOpen} onOpenChange={setPayConfirmOpen}>
+      {/* After Nafith (client, 2026-12-21) the payment confirmation has no Cancel and can't be swiped away. */}
+      <Drawer open={payConfirmOpen} onOpenChange={(o) => (o || !showNafith) && setPayConfirmOpen(o)} dismissible={!showNafith}>
         <DrawerContent className="bg-card rounded-t-3xl border-0 px-5 pb-8 pt-2">
           <DrawerHeader className="text-center px-0 pb-4">
             <div className="mx-auto mb-3 w-14 h-14 rounded-full border-2 border-sky-500 flex items-center justify-center">
@@ -3780,9 +3789,11 @@ const NewActivation3 = () => {
             <Button className="w-full h-12 rounded-full font-semibold" onClick={() => { setPayConfirmOpen(false); resolveActivation(); }}>
               {t(`activation.checkout.${confirmCopyKey}Btn`)}
             </Button>
-            <button type="button" className="w-full h-11 text-primary font-semibold text-sm" onClick={() => setPayConfirmOpen(false)}>
-              {t("activation3.checkout.cancelBtn")}
-            </button>
+            {!showNafith && (
+              <button type="button" className="w-full h-11 text-primary font-semibold text-sm" onClick={() => setPayConfirmOpen(false)}>
+                {t("activation3.checkout.cancelBtn")}
+              </button>
+            )}
           </div>
         </DrawerContent>
       </Drawer>

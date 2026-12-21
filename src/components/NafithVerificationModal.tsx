@@ -8,11 +8,13 @@ interface Props {
   open: boolean;
   onClose: () => void;
   onVerified: () => void;
+  /** Opened from Pay/Submit: no Cancel and no closing by tapping outside — the customer must accept in Nafith. */
+  noCancel?: boolean;
 }
 
 // Dedicated Nafith promissory-note verification modal — opens directly into the
 // notice/waiting states (no method-select step) since Nafith is the only method here.
-const NafithVerificationModal = ({ open, onClose, onVerified }: Props) => {
+const NafithVerificationModal = ({ open, onClose, onVerified, noCancel }: Props) => {
   const [step, setStep] = useState<Step>("notice");
 
   const runValidation = () => {
@@ -27,7 +29,7 @@ const NafithVerificationModal = ({ open, onClose, onVerified }: Props) => {
   }, [open]);
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={open} onOpenChange={(o) => !o && !noCancel && onClose()}>
       <DialogContent className="max-w-[320px] rounded-3xl border-0 p-8 text-center [&>button]:hidden">
         {step === "notice" && (
           <div className="flex flex-col items-center gap-4">
@@ -44,9 +46,11 @@ const NafithVerificationModal = ({ open, onClose, onVerified }: Props) => {
             >
               Continue
             </button>
-            <button onClick={onClose} className="text-primary text-sm font-medium">
-              Cancel
-            </button>
+            {!noCancel && (
+              <button onClick={onClose} className="text-primary text-sm font-medium">
+                Cancel
+              </button>
+            )}
           </div>
         )}
 
