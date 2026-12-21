@@ -36,9 +36,12 @@ const NafithVerificationModal = ({ open, onClose, onVerified, noCancel }: Props)
       <DialogContent className="max-w-[320px] rounded-3xl border-0 p-8 text-center [&>button]:hidden">
         {/* Once the customer is signing (waiting step) there is no way out; before Continue the dealer can still close. */}
         {noCancel && step === "notice" && (
-          <button onClick={onClose} aria-label="Close" className="absolute top-4 right-4 w-7 h-7 flex items-center justify-center rounded-full text-muted-foreground hover:bg-muted">
-            <X className="w-4 h-4" />
-          </button>
+          // Wrapped: DialogContent hides its direct child buttons ([&>button]:hidden).
+          <div className="absolute top-4 right-4">
+            <button onClick={onClose} aria-label="Close" className="w-7 h-7 flex items-center justify-center rounded-full text-muted-foreground hover:bg-muted">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         )}
         {step === "notice" && (
           <div className="flex flex-col items-center gap-4">

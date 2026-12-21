@@ -3206,10 +3206,10 @@ const NewActivation3 = () => {
 
       <BrandLoadingOverlay open={optionSwitching || activationSubmitting} />
       <NafithVerificationModal noCancel open={nafithVerifyOpen} onClose={() => setNafithVerifyOpen(false)} onVerified={() => {
-        // Nafith is opened from Pay, so once it's verified carry straight on to the payment confirmation.
+        // Nafith is opened from Pay, so once the customer signs, the payment completes on its own (no confirmation pop-up).
         setNafithVerifyOpen(false);
         setNafithVerified(true);
-        window.setTimeout(() => setPayConfirmOpen(true), 250);
+        window.setTimeout(resolveActivation, 250);
       }} />
 
       {/* Fulfilment: QR scan lookup — full-screen camera-style view, no hardware access */}
