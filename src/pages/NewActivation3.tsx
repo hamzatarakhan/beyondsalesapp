@@ -3194,7 +3194,8 @@ const NewActivation3 = () => {
               </p>
             )}
             <Button className="w-full h-12 text-sm font-semibold rounded-full" disabled={!canPay} onClick={() => (showNafith && !nafithVerified ? setNafithVerifyOpen(true) : setPayConfirmOpen(true))}>
-              {total === 0 ? t("activation3.checkout.submit") : <>{t("activation3.checkout.pay")} <RiyalSymbol /> {total.toFixed(2)}</>}
+              {/* Nafith case: the button says the customer signs first, then the payment goes through. */}
+              {total === 0 ? t(showNafith && !nafithVerified ? "activation3.checkout.nafithSubmit" : "activation3.checkout.submit") : <>{t(showNafith && !nafithVerified ? "activation3.checkout.nafithPay" : "activation3.checkout.pay")} <RiyalSymbol /> {total.toFixed(2)}</>}
             </Button>
             </>
           )}

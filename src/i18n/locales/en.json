@@ -4926,6 +4926,8 @@
       }
     },
     "checkout": {
+      "nafithPay": "Sign in Nafith & Pay",
+      "nafithSubmit": "Sign in Nafith & Submit",
       "nafithPayNote": "The customer signs a promissory note in Nafith first. The payment goes through only after they accept.",
       "title": "Checkout",
       "summary": "Subscription Summary",
