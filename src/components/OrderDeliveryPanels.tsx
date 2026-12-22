@@ -14,6 +14,7 @@ export const DeliveryActions = ({
   onReject,
   withSignature = true,
   withTerms = true,
+  summary,
 }: {
   onConfirm: () => void;
   onReportIssue: () => void;
@@ -23,6 +24,8 @@ export const DeliveryActions = ({
   withSignature?: boolean;
   /** false hides the terms checkbox (and drops it from Confirm Receipt). */
   withTerms?: boolean;
+  /** Pinned above Confirm Receipt, e.g. the order totals. */
+  summary?: React.ReactNode;
 }) => {
   const { t } = useTranslation();
   const [signature, setSignature] = useState<string | null>(null);
@@ -55,6 +58,7 @@ export const DeliveryActions = ({
 
       {/* Pinned to the bottom of the screen so the actions stay reachable while the signature and terms scroll. */}
       <div className="fixed bottom-0 start-0 end-0 z-10 bg-background border-t border-border px-4 pt-3 pb-4 space-y-2.5">
+        {summary}
         <button type="button" disabled={!canConfirm} onClick={onConfirm} className="w-full h-12 rounded-full bg-primary text-primary-foreground font-semibold text-sm disabled:opacity-50">
           {t("salesOrders.delivery.confirmReceipt")}
         </button>

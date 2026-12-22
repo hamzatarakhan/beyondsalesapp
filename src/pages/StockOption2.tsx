@@ -133,15 +133,15 @@ const ProofFiles = ({ files, onRemove }: { files: string[]; onRemove?: (i: numbe
 const unitPrice = (id: ProductId) => PURCHASE_ORDER_PRODUCTS.find((p) => p.id === id)?.price ?? 0;
 const money = (n: number) => <span className="whitespace-nowrap"><RiyalSymbol /> {n.toFixed(2)}</span>;
 
-// Untaxed amount, tax and total for the order lines (same summary as Core's View Order).
+// Untaxed amount, tax and total (same summary as Core's View Order). Pinned above the action button where there is one.
 const Totals = ({ lines }: { lines: { productId: ProductId; qty: number }[] }) => {
   const { t } = useTranslation();
   const { untaxed, tax, total } = computeTotals(lines);
   return (
     <div className="rounded-2xl bg-card shadow-sm px-4 divide-y divide-border/60 text-sm">
-      <div className="flex justify-between py-3"><span className="text-muted-foreground">{t("purchaseOrders.untaxedAmount")}</span><span className="font-semibold text-foreground tabular-nums">{money(untaxed)}</span></div>
-      <div className="flex justify-between py-3"><span className="text-muted-foreground">{t("purchaseOrders.tax")}</span><span className="font-semibold text-foreground tabular-nums">{money(tax)}</span></div>
-      <div className="flex justify-between py-3 font-bold text-primary"><span>{t("purchaseOrders.total")}</span><span className="tabular-nums">{money(total)}</span></div>
+      <div className="flex justify-between py-2"><span className="text-muted-foreground">{t("purchaseOrders.untaxedAmount")}</span><span className="font-semibold text-foreground tabular-nums">{money(untaxed)}</span></div>
+      <div className="flex justify-between py-2"><span className="text-muted-foreground">{t("purchaseOrders.tax")}</span><span className="font-semibold text-foreground tabular-nums">{money(tax)}</span></div>
+      <div className="flex justify-between py-2 font-bold text-primary"><span>{t("purchaseOrders.total")}</span><span className="tabular-nums">{money(total)}</span></div>
     </div>
   );
 };
@@ -416,7 +416,7 @@ const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string
   }
 
   return (
-    <div className="space-y-3 pb-28">
+    <div className={cn("space-y-3", total > 0 ? "pb-64" : "pb-28")}>
       <div className="space-y-1.5">
         <p className="text-sm font-medium text-foreground px-1">{t("stockOpt2.location")}</p>
         <button type="button" onClick={() => openPick("location")} className="w-full h-12 rounded-xl bg-card border border-border px-3.5 flex items-center justify-between text-sm">
@@ -483,9 +483,9 @@ const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string
           </section>
         );
       })}
-      {total > 0 && <Totals lines={Object.entries(qtys).map(([productId, qty]) => ({ productId: productId as ProductId, qty }))} />}
       <ProofAndNote proofs={proofs} onProofs={setProofs} note={note} onNote={setNote} />
-      <div className="fixed bottom-0 start-0 end-0 z-40 bg-background border-t border-border px-4 py-3">
+      <div className="fixed bottom-0 start-0 end-0 z-40 bg-background border-t border-border px-4 py-3 space-y-3">
+        {total > 0 && <Totals lines={Object.entries(qtys).map(([productId, qty]) => ({ productId: productId as ProductId, qty }))} />}
         <Button disabled={!location || (asksRequestFrom && !destination) || total === 0 || (isPush && !member)} onClick={() => setConfirm(true)} className="w-full h-12 rounded-full text-base">{t(isEdit ? "purchaseOrders.save" : "stockOpt2.submitOrder")}</Button>
       </div>
 
@@ -647,7 +647,7 @@ const View = ({ role, id, onChanged }: { role: ChainRole; id: string; onChanged:
   else if (role === "tlPush" && s === "awaitingDelivery") footer = <div className="flex">{link(t("purchaseOrders.cancelOrder"), "cancel")}</div>;
 
   return (
-    <div className={cn("space-y-3", delivery ? "pb-80" : footer ? "pb-40" : "pb-8")}>
+    <div className={cn("space-y-3", delivery ? "pb-[27rem]" : footer ? "pb-72" : "pb-8")}>
       <div className="rounded-2xl bg-card shadow-sm p-4">
         <div className="flex items-center justify-between gap-2">
           <p className="text-base font-bold text-foreground">{o.id}</p>
@@ -695,7 +695,7 @@ const View = ({ role, id, onChanged }: { role: ChainRole; id: string; onChanged:
         );
       })}
 
-      <Totals lines={o.lines} />
+      {!delivery && !footer && <Totals lines={o.lines} />}
 
       {canUpload ? (
         <ProofAndNote proofs={o.proofs} onProofs={(proofs) => { updateChainOrder(id, { proofs }); onChanged(); }} note={note} onNote={setNote} />
@@ -734,12 +734,13 @@ const View = ({ role, id, onChanged }: { role: ChainRole; id: string; onChanged:
           onReportIssue={() => navigate("/tickets/new", { state: { orderId: id } })}
           // No Reject Order and no signature on receipt (KSA team request); Team Leader also skips the terms.
           withSignature={false}
+          summary={<Totals lines={o.lines} />}
           withTerms={role !== "tl"}
         />
       )}
       {s === "issueReported" && o.issue && <IssueDetails issue={o.issue} />}
 
-      {footer && <div className="fixed bottom-0 start-0 end-0 z-40 bg-background border-t border-border px-4 py-3">{footer}</div>}
+      {footer && <div className="fixed bottom-0 start-0 end-0 z-40 bg-background border-t border-border px-4 py-3"><div className="mb-3"><Totals lines={o.lines} /></div>{footer}</div>}
       {serialFor && <SerialSheet onClose={() => setSerialFor(null)} orderId={id} productId={serialFor} />}
 
       <SuccessSheet open={!!succeeded} onClose={() => setSucceeded(null)}
