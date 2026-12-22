@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import nafithLogo from "@/assets/nafith-logo.svg";
@@ -17,7 +16,6 @@ interface Props {
 // Dedicated Nafith promissory-note verification modal — opens directly into the
 // notice/waiting states (no method-select step) since Nafith is the only method here.
 const NafithVerificationModal = ({ open, onClose, onVerified, noCancel }: Props) => {
-  const { t } = useTranslation();
   const [step, setStep] = useState<Step>("notice");
 
   const runValidation = () => {
@@ -51,7 +49,6 @@ const NafithVerificationModal = ({ open, onClose, onVerified, noCancel }: Props)
               <p className="text-xs text-muted-foreground">
                 There's an additional promissory note linked to this application. Please inform the customer to review and accept it in Nafith to proceed.
               </p>
-              {noCancel && <p className="text-xs font-medium text-primary mt-2">{t("activation3.checkout.nafithPayNote")}</p>}
             </div>
             <button
               onClick={runValidation}

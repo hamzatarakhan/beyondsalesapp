@@ -447,7 +447,8 @@ const CustomerOffers3 = () => {
     return {
       ...plan,
       badge: undefined,
-      bonuses: o.kind === "migration" ? plan.bonuses : o.kind === "btl" || !benefits ? [] : benefits.split(" · "),
+      // One tag per card: a migration shows its offer tag, any other offer its first bonus only.
+      bonuses: o.kind === "migration" || o.kind === "btl" || !benefits ? [] : benefits.split(" · ").slice(0, 1),
       offer: o.kind === "migration" ? { pct: o.discountPct, months: o.months } : undefined,
     };
   };
@@ -702,7 +703,7 @@ const CustomerOffers3 = () => {
                   const rail = !seeAll && filter === "all" && main.length > 1;
                   const offerCard = (o: CvmOffer) => {
                     const card = planCardOf(o);
-                    if (!card) return <CvmOfferTile key={o.id} offer={o} selected={pick === o.id} onSelect={() => setPick(o.id)} />;
+                    if (!card) return <CvmOfferTile key={o.id} offer={o} selected={pick === o.id} onSelect={() => setPick(o.id)} oneLine />;
                     const group = o.kind === "migration" ? migrationOffersOn(offers, o.planTitle) : [];
                     const shown = group.find((x) => x.id === pick) ?? group[0];
                     return (

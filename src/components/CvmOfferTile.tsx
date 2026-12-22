@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
-import { ChevronRight, ArrowLeftRight, BadgeCheck, CalendarClock, Globe, MessageCircle, Percent, Phone, PhoneForwarded, PhoneOutgoing, Plug, Receipt, Signal, Tv, Wallet } from "lucide-react";
+import { ChevronRight, ArrowLeftRight, BadgeCheck, CalendarClock, Gift, Globe, MessageCircle, Percent, Phone, PhoneForwarded, PhoneOutgoing, Plug, Receipt, Signal, Tv, Wallet } from "lucide-react";
 import RiyalSymbol from "@/components/RiyalSymbol";
 import { benefitTerm, type CvmBenefitKind, type CvmOffer } from "@/lib/cvmOffers";
 import { useCvmOfferText } from "@/components/CvmOfferBanner";
@@ -21,10 +21,11 @@ const BENEFIT_ICON: Record<CvmBenefitKind, typeof Signal> = {
   flexi: PhoneForwarded,
 };
 
-const Row = ({ icon: Icon, children }: { icon: typeof Signal; children: React.ReactNode }) => (
+const Row = ({ icon: Icon, children, oneLine, more }: { icon: typeof Signal; children: React.ReactNode; oneLine?: boolean; more?: string }) => (
   <div className="flex items-start gap-3">
     <Icon className="w-4 h-4 mt-0.5 shrink-0 text-muted-foreground" strokeWidth={2} />
-    <p className="flex-1 text-[13px] text-foreground leading-snug">{children}</p>
+    <p className={cn("flex-1 min-w-0 text-[13px] text-foreground leading-snug", oneLine && "truncate")}>{children}</p>
+    {more && <span className="shrink-0 text-[12px] font-semibold text-primary">{more}</span>}
   </div>
 );
 
@@ -42,7 +43,8 @@ export const OfferAction = ({ label, onClick }: { label: string; onClick: () => 
   </div>
 );
 
-const CvmOfferTile = ({ offer: o, action, selected, onSelect }: { offer: CvmOffer; action?: React.ReactNode; selected?: boolean; onSelect?: () => void }) => {
+// oneLine: the benefits as one line per card with a gift icon, the first one then "+N more" (Customer Offers 3).
+const CvmOfferTile = ({ offer: o, action, selected, onSelect, oneLine }: { offer: CvmOffer; action?: React.ReactNode; selected?: boolean; onSelect?: () => void; oneLine?: boolean }) => {
   const { t } = useTranslation();
   const { nextBill } = useCvmOfferText()(o);
   const k = "customerOffers.tile";
@@ -74,8 +76,8 @@ const CvmOfferTile = ({ offer: o, action, selected, onSelect }: { offer: CvmOffe
 
   const benefitRows =
     "benefits" in o
-      ? o.benefits.map((b) => (
-          <Row key={b.kind + b.amount} icon={BENEFIT_ICON[b.kind]}>
+      ? (oneLine ? o.benefits.slice(0, 1) : o.benefits).map((b) => (
+          <Row key={b.kind + b.amount} icon={oneLine ? Gift : BENEFIT_ICON[b.kind]} oneLine={oneLine} more={oneLine && o.benefits.length > 1 ? t("activation.plan.moreCount", { count: o.benefits.length - 1 }) : undefined}>
             <B>{b.kind === "cashback" ? <><RiyalSymbol /> {b.amount}</> : b.kind === "discount" ? `${b.amount}%` : b.kind === "content" ? b.amount : `+${b.amount}`}</B>{" "}
             {t(`${k}.benefit.${b.kind}`)}
             {benefitTerm(b) && <span className="text-muted-foreground"> {t(`customerOffers.${benefitTerm(b)!.key}`, { days: benefitTerm(b)!.n, count: benefitTerm(b)!.n })}</span>}
