@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { DateRange } from "react-day-picker";
-import { ArrowRight, Boxes, Check, ChevronRight, Coins, Package, Clock, Eye, FileText, Image as ImageIcon, MapPin, Minus, Plus, ScanLine, Search, SlidersHorizontal, Trash2, UploadCloud, User, X as XIcon } from "lucide-react";
+import { Boxes, Check, ChevronRight, Coins, Package, Clock, Eye, FileText, Image as ImageIcon, MapPin, Minus, Plus, ScanLine, Search, SlidersHorizontal, Trash2, UploadCloud, User, X as XIcon } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import TagChips from "@/components/TagChips";
 import ConfirmMessageDrawer from "@/components/ConfirmMessageDrawer";
@@ -544,6 +544,10 @@ const toRuns = (serials: string[]) => {
 // Scanned serials for one product, shown as From → To ranges instead of one row per serial.
 const SerialSheet = ({ onClose, orderId, productId }: { onClose: () => void; orderId: string; productId: ProductId }) => {
   const { t } = useTranslation();
+  const [query, setQuery] = useState("");
+  // Long scans stay short: a few ranges and items first, the rest behind "Show all" (search always shows every match).
+  const [allRanges, setAllRanges] = useState(false);
+  const [allSingles, setAllSingles] = useState(false);
   const line = getChainOrder(orderId)?.lines.find((l) => l.productId === productId);
   if (!line) return null;
   return (
@@ -554,23 +558,66 @@ const SerialSheet = ({ onClose, orderId, productId }: { onClose: () => void; ord
           <DrawerTitle className="text-lg font-semibold">{t("stockOpt2.serialNumbers")}</DrawerTitle>
           <DrawerDescription className="text-xs text-muted-foreground">{productName(t, productId)} · {t("purchaseOrders.scannedCount", { scanned: line.serials.length, qty: line.qty })}</DrawerDescription>
         </DrawerHeader>
-        <div className="px-4 pb-6 space-y-2 overflow-y-auto">
+        <div className="px-4 pb-6 space-y-3 overflow-y-auto">
           {line.serials.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{t("stockOpt2.noSerials")}</p>}
-          {toRuns(line.serials).map((r, i) => (
-            <div key={r.from} className="rounded-2xl bg-muted/50 p-3 space-y-2">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-semibold text-muted-foreground">{r.count > 1 ? t("stockOpt2.rangeN", { n: i + 1 }) : t("stockOpt2.singleItem")}</span>
-                <span className="px-2 py-0.5 rounded-full border-[0.5px] bg-primary/10 border-primary/20 text-primary font-semibold">{t("stockOpt2.pcs", { count: r.count })}</span>
-              </div>
-              {r.count > 1 ? (
-                <div className="flex items-center gap-2">
-                  <div className="flex-1 min-w-0 rounded-xl bg-card px-3 py-2"><p className="text-[10px] text-muted-foreground">{t("stockOpt2.from")}</p><p className="text-sm font-semibold text-foreground tabular-nums truncate">{r.from}</p></div>
-                  <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0 rtl:rotate-180" />
-                  <div className="flex-1 min-w-0 rounded-xl bg-card px-3 py-2"><p className="text-[10px] text-muted-foreground">{t("stockOpt2.to")}</p><p className="text-sm font-semibold text-foreground tabular-nums truncate">{r.to}</p></div>
+          {line.serials.length > 0 && (() => {
+            const runs = toRuns(line.serials);
+            const ranges = runs.filter((r) => r.count > 1);
+            const singles = runs.filter((r) => r.count === 1).map((r) => r.from);
+            // Search matches a single serial, or a range whose numbers cover what was typed.
+            const q = query.trim().toUpperCase();
+            const num = (sn: string) => Number(sn.match(/(\d+)$/)?.[1] ?? NaN);
+            const pre = (sn: string) => sn.replace(/\d+$/, "");
+            const inRange = (r: { from: string; to: string }) => !q || r.from.includes(q) || r.to.includes(q)
+              || (/\d$/.test(q) && pre(r.from).endsWith(pre(q)) && num(q) >= num(r.from) && num(q) <= num(r.to));
+            const shownRanges = ranges.filter(inRange);
+            const shownSingles = singles.filter((sn) => !q || sn.includes(q));
+            const RANGE_LIMIT = 3, SINGLE_LIMIT = 5;
+            const visRanges = q || allRanges ? shownRanges : shownRanges.slice(0, RANGE_LIMIT);
+            const visSingles = q || allSingles ? shownSingles : shownSingles.slice(0, SINGLE_LIMIT);
+            const more = (open: boolean, total: number, toggle: () => void, key: string) => !q && total > 0 && (
+              <button type="button" onClick={toggle} className="w-full py-2.5 text-sm font-semibold text-primary">{open ? t("stockOpt2.showLess") : t(key, { count: total })}</button>);
+            return (
+              <>
+                <div className="sticky top-0 z-10 bg-card pb-3 -mb-3 space-y-3">
+                <div className="relative">
+                  <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("stockOpt2.searchSerial")} className="h-11 bg-muted/40 rounded-xl ps-9" />
                 </div>
-              ) : <div className="rounded-xl bg-card px-3 py-2 text-sm font-semibold text-foreground tabular-nums">{r.from}</div>}
-            </div>
-          ))}
+                <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
+                  {ranges.length > 0 && <span className="px-2.5 py-1 rounded-full border-[0.5px] bg-primary/10 border-primary/20 text-primary">{t("stockOpt2.rangesCount", { count: ranges.length })}</span>}
+                  {singles.length > 0 && <span className="px-2.5 py-1 rounded-full bg-muted text-muted-foreground">{t("stockOpt2.singlesCount", { count: singles.length })}</span>}
+                </div>
+                </div>
+                {visRanges.map((r) => (
+                  <div key={r.from} className="rounded-2xl bg-muted/50 p-3 space-y-2">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-semibold text-muted-foreground">{t("stockOpt2.rangeN", { n: ranges.indexOf(r) + 1 })}</span>
+                      <span className="px-2 py-0.5 rounded-full border-[0.5px] bg-primary/10 border-primary/20 text-primary font-semibold">{t("stockOpt2.pcs", { count: r.count })}</span>
+                    </div>
+                    <div className="rounded-xl bg-card divide-y divide-border/60 text-sm">
+                      <p className="flex items-center justify-between gap-3 px-3 py-2.5"><span className="text-muted-foreground text-xs">{t("stockOpt2.from")}</span><span className="font-semibold text-foreground tabular-nums break-all text-end">{r.from}</span></p>
+                      <p className="flex items-center justify-between gap-3 px-3 py-2.5"><span className="text-muted-foreground text-xs">{t("stockOpt2.to")}</span><span className="font-semibold text-foreground tabular-nums break-all text-end">{r.to}</span></p>
+                    </div>
+                  </div>
+                ))}
+                {more(allRanges, allRanges ? 1 : shownRanges.length - RANGE_LIMIT > 0 ? shownRanges.length : 0, () => setAllRanges((v) => !v), "stockOpt2.showAllRanges")}
+                {shownSingles.length > 0 && (
+                  <div className="rounded-2xl bg-muted/50 p-3 space-y-2">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-semibold text-muted-foreground">{t("stockOpt2.individualItems")}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-card text-muted-foreground font-semibold">{t("stockOpt2.pcs", { count: shownSingles.length })}</span>
+                    </div>
+                    <div className="rounded-xl bg-card divide-y divide-border/60">
+                      {visSingles.map((sn) => <p key={sn} className="px-3 py-2.5 text-sm font-semibold text-foreground tabular-nums">{sn}</p>)}
+                    </div>
+                    {more(allSingles, allSingles ? 1 : shownSingles.length > SINGLE_LIMIT ? shownSingles.length : 0, () => setAllSingles((v) => !v), "stockOpt2.showAllItems")}
+                  </div>
+                )}
+                {shownRanges.length === 0 && shownSingles.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{t("stockOpt2.noSerialMatch")}</p>}
+              </>
+            );
+          })()}
         </div>
       </DrawerContent>
     </Drawer>
