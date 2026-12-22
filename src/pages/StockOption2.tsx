@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { DateRange } from "react-day-picker";
-import { Boxes, Check, ChevronRight, Clock, Eye, FileText, Image as ImageIcon, MapPin, Minus, Plus, ScanLine, Search, SlidersHorizontal, Trash2, UploadCloud, User, X as XIcon } from "lucide-react";
+import { ArrowRight, Boxes, Check, ChevronRight, Coins, Package, Clock, Eye, FileText, Image as ImageIcon, MapPin, Minus, Plus, ScanLine, Search, SlidersHorizontal, Trash2, UploadCloud, User, X as XIcon } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import TagChips from "@/components/TagChips";
 import ConfirmMessageDrawer from "@/components/ConfirmMessageDrawer";
@@ -14,12 +14,13 @@ import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { PRODUCT_ICON } from "@/data/stockProductVisuals";
-import { DEMO_DESTINATIONS, PURCHASE_ORDER_PRODUCTS, type ProductId } from "@/data/purchaseOrdersStore";
+import { computeTotals, DEMO_DESTINATIONS, PRODUCT_CATEGORIES, PURCHASE_ORDER_PRODUCTS, type ProductId } from "@/data/purchaseOrdersStore";
 import {
   CHANNEL_MEMBERS, ROLE_FLOW, chainOrders, getChainOrder, resetChainOrders, saveChainOrder, statusLabelKey, updateChainOrder, visibleTo,
   type ChainLine, type ChainOrder, type ChainRole,
 } from "@/data/stockChainStore";
 import { cn } from "@/lib/utils";
+import RiyalSymbol from "@/components/RiyalSymbol";
 
 // Request/Push Stock "Option 2". One page serves every role (?role=dealer|tlPush|tl|rm|ss):
 //   dealer flow: Dealer ↔ Team Leader (tlPush)         chain flow: Team Leader (tl) → Regional Manager (rm) → Sales Support (ss)
@@ -88,6 +89,64 @@ const whoFor = (t: (k: string) => string, role: ChainRole, o: ChainOrder, base: 
   if (role === "dealer" && o.pushed) return t("stockOpt2.teamLeaderName");
   return base;
 };
+
+// Optional Payment Proof files + Description, for the requester (Create Order) and each approver (View Order).
+const ProofAndNote = ({ proofs, onProofs, note, onNote }: { proofs: string[]; onProofs: (files: string[]) => void; note: string; onNote: (v: string) => void }) => {
+  const { t } = useTranslation();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const optional = <span className="font-normal text-muted-foreground"> {t("stockOpt2.optional")}</span>;
+  return (
+    <>
+      <p className="text-sm font-semibold text-foreground pt-2 px-1">{t("stockOpt2.paymentProof")}{optional}</p>
+      <div className="rounded-2xl bg-card shadow-sm p-3 space-y-2">
+        <ProofFiles files={proofs} onRemove={(i) => onProofs(proofs.filter((_, j) => j !== i))} />
+        <button type="button" onClick={() => fileRef.current?.click()} className="w-full rounded-xl border border-dashed border-border py-6 flex flex-col items-center gap-1 text-xs text-muted-foreground">
+          <UploadCloud className="w-5 h-5 text-primary" /> {t("stockOpt2.uploadFiles")}
+        </button>
+        <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden
+          onChange={(e) => { const names = Array.from(e.target.files ?? []).map((f) => f.name); if (names.length) onProofs([...proofs, ...names]); e.target.value = ""; }} />
+      </div>
+      <p className="text-sm font-semibold text-foreground pt-2 px-1">{t("stockOpt2.description")}{optional}</p>
+      <Textarea value={note} onChange={(e) => onNote(e.target.value)} placeholder={t("purchaseOrders.writeHere")} className="rounded-2xl bg-card min-h-[90px]" />
+    </>
+  );
+};
+
+// Uploaded proof files; a trash button on each when onRemove is given.
+const ProofFiles = ({ files, onRemove }: { files: string[]; onRemove?: (i: number) => void }) => {
+  const { t } = useTranslation();
+  return (
+    <>
+      {files.map((f, i) => (
+        <div key={f + i} className="flex items-center justify-between rounded-lg border border-dashed border-border px-3 py-2.5 text-sm text-foreground">
+          <span className="flex items-center gap-2 min-w-0">{/\.(png|jpe?g)$/i.test(f) ? <ImageIcon className="w-4 h-4 text-muted-foreground shrink-0" /> : <FileText className="w-4 h-4 text-muted-foreground shrink-0" />}<span className="truncate">{f}</span></span>
+          <span className="flex items-center gap-3 shrink-0">
+            <Eye className="w-4 h-4 text-primary" />
+            {onRemove && <button type="button" aria-label={t("stockOpt2.remove")} onClick={() => onRemove(i)}><Trash2 className="w-4 h-4 text-primary" /></button>}
+          </span>
+        </div>
+      ))}
+    </>
+  );
+};
+
+const unitPrice = (id: ProductId) => PURCHASE_ORDER_PRODUCTS.find((p) => p.id === id)?.price ?? 0;
+const money = (n: number) => <span className="whitespace-nowrap"><RiyalSymbol /> {n.toFixed(2)}</span>;
+
+// Untaxed amount, tax and total for the order lines (same summary as Core's View Order).
+const Totals = ({ lines }: { lines: { productId: ProductId; qty: number }[] }) => {
+  const { t } = useTranslation();
+  const { untaxed, tax, total } = computeTotals(lines);
+  return (
+    <div className="rounded-2xl bg-card shadow-sm px-4 divide-y divide-border/60 text-sm">
+      <div className="flex justify-between py-3"><span className="text-muted-foreground">{t("purchaseOrders.untaxedAmount")}</span><span className="font-semibold text-foreground tabular-nums">{money(untaxed)}</span></div>
+      <div className="flex justify-between py-3"><span className="text-muted-foreground">{t("purchaseOrders.tax")}</span><span className="font-semibold text-foreground tabular-nums">{money(tax)}</span></div>
+      <div className="flex justify-between py-3 font-bold text-primary"><span>{t("purchaseOrders.total")}</span><span className="tabular-nums">{money(total)}</span></div>
+    </div>
+  );
+};
+
+const ROLE_LABEL: Record<ChainRole, string> = { dealer: "home.roleDealer", tlPush: "home.roleTl", tl: "home.roleTl", rm: "home.roleRm", ss: "home.roleSs" };
 
 const CloseButton = ({ onClick }: { onClick: () => void }) => {
   const { t } = useTranslation();
@@ -303,6 +362,10 @@ const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string
   const [confirm, setConfirm] = useState(false);
   const [success, setSuccess] = useState(false);
   const total = Object.values(qtys).reduce((a, b) => a + b, 0);
+  // Product tabs: "all" shows every group under its title; a group tab shows only that group.
+  const [catTab, setCatTab] = useState<string>("all");
+  const [proofs, setProofs] = useState<string[]>(() => existing?.proofs ?? []);
+  const [note, setNote] = useState(() => existing?.notes?.find((n) => n.role === role)?.text ?? "");
   const setQty = (pid: string, n: number, max: number) => setQtys((q) => ({ ...q, [pid]: Math.max(0, Math.min(n, max)) }));
   // Location lists places; Request From lists member names.
   const pickOptions = useMemo(() => (pick === "destination" ? members : DEMO_DESTINATIONS).filter((d) => d.toLowerCase().includes(search.trim().toLowerCase())), [pick, members, search]);
@@ -312,7 +375,8 @@ const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string
 
   const submit = () => {
     const ls = Object.entries(qtys).filter(([, n]) => n > 0).map(([productId, qty]) => ({ productId: productId as ProductId, qty }));
-    saveChainOrder(ROLE_FLOW[role], location, destination, ls, id, isPush ? { member } : undefined);
+    saveChainOrder(ROLE_FLOW[role], location, destination, ls, id, isPush ? { member } : undefined,
+      { proofs, notes: [...(existing?.notes ?? []).filter((n) => n.role !== role), ...(note.trim() ? [{ role, text: note.trim() }] : [])] });
     setConfirm(false);
     setSuccess(true);
   };
@@ -369,35 +433,58 @@ const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string
           </button>
         </div>
       )}
-      {PURCHASE_ORDER_PRODUCTS.map((p) => {
-        const Icon = PRODUCT_ICON[p.id];
-        const qty = qtys[p.id] ?? 0;
+      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pt-1" role="tablist">
+        {["all", ...PRODUCT_CATEGORIES.map((c) => c.id)].map((id) => {
+          const picked = (id === "all" ? PRODUCT_CATEGORIES.flatMap((c) => c.products) : PRODUCT_CATEGORIES.find((c) => c.id === id)!.products).reduce((n, pid) => n + (qtys[pid] ?? 0), 0);
+          return (
+            <button key={id} type="button" role="tab" aria-selected={catTab === id} onClick={() => setCatTab(id)}
+              className={cn("shrink-0 h-9 px-4 rounded-full text-sm font-medium flex items-center gap-1.5 transition", catTab === id ? "border-[0.5px] bg-primary/10 border-primary/20 text-primary" : "bg-card border border-border text-muted-foreground")}>
+              {t(id === "all" ? "stockOpt2.category.all" : `stockOpt2.category.${id}`)}
+              {picked > 0 && <span className="min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">{picked}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {PRODUCT_CATEGORIES.filter((c) => catTab === "all" || c.id === catTab).map((c) => {
         return (
-          <div key={p.id} className="bg-card rounded-2xl p-4 shadow-sm space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center shrink-0"><Icon className="w-5 h-5 text-primary" /></div>
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-foreground">{productName(t, p.id)}</p>
-                {isPush ? (
-                  <>
-                    <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Boxes className="w-3 h-3 text-primary" /> {t("stockOpt2.dealerStock", { count: 25 })}</p>
-                    <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Boxes className="w-3 h-3 text-primary" /> {t("stockOpt2.myStock", { count: p.availableStocks })}</p>
-                  </>
-                ) : (
-                  <p className="text-[11px] text-primary font-semibold flex items-center gap-1"><Boxes className="w-3 h-3" /> {t("purchaseOrders.availableStocks", { count: p.availableStocks })}</p>
-                )}
-              </div>
-            </div>
-            <div className="flex items-center h-11 rounded-full bg-card border border-border overflow-hidden">
-              <button type="button" disabled={qty <= 0} onClick={() => setQty(p.id, qty - 1, p.availableStocks)} className="flex-1 h-full flex items-center justify-center text-primary bg-primary/10 disabled:opacity-40"><Minus className="w-4 h-4" /></button>
-              <input type="text" inputMode="numeric" value={qty === 0 ? "" : String(qty)} placeholder="0" aria-label={productName(t, p.id)}
-                onChange={(e) => setQty(p.id, parseInt(e.target.value.replace(/\D/g, "") || "0", 10), p.availableStocks)}
-                className="flex-1 h-full bg-card text-center text-sm font-bold text-foreground outline-none" />
-              <button type="button" disabled={qty >= p.availableStocks} onClick={() => setQty(p.id, qty + 1, p.availableStocks)} className="flex-1 h-full flex items-center justify-center text-primary bg-primary/10 disabled:opacity-40"><Plus className="w-4 h-4" /></button>
-            </div>
-          </div>
+          <section key={c.id} className="space-y-3 pt-2">
+            {catTab === "all" && <h2 className="text-sm font-semibold text-foreground px-1">{t(`stockOpt2.category.${c.id}`)}</h2>}
+              {c.products.map((id) => {
+                const p = PURCHASE_ORDER_PRODUCTS.find((x) => x.id === id)!;
+                const Icon = PRODUCT_ICON[p.id];
+                const qty = qtys[p.id] ?? 0;
+              return (
+                <div key={p.id} className="bg-card rounded-2xl p-4 shadow-sm space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center shrink-0"><Icon className="w-5 h-5 text-primary" /></div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-foreground">{productName(t, p.id)}</p>
+                      <p className="text-[11px] text-muted-foreground tabular-nums">{money(p.price)} {t("stockOpt2.perPiece")}</p>
+                      {isPush ? (
+                        <>
+                          <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Boxes className="w-3 h-3 text-primary" /> {t("stockOpt2.dealerStock", { count: 25 })}</p>
+                          <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Boxes className="w-3 h-3 text-primary" /> {t("stockOpt2.myStock", { count: p.availableStocks })}</p>
+                        </>
+                      ) : (
+                        <p className="text-[11px] text-primary font-semibold flex items-center gap-1"><Boxes className="w-3 h-3" /> {t("purchaseOrders.availableStocks", { count: p.availableStocks })}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center h-11 rounded-full bg-card border border-border overflow-hidden">
+                    <button type="button" disabled={qty <= 0} onClick={() => setQty(p.id, qty - 1, p.availableStocks)} className="flex-1 h-full flex items-center justify-center text-primary bg-primary/10 disabled:opacity-40"><Minus className="w-4 h-4" /></button>
+                    <input type="text" inputMode="numeric" value={qty === 0 ? "" : String(qty)} placeholder="0" aria-label={productName(t, p.id)}
+                      onChange={(e) => setQty(p.id, parseInt(e.target.value.replace(/\D/g, "") || "0", 10), p.availableStocks)}
+                      className="flex-1 h-full bg-card text-center text-sm font-bold text-foreground outline-none" />
+                    <button type="button" disabled={qty >= p.availableStocks} onClick={() => setQty(p.id, qty + 1, p.availableStocks)} className="flex-1 h-full flex items-center justify-center text-primary bg-primary/10 disabled:opacity-40"><Plus className="w-4 h-4" /></button>
+                  </div>
+                </div>
+              );
+              })}
+          </section>
         );
       })}
+      {total > 0 && <Totals lines={Object.entries(qtys).map(([productId, qty]) => ({ productId: productId as ProductId, qty }))} />}
+      <ProofAndNote proofs={proofs} onProofs={setProofs} note={note} onNote={setNote} />
       <div className="fixed bottom-0 start-0 end-0 z-40 bg-background border-t border-border px-4 py-3">
         <Button disabled={!location || (asksRequestFrom && !destination) || total === 0 || (isPush && !member)} onClick={() => setConfirm(true)} className="w-full h-12 rounded-full text-base">{t(isEdit ? "purchaseOrders.save" : "stockOpt2.submitOrder")}</Button>
       </div>
@@ -440,7 +527,21 @@ const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string
 
 // ------------------------------------------------------------------ serial numbers (scan / view)
 
-// Read-only list of the serial numbers scanned for one product.
+// Groups scanned serials into runs of consecutive numbers (…1000, …1001 … …1009 → one run).
+const toRuns = (serials: string[]) => {
+  const runs: { from: string; to: string; count: number }[] = [];
+  let prev: RegExpMatchArray | null = null;
+  for (const sn of serials) {
+    const m = sn.match(/^(.*?)(\d+)$/);
+    const last = runs[runs.length - 1];
+    if (last && m && prev && m[1] === prev[1] && Number(m[2]) === Number(prev[2]) + 1) { last.to = sn; last.count++; }
+    else runs.push({ from: sn, to: sn, count: 1 });
+    prev = m;
+  }
+  return runs;
+};
+
+// Scanned serials for one product, shown as From → To ranges instead of one row per serial.
 const SerialSheet = ({ onClose, orderId, productId }: { onClose: () => void; orderId: string; productId: ProductId }) => {
   const { t } = useTranslation();
   const line = getChainOrder(orderId)?.lines.find((l) => l.productId === productId);
@@ -455,7 +556,21 @@ const SerialSheet = ({ onClose, orderId, productId }: { onClose: () => void; ord
         </DrawerHeader>
         <div className="px-4 pb-6 space-y-2 overflow-y-auto">
           {line.serials.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{t("stockOpt2.noSerials")}</p>}
-          {line.serials.map((s) => <div key={s} className="rounded-xl bg-muted/50 px-3 py-2.5 text-sm text-foreground tabular-nums">{s}</div>)}
+          {toRuns(line.serials).map((r, i) => (
+            <div key={r.from} className="rounded-2xl bg-muted/50 p-3 space-y-2">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-semibold text-muted-foreground">{r.count > 1 ? t("stockOpt2.rangeN", { n: i + 1 }) : t("stockOpt2.singleItem")}</span>
+                <span className="px-2 py-0.5 rounded-full border-[0.5px] bg-primary/10 border-primary/20 text-primary font-semibold">{t("stockOpt2.pcs", { count: r.count })}</span>
+              </div>
+              {r.count > 1 ? (
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 min-w-0 rounded-xl bg-card px-3 py-2"><p className="text-[10px] text-muted-foreground">{t("stockOpt2.from")}</p><p className="text-sm font-semibold text-foreground tabular-nums truncate">{r.from}</p></div>
+                  <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0 rtl:rotate-180" />
+                  <div className="flex-1 min-w-0 rounded-xl bg-card px-3 py-2"><p className="text-[10px] text-muted-foreground">{t("stockOpt2.to")}</p><p className="text-sm font-semibold text-foreground tabular-nums truncate">{r.to}</p></div>
+                </div>
+              ) : <div className="rounded-xl bg-card px-3 py-2 text-sm font-semibold text-foreground tabular-nums">{r.from}</div>}
+            </div>
+          ))}
         </div>
       </DrawerContent>
     </Drawer>
@@ -476,12 +591,13 @@ const View = ({ role, id, onChanged }: { role: ChainRole; id: string; onChanged:
   const [remark, setRemark] = useState("");
   const [tracking, setTracking] = useState("");
   const [serialFor, setSerialFor] = useState<ProductId | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const requester = whoFor(t, role, o, useRequester(role));
   const s = o.status;
 
-  const canUpload = role === "rm" && s === "pendingApproval";
-  const showProof = o.proofs.length > 0 || canUpload;
+  // Approver steps: each approver may add an optional payment proof and description.
+  const canUpload = (role === "rm" && s === "pendingApproval") || (role === "ss" && s === "orderPending") || (role === "tlPush" && s === "awaitingApproval");
+  const [note, setNote] = useState("");
+  const notes = o.notes ?? [];
   const scanning = role === "tlPush" && s === "awaitingScanning";
   const allScanned = o.lines.every((l) => l.serials.length >= l.qty);
   const needsReason = action === "reject" || action === "cancel";
@@ -500,7 +616,9 @@ const View = ({ role, id, onChanged }: { role: ChainRole; id: string; onChanged:
       cancel: { status: "cancelled", reason },
       reject: { status: "rejected", rejectedBy: role === "ss" ? "ss" : role === "rm" ? "rm" : undefined, reason },
     };
-    updateChainOrder(id, patch[action!]);
+    const added = (action === "approve" || action === "confirm") && note.trim() ? { notes: [...notes, { role, text: note.trim() }] } : {};
+    updateChainOrder(id, { ...patch[action!], ...added });
+    setNote("");
     if (action === "approve" || action === "confirm") setSucceeded(action);
     setAction(null); setReasonKey(""); setRemark("");
     onChanged();
@@ -520,7 +638,7 @@ const View = ({ role, id, onChanged }: { role: ChainRole; id: string; onChanged:
 
   // One pinned footer per (role, status); the delivery panel pins its own.
   let footer: React.ReactNode = null;
-  if (role === "rm" && s === "pendingApproval") footer = <>{primary(t("purchaseOrders.approve"), "approve", o.proofs.length === 0)}<div className="flex">{link(t("stockOpt2.reject"), "reject")}</div></>;
+  if (role === "rm" && s === "pendingApproval") footer = <>{primary(t("purchaseOrders.approve"), "approve")}<div className="flex">{link(t("stockOpt2.reject"), "reject")}</div></>;
   else if (role === "rm" && s === "orderPlaced") footer = primary(t("stockOpt2.makeDeliver"), "submit", !tracking.trim());
   else if (role === "ss" && s === "orderPending") footer = <>{primary(t("stockOpt2.confirm"), "confirm")}<div className="flex">{link(t("stockOpt2.reject"), "reject")}</div></>;
   else if ((role === "tl" || role === "dealer") && (s === "pendingApproval" || s === "awaitingApproval")) footer = primary(t("purchaseOrders.cancelOrder"), "cancel");
@@ -557,7 +675,10 @@ const View = ({ role, id, onChanged }: { role: ChainRole; id: string; onChanged:
             <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center shrink-0"><Icon className="w-5 h-5 text-primary" /></div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-foreground">{l.label ?? productName(t, l.productId)}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">{t("stockOpt2.pcs", { count: l.qty })}</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-3">
+                <span className="flex items-center gap-1"><Package className="w-3.5 h-3.5 text-primary" />{t("stockOpt2.pcs", { count: l.qty })}</span>
+                <span className="flex items-center gap-1 tabular-nums"><Coins className="w-3.5 h-3.5 text-primary" />{money(l.qty * unitPrice(l.productId))}</span>
+              </p>
             </div>
             {scanning && (
               <div className="flex items-center gap-2 shrink-0">
@@ -574,28 +695,26 @@ const View = ({ role, id, onChanged }: { role: ChainRole; id: string; onChanged:
         );
       })}
 
-      {showProof && (
+      <Totals lines={o.lines} />
+
+      {canUpload ? (
+        <ProofAndNote proofs={o.proofs} onProofs={(proofs) => { updateChainOrder(id, { proofs }); onChanged(); }} note={note} onNote={setNote} />
+      ) : o.proofs.length > 0 && (
         <>
           <p className="text-sm font-semibold text-foreground pt-2 px-1">{t("stockOpt2.paymentProof")}</p>
-          <div className="rounded-2xl bg-card shadow-sm p-3 space-y-2">
-            {o.proofs.map((f, i) => (
-              <div key={f + i} className="flex items-center justify-between rounded-lg border border-dashed border-border px-3 py-2.5 text-sm text-foreground">
-                <span className="flex items-center gap-2 min-w-0">{/\.(png|jpe?g)$/i.test(f) ? <ImageIcon className="w-4 h-4 text-muted-foreground shrink-0" /> : <FileText className="w-4 h-4 text-muted-foreground shrink-0" />}<span className="truncate">{f}</span></span>
-                <span className="flex items-center gap-3 shrink-0">
-                  <Eye className="w-4 h-4 text-primary" />
-                  {canUpload && <button type="button" aria-label={t("stockOpt2.remove")} onClick={() => { updateChainOrder(id, { proofs: o.proofs.filter((_, j) => j !== i) }); onChanged(); }}><Trash2 className="w-4 h-4 text-primary" /></button>}
-                </span>
+          <div className="rounded-2xl bg-card shadow-sm p-3 space-y-2"><ProofFiles files={o.proofs} /></div>
+        </>
+      )}
+      {notes.length > 0 && (
+        <>
+          <p className="text-sm font-semibold text-foreground pt-2 px-1">{t("stockOpt2.descriptions")}</p>
+          <div className="rounded-2xl bg-card shadow-sm p-4 space-y-3">
+            {notes.map((n, i) => (
+              <div key={i} className="space-y-0.5">
+                <p className="text-[11px] font-semibold text-muted-foreground">{t(ROLE_LABEL[n.role])}</p>
+                <p className="text-sm text-foreground whitespace-pre-line">{n.text}</p>
               </div>
             ))}
-            {canUpload && (
-              <>
-                <button type="button" onClick={() => fileRef.current?.click()} className="w-full rounded-xl border border-dashed border-border py-6 flex flex-col items-center gap-1 text-xs text-muted-foreground">
-                  <UploadCloud className="w-5 h-5 text-primary" /> {t("stockOpt2.uploadFiles")}
-                </button>
-                <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden
-                  onChange={(e) => { const names = Array.from(e.target.files ?? []).map((f) => f.name); if (names.length) { updateChainOrder(id, { proofs: [...o.proofs, ...names] }); onChanged(); } e.target.value = ""; }} />
-              </>
-            )}
           </div>
         </>
       )}
@@ -613,9 +732,8 @@ const View = ({ role, id, onChanged }: { role: ChainRole; id: string; onChanged:
         <DeliveryActions
           onConfirm={() => { updateChainOrder(id, { status: "received" }); onChanged(); }}
           onReportIssue={() => navigate("/tickets/new", { state: { orderId: id } })}
-          onReject={() => setAction("reject")}
-          // Team Leader: signature and terms hidden per request
-          withSignature={role !== "tl"}
+          // No Reject Order and no signature on receipt (KSA team request); Team Leader also skips the terms.
+          withSignature={false}
           withTerms={role !== "tl"}
         />
       )}

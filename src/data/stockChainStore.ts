@@ -33,6 +33,8 @@ export interface ChainOrder {
   dateObj: Date;
   lines: ChainLine[];
   proofs: string[];
+  /** Optional description each person added when creating or approving the order. */
+  notes?: { role: ChainRole; text: string }[];
   trackingId?: string;
   reason?: string;
   rejectedBy?: "rm" | "ss";
@@ -133,13 +135,13 @@ export const updateChainOrder = (id: string, patch: Partial<ChainOrder>) => {
 };
 
 // Create a new order, or replace the location, destination and quantities of an existing one (Edit).
-export const saveChainOrder = (flow: Flow, location: string, destination: string, qtys: { productId: ProductId; qty: number }[], id?: string, push?: { member: string }) => {
+export const saveChainOrder = (flow: Flow, location: string, destination: string, qtys: { productId: ProductId; qty: number }[], id?: string, push?: { member: string }, extra?: { proofs: string[]; notes: ChainOrder["notes"] }) => {
   const ls: ChainLine[] = qtys.map((q) => ({ ...q, serials: [] }));
-  if (id) return updateChainOrder(id, { location, destination, lines: ls });
+  if (id) return updateChainOrder(id, { location, destination, lines: ls, ...extra });
   const now = new Date();
   const next = Math.max(...chainOrders.map((o) => Number(o.id)), 3515165700) + 1;
   // A pushed order skips Awaiting Approval: the Team Leader already decided, so it goes straight to scanning.
   const status: ChainStatus = push ? "awaitingScanning" : flow === "dealer" ? "awaitingApproval" : "pendingApproval";
-  chainOrders.unshift({ id: String(next), flow, status, location, destination, date: fmt(now), dateObj: now, lines: ls, proofs: [], ...(push ? { pushed: true, member: push.member } : {}) });
+  chainOrders.unshift({ id: String(next), flow, status, location, destination, date: fmt(now), dateObj: now, lines: ls, proofs: [], ...extra, ...(push ? { pushed: true, member: push.member } : {}) });
   persist();
 };

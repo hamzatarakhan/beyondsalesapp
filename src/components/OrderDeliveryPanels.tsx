@@ -17,7 +17,8 @@ export const DeliveryActions = ({
 }: {
   onConfirm: () => void;
   onReportIssue: () => void;
-  onReject: () => void;
+  /** Leave out to hide Reject Order. */
+  onReject?: () => void;
   /** false hides the signature box (and drops it from Confirm Receipt), e.g. for the Team Leader. */
   withSignature?: boolean;
   /** false hides the terms checkbox (and drops it from Confirm Receipt). */
@@ -60,9 +61,9 @@ export const DeliveryActions = ({
         <button type="button" onClick={onReportIssue} className="w-full h-12 rounded-full border-[0.5px] border-primary/10 bg-primary/15 text-foreground font-semibold text-sm">
           {t("salesOrders.delivery.reportIssue")}
         </button>
-        <button type="button" onClick={onReject} className="w-full text-center text-sm font-semibold text-primary">
+        {onReject && <button type="button" onClick={onReject} className="w-full text-center text-sm font-semibold text-primary">
           {t("salesOrders.delivery.rejectOrder")}
-        </button>
+        </button>}
       </div>
 
       <SignaturePadSheet open={padOpen} title={t("salesOrders.delivery.dealerSignature")} initial={signature} onClose={() => setPadOpen(false)} onSave={(d) => { setSignature(d); setPadOpen(false); }} />

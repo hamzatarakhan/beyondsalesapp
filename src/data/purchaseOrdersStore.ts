@@ -39,6 +39,13 @@ export const PURCHASE_ORDER_PRODUCTS: PurchaseOrderProduct[] = [
   { id: "fingerprint", nameKey: "fingerprint", availableStocks: 100, price: 12 },
 ];
 
+// Product groups for the order forms: each group lists its products in display order.
+export const PRODUCT_CATEGORIES: { id: "sims" | "vouchers" | "devices"; products: ProductId[] }[] = [
+  { id: "sims", products: ["vmSim"] },
+  { id: "vouchers", products: ["voucher10", "voucher20", "voucher50", "voucher100", "digitalVoucher"] },
+  { id: "devices", products: ["router1", "router2", "router3", "fingerprint"] },
+];
+
 export const DEMO_DESTINATIONS = ["Riyadh Main Warehouse", "Jeddah Branch", "Dammam Branch", "Mecca Branch", "Medina Branch", "Khobar Branch"];
 
 const VAT_RATE = 0.15;

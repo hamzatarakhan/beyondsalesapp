@@ -2902,6 +2902,7 @@
     "swipeHint": "Swipe to see earlier months"
   },
   "stockOpt2": {
+    "category": {"all": "All", "sims": "SIM Cards", "vouchers": "Vouchers", "devices": "Devices"},
     "dealerCode": "Dealer Code: {{code}}",
     "or": "or",
     "tapScan": "Tap to open camera scan",
@@ -2943,6 +2944,14 @@
     "orderId": "Order ID",
     "shippingTo": "Shipping to",
     "pcs": "{{count}} PCS",
+    "optional": "(Optional)",
+    "description": "Description",
+    "descriptions": "Descriptions",
+    "perPiece": "/ piece",
+    "from": "From",
+    "to": "To",
+    "rangeN": "Range {{n}}",
+    "singleItem": "Single item",
     "paymentProof": "Payment Proof",
     "uploadFiles": "Upload your files here",
     "remove": "Remove file",

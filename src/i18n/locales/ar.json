@@ -2829,6 +2829,7 @@
     "swipeHint": "اسحب لعرض الأشهر السابقة"
   },
   "stockOpt2": {
+    "category": {"all": "الكل", "sims": "الشرائح", "vouchers": "القسائم", "devices": "الأجهزة"},
     "dealerCode": "رمز الموزع: {{code}}",
     "or": "أو",
     "tapScan": "اضغط لفتح مسح الكاميرا",
@@ -2870,6 +2871,14 @@
     "orderId": "رقم الطلب",
     "shippingTo": "الشحن إلى",
     "pcs": "{{count}} قطعة",
+    "optional": "(اختياري)",
+    "description": "الوصف",
+    "descriptions": "الأوصاف",
+    "perPiece": "/ القطعة",
+    "from": "من",
+    "to": "إلى",
+    "rangeN": "النطاق {{n}}",
+    "singleItem": "قطعة منفردة",
     "paymentProof": "إثبات الدفع",
     "uploadFiles": "ارفع ملفاتك هنا",
     "remove": "إزالة الملف",
