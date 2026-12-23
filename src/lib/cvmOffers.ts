@@ -21,8 +21,20 @@ export interface CvmBenefit { kind: CvmBenefitKind; amount: string; days?: numbe
 export const benefitTerm = (b: CvmBenefit) =>
   b.renewals ? { key: "benefitRenewals", n: b.renewals } : b.days ? { key: "benefitDays", n: b.days } : null;
 
+/** Benefits as CVM sends them: one free-text line per offer, in English and Arabic (prototype samples). */
+const CVM_TEXT = {
+  tv: { en: "STC TV Free Content for 30 Days", ar: "محتوى STC TV مجاني لمدة 30 يومًا" },
+  data: { en: "+2 GB Data for 3 Days", ar: "+2 جيجابايت بيانات لمدة 3 أيام" },
+  local: { en: "+200 Local Minutes for 5 Days", ar: "+200 دقيقة محلية لمدة 5 أيام" },
+  flexi: { en: "+100 Flexi Minutes for 3 Days", ar: "+100 دقيقة مرنة لمدة 3 أيام" },
+  social: { en: "+2 GB Social Data for 3 Days", ar: "+2 جيجابايت بيانات تواصل اجتماعي لمدة 3 أيام" },
+  combo: { en: "+2 GB Data and +200 Local Minutes for 3 Days", ar: "+2 جيجابايت بيانات و+200 دقيقة محلية لمدة 3 أيام" },
+};
+
 export type CvmOffer = {
   id: string;
+  /** CVM free-text benefit (Customer Offers 3 shows this instead of the benefit points). */
+  benefitText?: { en: string; ar: string };
   validUntil: string;
   /** Prototype: the first attempt to apply the offer fails. */
   failsOptIn?: boolean;
@@ -73,17 +85,17 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
     status: "active",
     planName: "Baqah 100",
     offers: [
-      { id: "R-1", kind: "recharge", rule: "exact", minAmount: 50, validUntil: validInDays(2), benefits: [{ kind: "data", amount: "5 GB", days: 3 }, { kind: "idd", amount: "100", days: 30 }] },
-      { id: "R-2", kind: "recharge", rule: "range", minAmount: 100, maxAmount: 199, validUntil: validInDays(3), benefits: [{ kind: "cashback", amount: "15" }] },
-      { id: "R-3", kind: "recharge", rule: "any", minAmount: 0, validUntil: validInDays(4), benefits: [{ kind: "minutes", amount: "30", days: 7 }] },
-      { id: "R-4", kind: "recharge", rule: "exact", goneOnAccept: "expired", minAmount: 200, validUntil: validInDays(5), benefits: [{ kind: "data", amount: "10 GB", days: 7 }] },
+      { id: "R-1", benefitText: CVM_TEXT.data, kind: "recharge", rule: "exact", minAmount: 50, validUntil: validInDays(2), benefits: [{ kind: "data", amount: "5 GB", days: 3 }, { kind: "idd", amount: "100", days: 30 }] },
+      { id: "R-2", benefitText: CVM_TEXT.local, kind: "recharge", rule: "range", minAmount: 100, maxAmount: 199, validUntil: validInDays(3), benefits: [{ kind: "cashback", amount: "15" }] },
+      { id: "R-3", benefitText: CVM_TEXT.flexi, kind: "recharge", rule: "any", minAmount: 0, validUntil: validInDays(4), benefits: [{ kind: "minutes", amount: "30", days: 7 }] },
+      { id: "R-4", benefitText: CVM_TEXT.social, kind: "recharge", rule: "exact", goneOnAccept: "expired", minAmount: 200, validUntil: validInDays(5), benefits: [{ kind: "data", amount: "10 GB", days: 7 }] },
       { id: "B-1", kind: "btl", planTitle: "Baqah 70", price: 70, validUntil: validInDays(2) },
       { id: "B-2", kind: "btl", planTitle: "Baqah Flex 60", price: 60, failsOptIn: true, validUntil: validInDays(3) },
-      { id: "C-1", kind: "changePlan", planTitle: "Baqah 150", validUntil: validInDays(4), benefits: [{ kind: "data", amount: "20 GB", renewals: 3 }, { kind: "social", amount: "10 GB", days: 30 }, { kind: "discount", amount: "10" }] },
-      { id: "C-2", kind: "changePlan", planTitle: "Baqah 100", renew: true, validUntil: validInDays(5), benefits: [{ kind: "minutes", amount: "500", days: 7 }] },
-      { id: "D-1", kind: "direct", validUntil: validInDays(2), benefits: [{ kind: "social", amount: "2 GB", days: 7 }] },
-      { id: "D-3", kind: "direct", validUntil: validInDays(4), benefits: [{ kind: "content", amount: "STC TV", days: 30 }, { kind: "whatsapp", amount: "2 GB", days: 7 }, { kind: "flexi", amount: "60", days: 30 }] },
-      { id: "D-2", kind: "direct", failsOptIn: true, validUntil: validInDays(3), benefits: [{ kind: "idd", amount: "30", days: 30 }] },
+      { id: "C-1", benefitText: CVM_TEXT.combo, kind: "changePlan", planTitle: "Baqah 150", validUntil: validInDays(4), benefits: [{ kind: "data", amount: "20 GB", renewals: 3 }, { kind: "social", amount: "10 GB", days: 30 }, { kind: "discount", amount: "10" }] },
+      { id: "C-2", benefitText: CVM_TEXT.tv, kind: "changePlan", planTitle: "Baqah 100", renew: true, validUntil: validInDays(5), benefits: [{ kind: "minutes", amount: "500", days: 7 }] },
+      { id: "D-1", benefitText: CVM_TEXT.social, kind: "direct", validUntil: validInDays(2), benefits: [{ kind: "social", amount: "2 GB", days: 7 }] },
+      { id: "D-3", benefitText: CVM_TEXT.tv, kind: "direct", validUntil: validInDays(4), benefits: [{ kind: "content", amount: "STC TV", days: 30 }, { kind: "whatsapp", amount: "2 GB", days: 7 }, { kind: "flexi", amount: "60", days: 30 }] },
+      { id: "D-2", benefitText: CVM_TEXT.local, kind: "direct", failsOptIn: true, validUntil: validInDays(3), benefits: [{ kind: "idd", amount: "30", days: 30 }] },
       { id: "M-120A", kind: "migration", planTitle: "Switch Postpaid 120", discountPct: 10, months: 6, validUntil: validInDays(4) },
       { id: "M-150B", kind: "migration", planTitle: "Switch Postpaid 150", discountPct: 20, months: 3, validUntil: validInDays(3) },
       { id: "M-180A", kind: "migration", planTitle: "Switch Postpaid 180", discountPct: 10, months: 6, validUntil: validInDays(4) },
@@ -103,7 +115,7 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
       { id: "RT-1", kind: "retention", planPrice: 120, discountPct: 20, months: 3, validUntil: validInDays(4) },
       { id: "RT-2", kind: "retention", planPrice: 120, discountPct: 50, months: 4, validUntil: validInDays(5) },
       { id: "RT-3", kind: "retention", planPrice: 120, discountPct: 70, months: 6, validUntil: validInDays(2) },
-      { id: "P-1", kind: "postpaidPlan", planTitle: "Switch Postpaid 150", validUntil: validInDays(3), benefits: [{ kind: "data", amount: "10 GB", days: 7 }, { kind: "discount", amount: "15" }] },
+      { id: "P-1", benefitText: CVM_TEXT.combo, kind: "postpaidPlan", planTitle: "Switch Postpaid 150", validUntil: validInDays(3), benefits: [{ kind: "data", amount: "10 GB", days: 7 }, { kind: "discount", amount: "15" }] },
       { id: "BP-1", kind: "billFull", discountPct: 20, months: 3, planPrice: 120, validUntil: validInDays(4) },
       { id: "BP-2", kind: "billWaiver", payPct: 70, validUntil: validInDays(5) },
       { id: "BP-3", kind: "billWaiverDiscount", payPct: 80, discountPct: 10, months: 2, planPrice: 120, validUntil: validInDays(2) },
@@ -118,9 +130,9 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
     status: "active",
     planName: "Bundleha 45GB",
     offers: [
-      { id: "FR-1", kind: "recharge", rule: "range", minAmount: 30, maxAmount: 99, validUntil: validInDays(3), benefits: [{ kind: "data", amount: "10 GB", days: 7 }] },
-      { id: "FC-1", kind: "changePlan", planTitle: "Bundleha 55GB", validUntil: validInDays(4), benefits: [{ kind: "data", amount: "5 GB", renewals: 2 }, { kind: "discount", amount: "10" }] },
-      { id: "FD-1", kind: "direct", validUntil: validInDays(5), benefits: [{ kind: "social", amount: "1 GB", days: 7 }] },
+      { id: "FR-1", benefitText: CVM_TEXT.data, kind: "recharge", rule: "range", minAmount: 30, maxAmount: 99, validUntil: validInDays(3), benefits: [{ kind: "data", amount: "10 GB", days: 7 }] },
+      { id: "FC-1", benefitText: CVM_TEXT.combo, kind: "changePlan", planTitle: "Bundleha 55GB", validUntil: validInDays(4), benefits: [{ kind: "data", amount: "5 GB", renewals: 2 }, { kind: "discount", amount: "10" }] },
+      { id: "FD-1", benefitText: CVM_TEXT.social, kind: "direct", validUntil: validInDays(5), benefits: [{ kind: "social", amount: "1 GB", days: 7 }] },
     ],
   },
   // FRiENDi customer with three plans active at once ("Current Plans").
@@ -132,9 +144,9 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
     planName: "Bundleha 45GB",
     otherPlans: ["Bundleha 20GB", "Bundleha Flexi 20"],
     offers: [
-      { id: "FR-2", kind: "recharge", rule: "range", minAmount: 30, maxAmount: 99, validUntil: validInDays(3), benefits: [{ kind: "data", amount: "10 GB", days: 7 }] },
-      { id: "FC-2", kind: "changePlan", planTitle: "Bundleha 55GB", validUntil: validInDays(4), benefits: [{ kind: "data", amount: "5 GB", renewals: 2 }] },
-      { id: "FD-2", kind: "direct", validUntil: validInDays(5), benefits: [{ kind: "social", amount: "1 GB", days: 7 }] },
+      { id: "FR-2", benefitText: CVM_TEXT.data, kind: "recharge", rule: "range", minAmount: 30, maxAmount: 99, validUntil: validInDays(3), benefits: [{ kind: "data", amount: "10 GB", days: 7 }] },
+      { id: "FC-2", benefitText: CVM_TEXT.data, kind: "changePlan", planTitle: "Bundleha 55GB", validUntil: validInDays(4), benefits: [{ kind: "data", amount: "5 GB", renewals: 2 }] },
+      { id: "FD-2", benefitText: CVM_TEXT.social, kind: "direct", validUntil: validInDays(5), benefits: [{ kind: "social", amount: "1 GB", days: 7 }] },
     ],
   },
   // Pelatro times out on the first load — "Couldn't load offers" with Try again.
@@ -146,8 +158,8 @@ export const CVM_CUSTOMERS: CvmCustomer[] = [
     planName: "Virgin Mobile Aman 60",
     offersFailFirst: true,
     offers: [
-      { id: "T-1", kind: "recharge", rule: "exact", minAmount: 30, validUntil: validInDays(2), benefits: [{ kind: "data", amount: "3 GB", days: 3 }] },
-      { id: "T-2", kind: "direct", validUntil: validInDays(3), benefits: [{ kind: "minutes", amount: "50", days: 7 }] },
+      { id: "T-1", benefitText: CVM_TEXT.data, kind: "recharge", rule: "exact", minAmount: 30, validUntil: validInDays(2), benefits: [{ kind: "data", amount: "3 GB", days: 3 }] },
+      { id: "T-2", benefitText: CVM_TEXT.flexi, kind: "direct", validUntil: validInDays(3), benefits: [{ kind: "minutes", amount: "50", days: 7 }] },
     ],
   },
   { msisdn: "0501234512", brand: "virgin", type: "prepaid", status: "active", planName: "Baqah Flex 100", offers: [] },

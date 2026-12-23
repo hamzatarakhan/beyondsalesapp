@@ -162,7 +162,7 @@ const CustomerOffers3 = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation();
-  const offerText = useCvmOfferText();
+  const offerText = useCvmOfferText(true);
   const chipsDragScroll = useDragScroll<HTMLDivElement>();
   const [resume] = useState(() => {
     const r = (location.state as { cvmResume?: { msisdn: string; used: string } } | null)?.cvmResume;
@@ -449,6 +449,7 @@ const CustomerOffers3 = () => {
       badge: undefined,
       // One tag per card: a migration shows its offer tag, any other offer its first bonus only.
       bonuses: o.kind === "migration" || o.kind === "btl" || !benefits ? [] : benefits.split(" · ").slice(0, 1),
+      bonusAsIs: true,
       offer: o.kind === "migration" ? { pct: o.discountPct, months: o.months } : undefined,
     };
   };
@@ -1116,7 +1117,7 @@ const CustomerOffers3 = () => {
         title={t(doneBelow ? "customerOffers.review.rechargeDoneTitle" : selected?.kind === "migration" && !doneOffer ? "subscriptionMigration.migrationSuccessful" : "customerOffers.review.successTitle")}
         message={doneBelow ? t("customerOffers.review.rechargeDoneMessage", { msisdn }) : selected?.kind === "migration" && !doneOffer ? t("subscriptionMigration.migratedToPostpaid") : t("customerOffers.review.successMessage", { msisdn })}
       >
-        <CvmOfferSuccessNote offer={doneOffer ? { ...doneOffer, msisdn } : null} />
+        <CvmOfferSuccessNote freeText offer={doneOffer ? { ...doneOffer, msisdn } : null} />
         {(selected?.kind === "retention" || selected?.kind === "migration") && <p className="text-[11px] text-muted-foreground mt-2 text-center">{t("subscriptionMigration.smsConfirmation")}</p>}
       </SuccessBottomSheet>
 

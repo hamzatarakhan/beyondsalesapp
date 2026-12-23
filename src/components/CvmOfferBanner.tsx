@@ -5,8 +5,9 @@ import { cn } from "@/lib/utils";
 import { ValidityLine } from "@/components/PlanCard";
 
 /** Offer headline, benefits line and footnote — shared by the offers page and the flows it opens. */
-export const useCvmOfferText = () => {
-  const { t } = useTranslation();
+/** freeText: use the offer's CVM free-text benefit when it has one (Customer Offers 3). */
+export const useCvmOfferText = (freeText = false) => {
+  const { t, i18n } = useTranslation();
   return (o: CvmOffer) => {
     const k = "customerOffers";
     const title = (() => {
@@ -24,7 +25,9 @@ export const useCvmOfferText = () => {
       }
     })();
     const benefits =
-      "benefits" in o
+      freeText && o.benefitText
+        ? o.benefitText[i18n.language.startsWith("ar") ? "ar" : "en"]
+        : "benefits" in o
         ? o.benefits.map((b) => t(`${k}.benefit.${b.kind}`, { amount: b.amount }) + (benefitTerm(b) ? ` ${t(`${k}.${benefitTerm(b)!.key}`, { days: benefitTerm(b)!.n, count: benefitTerm(b)!.n })}` : "")).join(" · ")
         : o.kind === "btl"
         ? t(`${k}.btlPrice`, { price: o.price })
@@ -126,9 +129,9 @@ const CvmOfferBanner = ({ offer, large }: { offer: CvmOffer | null; large?: bool
 };
 
 /** Line on a flow's success sheet: what the customer gets from the offer, and where it shows. */
-export const CvmOfferSuccessNote = ({ offer }: { offer: CarriedCvmOffer | null }) => {
+export const CvmOfferSuccessNote = ({ offer, freeText }: { offer: CarriedCvmOffer | null; freeText?: boolean }) => {
   const { t } = useTranslation();
-  const text = useCvmOfferText();
+  const text = useCvmOfferText(freeText);
   if (!offer) return null;
   const { benefits, nextBill } = text(offer);
   const k = "customerOffers.success";

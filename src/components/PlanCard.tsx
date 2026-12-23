@@ -29,6 +29,8 @@ export interface PlanCardData {
   categories?: string[];
   tags?: string[];
   bonuses?: string[];
+  /** Show bonuses as given (CVM free text), without the "Bonus" prefix. */
+  bonusAsIs?: boolean;
   /** Friendi Combo: core-data value shown as its own row, distinct from the headline total. */
   coreData?: string;
   /** Friendi Combo/Calls: international minutes value. */
@@ -582,7 +584,7 @@ const PlanCard = ({
     ...(plan.offer && !hasChoice ? [t("activation.plan.offerTag", { pct: plan.offer.pct, months: plan.offer.months })] : []),
     // A discount on the plan price itself reads as a chip too, next to the bonuses.
     ...(!plan.offer && plan.discount?.match(/\d+/) ? [t("activation.plan.discountTag", { pct: plan.discount.match(/\d+/)![0] })] : []),
-    ...(plan.bonuses ?? []).map((bonus) => `${t("activation.plan.bonusPrefix")} ${bonus}`),
+    ...(plan.bonuses ?? []).map((bonus) => (plan.bonusAsIs ? bonus : `${t("activation.plan.bonusPrefix")} ${bonus}`)),
   ];
   const [openSheet, setOpenSheet] = useState<null | "tags" | "apps" | "countries" | "blocked" | "search" | "planCountries" | "postpaidCountries">(null);
   // Only the tags that fit whole are shown; the rest sit behind "+N more", which lists them all in
