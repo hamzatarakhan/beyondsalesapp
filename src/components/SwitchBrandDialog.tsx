@@ -15,13 +15,13 @@ export interface SwitchBrandRequest {
 }
 
 /**
- * The one "this number belongs to the other brand" pop-up: same design and same message in every feature.
+ * The one "this number belongs to the other brand" pop-up: same design and same words in every
+ * feature and for every brand, so the text never names a brand.
  * A feature only says which brand to switch to and what happens after the switch.
  */
 const SwitchBrandDialog = ({ request, onClose }: { request: SwitchBrandRequest | null; onClose: () => void }) => {
   const { t } = useTranslation();
   const { setBrand } = useBrand();
-  const brandName = request ? t(`switchBrand.brand.${request.brand}`) : "";
   const timer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -44,11 +44,11 @@ const SwitchBrandDialog = ({ request, onClose }: { request: SwitchBrandRequest |
               </svg>
               <AlertCircle className="w-7 h-7 text-sky-500 relative" strokeWidth={2} />
             </div>
-            <DialogTitle className="font-semibold text-sky-600 mb-1 text-lg leading-normal tracking-normal">{t("switchBrand.title", { brand: brandName })}</DialogTitle>
-            <DialogDescription className="text-sm text-muted-foreground mb-5 leading-snug">{t("switchBrand.message", { brand: brandName })}</DialogDescription>
+            <DialogTitle className="font-semibold text-sky-600 mb-1 text-lg leading-normal tracking-normal">{t("switchBrand.title")}</DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground mb-5 leading-snug">{t("switchBrand.message")}</DialogDescription>
             <div className="flex flex-col gap-2">
               <button onClick={confirm} className="w-full py-3 rounded-full bg-primary text-primary-foreground font-semibold text-sm">
-                {t("switchBrand.switchTo", { brand: brandName })}
+                {t("switchBrand.confirm")}
               </button>
               <button onClick={onClose} className="w-full py-2 text-sm font-semibold text-muted-foreground">
                 {t("switchBrand.cancel")}

@@ -1132,14 +1132,10 @@
     "cancel": "Cancel"
   },
   "switchBrand": {
-    "brand": {
-      "virgin": "Virgin Mobile",
-      "friendi": "FRiENDi mobile"
-    },
-    "switchTo": "Switch to {{brand}}",
-    "cancel": "Cancel",
-    "title": "Switch to {{brand}}?",
-    "message": "This number belongs to {{brand}}. Switch brand to continue."
+    "title": "Switch brand?",
+    "message": "This number belongs to another brand. Switch brand to continue.",
+    "confirm": "Switch brand",
+    "cancel": "Cancel"
   },
   "customerSearch": {
     "offersHint": "This line has offers ready to use",
