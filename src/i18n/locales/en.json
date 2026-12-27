@@ -1138,11 +1138,8 @@
     },
     "switchTo": "Switch to {{brand}}",
     "cancel": "Cancel",
-    "numberTitle": "This is a {{brand}} number",
-    "offersNumberDesc": "{{msisdn}} belongs to {{brand}}, not {{current}}. Switch to {{brand}} to see this customer's offers.",
-    "lineTitle": "This is a {{brand}} line",
-    "offersLineDesc": "{{msisdn}} belongs to {{brand}}, not {{current}}. Switch to {{brand}} to continue to Customer Offers.",
-    "billsLineDesc": "{{msisdn}} belongs to {{brand}}, not {{current}}. Switch to {{brand}} to continue to Bill Payment."
+    "title": "Switch to {{brand}}?",
+    "message": "This number belongs to {{brand}}. Switch brand to continue."
   },
   "customerSearch": {
     "offersHint": "This line has offers ready to use",

@@ -905,8 +905,6 @@ const CustomerOffers4 = () => {
       <SwitchBrandDialog
         request={brandMismatch && {
           brand: brandMismatch.brand,
-          title: t("switchBrand.numberTitle", { brand: t(`switchBrand.brand.${brandMismatch.brand}`) }),
-          description: t("switchBrand.offersNumberDesc", { msisdn: brandMismatch.msisdn, brand: t(`switchBrand.brand.${brandMismatch.brand}`), current: t(`switchBrand.brand.${brand}`) }),
           onSwitched: () => { setCustomer(brandMismatch); setOtpOpen(true); },
         }}
         onClose={() => setBrandMismatch(null)}

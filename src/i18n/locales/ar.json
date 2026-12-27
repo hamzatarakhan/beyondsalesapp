@@ -1155,11 +1155,8 @@
     },
     "switchTo": "الانتقال إلى {{brand}}",
     "cancel": "إلغاء",
-    "numberTitle": "هذا رقم {{brand}}",
-    "offersNumberDesc": "الرقم {{msisdn}} تابع لـ {{brand}} وليس {{current}}. انتقل إلى {{brand}} لعرض عروض هذا العميل.",
-    "lineTitle": "هذا خط {{brand}}",
-    "offersLineDesc": "الرقم {{msisdn}} تابع لـ {{brand}} وليس {{current}}. انتقل إلى {{brand}} للمتابعة إلى عروض العميل.",
-    "billsLineDesc": "الرقم {{msisdn}} تابع لـ {{brand}} وليس {{current}}. انتقل إلى {{brand}} للمتابعة إلى دفع الفواتير."
+    "title": "الانتقال إلى {{brand}}؟",
+    "message": "هذا الرقم تابع لـ {{brand}}. غيّر العلامة التجارية للمتابعة."
   },
   "customerSearch": {
     "offersHint": "لهذا الخط عروض جاهزة للاستخدام",
