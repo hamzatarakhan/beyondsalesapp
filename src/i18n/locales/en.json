@@ -967,13 +967,6 @@
     "searchPlaceholder": "Search offers",
     "noMatch": "No offers match your search.",
     "close": "Close",
-    "brand": {
-      "virgin": "Virgin Mobile",
-      "friendi": "FRiENDi mobile"
-    },
-    "brandMismatchTitle": "This is a {{brand}} number",
-    "brandMismatchDesc": "{{msisdn}} belongs to {{brand}}, not {{current}}. Switch to {{brand}} to see this customer's offers.",
-    "brandSwitch": "Switch to {{brand}}",
     "testFriendi": "FRiENDi prepaid: recharge ⃁ 30–99 and a plan offer (on Virgin: switch-brand message)",
     "testFriendiPlans": "FRiENDi prepaid with 3 current plans",
     "nextBills": "Next bills",
@@ -1137,6 +1130,19 @@
     "submitFailedDesc": "Something went wrong while submitting this complaint. Please try again.",
     "retry": "Retry",
     "cancel": "Cancel"
+  },
+  "switchBrand": {
+    "brand": {
+      "virgin": "Virgin Mobile",
+      "friendi": "FRiENDi mobile"
+    },
+    "switchTo": "Switch to {{brand}}",
+    "cancel": "Cancel",
+    "numberTitle": "This is a {{brand}} number",
+    "offersNumberDesc": "{{msisdn}} belongs to {{brand}}, not {{current}}. Switch to {{brand}} to see this customer's offers.",
+    "lineTitle": "This is a {{brand}} line",
+    "offersLineDesc": "{{msisdn}} belongs to {{brand}}, not {{current}}. Switch to {{brand}} to continue to Customer Offers.",
+    "billsLineDesc": "{{msisdn}} belongs to {{brand}}, not {{current}}. Switch to {{brand}} to continue to Bill Payment."
   },
   "customerSearch": {
     "offersHint": "This line has offers ready to use",

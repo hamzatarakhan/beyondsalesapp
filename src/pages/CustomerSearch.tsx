@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import PrototypeTestBox from "@/components/PrototypeTestBox";
 import BrandLoadingOverlay from "@/components/BrandLoadingOverlay";
+import SwitchBrandDialog, { type SwitchBrandRequest } from "@/components/SwitchBrandDialog";
+import { useBrand } from "@/contexts/BrandContext";
 import SematiVerification from "@/components/SematiVerification";
 import RiyalSymbol from "@/components/RiyalSymbol";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -251,6 +253,7 @@ const CustomerSearch = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation();
+  const { brand } = useBrand();
   // Set when the dealer comes back from Check Bills.
   const [resume] = useState(() => (location.state as { resume?: SearchState } | null)?.resume ?? null);
 
@@ -391,6 +394,21 @@ const CustomerSearch = () => {
     (document.getElementById("search-otp-0") as HTMLInputElement | null)?.focus();
   };
 
+  // ---------- Line of the other brand: its actions ask to switch brand first, then open the feature ----------
+  const [switchRequest, setSwitchRequest] = useState<SwitchBrandRequest | null>(null);
+  const inLineBrand = (sub: DemoSubscription, action: "offers" | "bills", run: () => void) => {
+    if (sub.brand === brand) return run();
+    const other = t(`switchBrand.brand.${sub.brand}`);
+    setSwitchRequest({
+      brand: sub.brand,
+      title: t("switchBrand.lineTitle", { brand: other }),
+      description: t(`switchBrand.${action}LineDesc`, { msisdn: shownNumber(sub), brand: other, current: t(`switchBrand.brand.${brand}`) }),
+      onSwitched: run,
+    });
+  };
+  // Search by ID never shows the customer's numbers in full.
+  const shownNumber = (sub: DemoSubscription) => (search?.tab === "id" ? maskPhone(sub.msisdn) : sub.msisdn);
+
   // Smart buttons: what this customer has right now, each one opens its own feature.
   // To add one (suspension, complaints...), add an entry here: a test for the line, a label and where it goes.
   const smartButtons = (sub: DemoSubscription, status: LineStatus) => [
@@ -400,7 +418,7 @@ const CustomerSearch = () => {
           icon: Gift,
           label: t("customerSearch.smartOffers"),
           value: t("customerSearch.offersHint"),
-          onClick: () => navigate("/customer-offers-3"),
+          onClick: () => inLineBrand(sub, "offers", () => navigate("/customer-offers-3")),
         }]
       : []),
   ];
@@ -432,7 +450,7 @@ const CustomerSearch = () => {
           </div>
           <img src={BRAND_LOGO[sub.brand]} alt="" className="h-6 w-auto shrink-0" />
         </div>
-        <SummaryRow label={t("customerSearch.msisdn")} value={<span dir="ltr">{search?.tab === "id" ? maskPhone(sub.msisdn) : sub.msisdn}</span>} />
+        <SummaryRow label={t("customerSearch.msisdn")} value={<span dir="ltr">{shownNumber(sub)}</span>} />
         {/* Account number only on an MSISDN search, not on the ID tab's list of lines. */}
         {search?.tab === "msisdn" && <SummaryRow label={t("customerSearch.accountNumber")} value={sub.accountNumber} />}
         {/* FRiENDi can hold several plans: one Plans row like the others, the first plan and "+N"; a tap lists them all in a sheet. */}
@@ -488,7 +506,7 @@ const CustomerSearch = () => {
             {due > 0 && (
               <button
                 type="button"
-                onClick={() => (serviceInMaintenance("/bill-payment") ? navigate("/bill-payment") : setBillsFor(sub))}
+                onClick={() => inLineBrand(sub, "bills", () => (serviceInMaintenance("/bill-payment") ? navigate("/bill-payment") : setBillsFor(sub)))}
                 className="inline-flex items-center gap-1.5 rounded-full border-[0.5px] border-primary/20 bg-primary/10 text-primary px-3 py-1.5 text-[11px] font-semibold active:opacity-70"
               >
                 <Receipt className="w-3.5 h-3.5" />
@@ -766,6 +784,8 @@ const CustomerSearch = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      <SwitchBrandDialog request={switchRequest} onClose={() => setSwitchRequest(null)} />
 
       <BrandLoadingOverlay open={checking} />
     </div>

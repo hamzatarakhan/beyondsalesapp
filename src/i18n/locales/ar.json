@@ -971,13 +971,6 @@
     "searchPlaceholder": "ابحث في العروض",
     "noMatch": "لا توجد عروض مطابقة لبحثك.",
     "close": "إغلاق",
-    "brand": {
-      "virgin": "فيرجن موبايل",
-      "friendi": "فرندي موبايل"
-    },
-    "brandMismatchTitle": "هذا رقم {{brand}}",
-    "brandMismatchDesc": "الرقم {{msisdn}} تابع لـ {{brand}} وليس {{current}}. انتقل إلى {{brand}} لعرض عروض هذا العميل.",
-    "brandSwitch": "الانتقال إلى {{brand}}",
     "testFriendi": "فرندي مسبق الدفع: شحن من 30 إلى 99 ⃁ وعرض باقة (على فيرجن: رسالة تبديل العلامة)",
     "testFriendiPlans": "فرندي مسبق الدفع، 3 باقات حالية",
     "nextBills": "الفواتير القادمة",
@@ -1154,6 +1147,19 @@
     "issueNumber": "الرقم المتأثر بالمشكلة",
     "issueNumberPlaceholder": "أي نوع خط (10 أو 13 رقماً)",
     "otpSentTo": "لقد أرسلنا رمزاً مكوناً من 4 أرقام إلى {{number}}."
+  },
+  "switchBrand": {
+    "brand": {
+      "virgin": "فيرجن موبايل",
+      "friendi": "فرندي موبايل"
+    },
+    "switchTo": "الانتقال إلى {{brand}}",
+    "cancel": "إلغاء",
+    "numberTitle": "هذا رقم {{brand}}",
+    "offersNumberDesc": "الرقم {{msisdn}} تابع لـ {{brand}} وليس {{current}}. انتقل إلى {{brand}} لعرض عروض هذا العميل.",
+    "lineTitle": "هذا خط {{brand}}",
+    "offersLineDesc": "الرقم {{msisdn}} تابع لـ {{brand}} وليس {{current}}. انتقل إلى {{brand}} للمتابعة إلى عروض العميل.",
+    "billsLineDesc": "الرقم {{msisdn}} تابع لـ {{brand}} وليس {{current}}. انتقل إلى {{brand}} للمتابعة إلى دفع الفواتير."
   },
   "customerSearch": {
     "offersHint": "لهذا الخط عروض جاهزة للاستخدام",

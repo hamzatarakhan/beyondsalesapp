@@ -9,6 +9,7 @@ import EmptyState from "@/components/EmptyState";
 import { SuccessBottomSheet } from "@/components/SuccessBottomSheet";
 import { PREPAID_PLANS, POSTPAID_PLANS, FRIENDI_PLANS } from "@/pages/NewActivation";
 import { useBrand } from "@/contexts/BrandContext";
+import SwitchBrandDialog from "@/components/SwitchBrandDialog";
 import PlanCard from "@/components/PlanCard";
 import { useCvmOfferText } from "@/components/CvmOfferBanner";
 import CvmOfferTile, { OfferAction } from "@/components/CvmOfferTile";
@@ -87,7 +88,7 @@ const CustomerOffers = () => {
     const c = r && CVM_CUSTOMERS.find((x) => x.msisdn === r.msisdn);
     return r && c ? { customer: c, used: r.used } : null;
   });
-  const { brand, setBrand } = useBrand();
+  const { brand } = useBrand();
   // Number belongs to the other brand (FM number while on VM, or the reverse) — offer to switch.
   const [brandMismatch, setBrandMismatch] = useState<CvmCustomer | null>(null);
   const [search, setSearch] = useState("");
@@ -620,53 +621,16 @@ const CustomerOffers = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Number from the other brand — same blue-hexagon prompt as the app's confirm messages. */}
-      <Dialog open={!!brandMismatch} onOpenChange={(o) => !o && setBrandMismatch(null)}>
-        <DialogContent className="max-w-[320px] rounded-3xl border-0 p-5 gap-0 text-center [&>button]:hidden">
-          <button
-            type="button"
-            onClick={() => setBrandMismatch(null)}
-            aria-label={t("customerOffers.close")}
-            className="absolute end-3 top-3 w-8 h-8 rounded-full bg-muted flex items-center justify-center"
-          >
-            <X className="w-4 h-4 text-foreground" />
-          </button>
-          {brandMismatch && (() => {
-            const other = t(`customerOffers.brand.${brandMismatch.brand}`);
-            return (
-              <>
-                <div className="mx-auto mb-3 relative w-14 h-14 flex items-center justify-center">
-                  <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full text-sky-500" fill="none" stroke="currentColor" strokeWidth="6" strokeLinejoin="round">
-                    <polygon points="50,6 91,28 91,72 50,94 9,72 9,28" />
-                  </svg>
-                  <AlertCircle className="w-7 h-7 text-sky-500 relative" strokeWidth={2} />
-                </div>
-                <h4 className="font-semibold text-sky-600 mb-1 text-lg">{t("customerOffers.brandMismatchTitle", { brand: other })}</h4>
-                <p className="text-sm text-muted-foreground mb-5 leading-snug">
-                  {t("customerOffers.brandMismatchDesc", { msisdn: brandMismatch.msisdn, brand: other, current: t(`customerOffers.brand.${brand}`) })}
-                </p>
-                <div className="flex flex-col gap-2">
-                  <button
-                    onClick={() => {
-                      const c = brandMismatch;
-                      setBrandMismatch(null);
-                      setBrand(c.brand);
-                      // Brand loader plays first, then verification continues for this customer.
-                      setTimeout(() => { setCustomer(c); setOtpOpen(true); }, 1300);
-                    }}
-                    className="w-full py-3 rounded-full bg-primary text-primary-foreground font-semibold text-sm"
-                  >
-                    {t("customerOffers.brandSwitch", { brand: other })}
-                  </button>
-                  <button onClick={() => setBrandMismatch(null)} className="w-full py-2 text-sm font-semibold text-muted-foreground">
-                    {t("customerOffers.cancel")}
-                  </button>
-                </div>
-              </>
-            );
-          })()}
-        </DialogContent>
-      </Dialog>
+      {/* Number from the other brand: after the switch, verification continues for this customer. */}
+      <SwitchBrandDialog
+        request={brandMismatch && {
+          brand: brandMismatch.brand,
+          title: t("switchBrand.numberTitle", { brand: t(`switchBrand.brand.${brandMismatch.brand}`) }),
+          description: t("switchBrand.offersNumberDesc", { msisdn: brandMismatch.msisdn, brand: t(`switchBrand.brand.${brandMismatch.brand}`), current: t(`switchBrand.brand.${brand}`) }),
+          onSwitched: () => { setCustomer(brandMismatch); setOtpOpen(true); },
+        }}
+        onClose={() => setBrandMismatch(null)}
+      />
 
       {/* OTP result — same popup shape as the lookup error: green for verified, red for not verified / blocked. */}
       <Dialog open={!!otpResult} onOpenChange={(o) => !o && closeOtpResult()}>
