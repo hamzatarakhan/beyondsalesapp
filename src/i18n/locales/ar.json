@@ -2965,7 +2965,9 @@
     "itemsTotal_few": "إجمالي {{total}} قطع",
     "itemsTotal_many": "إجمالي {{total}} قطعة",
     "itemsTotal_other": "إجمالي {{total}} قطعة",
-    "paymentSummary": "ملخص الدفع"
+    "paymentSummary": "ملخص الدفع",
+    "orderDetails": "تفاصيل الطلب",
+    "totalItems": "إجمالي القطع"
   },
   "splash": {
     "prototypeNotice": "تصميم تفاعلي فقط — وليس تطبيقًا فعليًا"

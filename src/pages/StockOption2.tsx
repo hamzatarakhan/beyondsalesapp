@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { DateRange } from "react-day-picker";
-import { Boxes, Check, ChevronRight, Coins, Package, Clock, Eye, FileText, Image as ImageIcon, MapPin, Minus, Plus, ScanLine, Search, SlidersHorizontal, Trash2, UploadCloud, User, X as XIcon } from "lucide-react";
+import { Boxes, Check, ChevronRight, ClipboardList, Coins, Package, Clock, Eye, FileText, Image as ImageIcon, MapPin, Minus, Plus, ScanLine, Search, SlidersHorizontal, Trash2, UploadCloud, User, X as XIcon } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import TagChips from "@/components/TagChips";
 import ConfirmMessageDrawer from "@/components/ConfirmMessageDrawer";
@@ -142,6 +142,31 @@ const Totals = ({ lines }: { lines: { productId: ProductId; qty: number }[] }) =
       <div className="flex justify-between py-2"><span className="text-muted-foreground">{t("purchaseOrders.untaxedAmount")}</span><span className="font-semibold text-foreground tabular-nums">{money(untaxed)}</span></div>
       <div className="flex justify-between py-2"><span className="text-muted-foreground">{t("purchaseOrders.tax")}</span><span className="font-semibold text-foreground tabular-nums">{money(tax)}</span></div>
       <div className="flex justify-between py-2 font-bold text-primary"><span>{t("purchaseOrders.total")}</span><span className="tabular-nums">{money(total)}</span></div>
+    </div>
+  );
+};
+
+// Payment Summary: every ordered item with its count, then the total count (same card as SIM Activation's Subscription Summary).
+const OrderDetails = ({ lines }: { lines: { productId: ProductId; qty: number }[] }) => {
+  const { t } = useTranslation();
+  const ordered = lines.filter((l) => l.qty > 0);
+  const row = "flex items-start justify-between gap-3 py-2 border-b border-border/40 last:border-0 text-xs";
+  return (
+    <div className="rounded-2xl bg-card shadow-sm p-4">
+      <div className="flex items-center gap-2 mb-3">
+        <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0"><ClipboardList className="w-3.5 h-3.5 text-primary" /></div>
+        <p className="text-sm font-semibold text-foreground">{t("stockOpt2.orderDetails")}</p>
+      </div>
+      {ordered.map((l) => (
+        <div key={l.productId} className={row}>
+          <span className="text-[11px] text-muted-foreground">{productName(t, l.productId)}</span>
+          <span className="font-semibold text-foreground tabular-nums shrink-0">{t("stockOpt2.pcs", { count: l.qty })}</span>
+        </div>
+      ))}
+      <div className={cn(row, "font-bold text-foreground")}>
+        <span>{t("stockOpt2.totalItems")}</span>
+        <span className="tabular-nums shrink-0">{t("stockOpt2.pcs", { count: ordered.reduce((n, l) => n + l.qty, 0) })}</span>
+      </div>
     </div>
   );
 };
@@ -416,13 +441,15 @@ const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string
     );
   }
 
-  // Payment Summary page: proof, description and totals, then submit.
+  // Payment Summary page: order details, proof, description and totals, then submit.
   if (step === "payment") {
+    const lines = Object.entries(qtys).map(([productId, qty]) => ({ productId: productId as ProductId, qty }));
     return (
       <div className="space-y-3 pb-64">
+        <OrderDetails lines={lines} />
         <ProofAndNote proofs={proofs} onProofs={setProofs} note={note} onNote={setNote} />
         <div className="fixed bottom-0 start-0 end-0 z-40 bg-background border-t border-border px-4 py-3 space-y-3">
-          <Totals lines={Object.entries(qtys).map(([productId, qty]) => ({ productId: productId as ProductId, qty }))} />
+          <Totals lines={lines} />
           <Button onClick={() => setConfirm(true)} className="w-full h-12 rounded-full text-base">{t(isEdit ? "purchaseOrders.save" : "stockOpt2.submitOrder")}</Button>
         </div>
 

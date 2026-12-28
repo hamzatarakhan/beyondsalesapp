@@ -3030,7 +3030,9 @@
     "productTypes_other": "{{count}} product types",
     "itemsTotal_one": "{{total}} item in total",
     "itemsTotal_other": "{{total}} items in total",
-    "paymentSummary": "Payment Summary"
+    "paymentSummary": "Payment Summary",
+    "orderDetails": "Order Details",
+    "totalItems": "Total Items"
   },
   "splash": {
     "prototypeNotice": "Interactive design only — not a real implementation"
