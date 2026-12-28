@@ -598,6 +598,10 @@ const toRuns = (serials: string[]) => {
 
 // "4 ranges / 15 individual items" tabs in the serial sheet. Hidden for now: each product has one kind only; set to true to show them.
 const SHOW_SERIAL_TABS = false;
+// "Show all / Show less" in the serial sheet. Hidden for now: every serial is always listed; set to true to shorten long lists again.
+const SHOW_SERIAL_TOGGLE = false;
+// Grey section with the "Individual items" title and count around loose serials. Hidden for now: they are a plain list; set to true to show it.
+const SHOW_SINGLES_SECTION = false;
 // Scanned serials for one product, shown as From → To ranges instead of one row per serial.
 const SerialSheet = ({ onClose, orderId, productId }: { onClose: () => void; orderId: string; productId: ProductId }) => {
   const { t } = useTranslation();
@@ -637,9 +641,9 @@ const SerialSheet = ({ onClose, orderId, productId }: { onClose: () => void; ord
             const active = counts[tab] === 0 && counts[other] > 0 ? other : tab;
             const tabs = ([["ranges", ranges.length, "stockOpt2.rangesCount"], ["singles", singles.length, "stockOpt2.singlesCount"]] as const).filter(([, n]) => n > 0);
             const RANGE_LIMIT = 3, SINGLE_LIMIT = 5;
-            const visRanges = q || allRanges ? shownRanges : shownRanges.slice(0, RANGE_LIMIT);
-            const visSingles = q || allSingles ? shownSingles : shownSingles.slice(0, SINGLE_LIMIT);
-            const more = (open: boolean, total: number, toggle: () => void, key: string) => !q && total > 0 && (
+            const visRanges = !SHOW_SERIAL_TOGGLE || q || allRanges ? shownRanges : shownRanges.slice(0, RANGE_LIMIT);
+            const visSingles = !SHOW_SERIAL_TOGGLE || q || allSingles ? shownSingles : shownSingles.slice(0, SINGLE_LIMIT);
+            const more = (open: boolean, total: number, toggle: () => void, key: string) => SHOW_SERIAL_TOGGLE && !q && total > 0 && (
               <button type="button" onClick={toggle} className="w-full py-2.5 text-sm font-semibold text-primary">{open ? t("stockOpt2.showLess") : t(key, { count: total })}</button>);
             return (
               <>
@@ -671,13 +675,13 @@ const SerialSheet = ({ onClose, orderId, productId }: { onClose: () => void; ord
                 ))}
                 {active === "ranges" && more(allRanges, allRanges ? 1 : shownRanges.length - RANGE_LIMIT > 0 ? shownRanges.length : 0, () => setAllRanges((v) => !v), "stockOpt2.showAllRanges")}
                 {active === "singles" && shownSingles.length > 0 && (
-                  <div className="rounded-2xl bg-muted/50 p-3 space-y-2">
-                    <div className="flex items-center justify-between text-[11px]">
+                  <div className={cn(SHOW_SINGLES_SECTION && "rounded-2xl bg-muted/50 p-3 space-y-2")}>
+                    {SHOW_SINGLES_SECTION && <div className="flex items-center justify-between text-[11px]">
                       <span className="font-semibold text-muted-foreground">{t("stockOpt2.individualItems")}</span>
                       <span className="px-2 py-0.5 rounded-full bg-card text-muted-foreground font-semibold">{t("stockOpt2.pcs", { count: shownSingles.length })}</span>
-                    </div>
+                    </div>}
                     <div className="rounded-xl bg-card divide-y divide-border/60">
-                      {visSingles.map((sn) => <p key={sn} className="px-3 py-2.5 text-sm font-semibold text-foreground tabular-nums">{sn}</p>)}
+                      {visSingles.map((sn) => <p key={sn} className={cn("py-3 text-sm font-semibold text-foreground tabular-nums break-all", SHOW_SINGLES_SECTION ? "px-3" : "px-1")}>{sn}</p>)}
                     </div>
                     {more(allSingles, allSingles ? 1 : shownSingles.length > SINGLE_LIMIT ? shownSingles.length : 0, () => setAllSingles((v) => !v), "stockOpt2.showAllItems")}
                   </div>
