@@ -218,13 +218,12 @@ const List = ({ role, onOpen, onNew }: { role: ChainRole; onOpen: (id: string) =
   const [, bump] = useState(0);
   const person = useRequester(role);
 
-  const rows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return chainOrders.filter((o) => visibleTo(role, o)
-      && (!q || o.id.toLowerCase().includes(q))
-      && (appliedStatus.length === 0 || appliedStatus.includes(statusLabelKey(role, o)))
-      && (!appliedRange || inRange(o.dateObj, appliedRange.from, appliedRange.to)));
-  }, [role, search, appliedStatus, appliedRange]);
+  // Not memoized: chainOrders is changed in place, so a cached list kept showing orders that Reset demo had removed.
+  const q = search.trim().toLowerCase();
+  const rows = chainOrders.filter((o) => visibleTo(role, o)
+    && (!q || o.id.toLowerCase().includes(q))
+    && (appliedStatus.length === 0 || appliedStatus.includes(statusLabelKey(role, o)))
+    && (!appliedRange || inRange(o.dateObj, appliedRange.from, appliedRange.to)));
 
   const openFilter = () => { setDraftStatus(appliedStatus); setFilterOpen(true); };
   const applyFilter = () => { setAppliedStatus(draftStatus); setFilterOpen(false); };
@@ -875,10 +874,12 @@ const StockOption2 = () => {
   const r = params.get("role") as ChainRole | null;
   const role: ChainRole = r && ROLES.includes(r) ? r : "tl";
   // ?order=<id> reopens an order (used when coming back from the ticket screen).
-  const [screen, setScreen] = useState<Screen | null>(() => {
+  const [current, setScreen] = useState<Screen | null>(() => {
     const id = params.get("order");
     return id && getChainOrder(id) ? { k: "view", id } : null;
   });
+  // An order that no longer exists falls back to the list instead of crashing View.
+  const screen = current?.k === "view" && !getChainOrder(current.id) ? null : current;
   const [pushStep, setPushStep] = useState<FormStep>("member");
   const [, bump] = useState(0);
   useEffect(() => { window.scrollTo(0, 0); }, [screen, pushStep]);
