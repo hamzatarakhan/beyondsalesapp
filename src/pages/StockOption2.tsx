@@ -454,7 +454,7 @@ const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string
         <ProofAndNote proofs={proofs} onProofs={setProofs} note={note} onNote={setNote} />
         <div className="fixed bottom-0 start-0 end-0 z-40 bg-background border-t border-border px-4 py-3 space-y-3">
           <Totals lines={lines} />
-          <Button onClick={() => setConfirm(true)} className="w-full h-12 rounded-full text-base">{t(isEdit ? "purchaseOrders.save" : "stockOpt2.submitOrder")}</Button>
+          <Button onClick={() => setConfirm(true)} className="w-full h-12 rounded-full text-base">{t(isEdit ? "purchaseOrders.save" : "stockOpt2.submitOrder")} <span className="tabular-nums">{money(computeTotals(lines).total)}</span></Button>
         </div>
 
         <ConfirmMessageDrawer open={confirm} onOpenChange={setConfirm} title={t(isEdit ? "purchaseOrders.saveRequestTitle" : "purchaseOrders.submitRequestTitle")}
