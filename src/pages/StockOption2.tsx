@@ -596,6 +596,8 @@ const toRuns = (serials: string[]) => {
   return runs;
 };
 
+// "4 ranges / 15 individual items" tabs in the serial sheet. Hidden for now: each product has one kind only; set to true to show them.
+const SHOW_SERIAL_TABS = false;
 // Scanned serials for one product, shown as From → To ranges instead of one row per serial.
 const SerialSheet = ({ onClose, orderId, productId }: { onClose: () => void; orderId: string; productId: ProductId }) => {
   const { t } = useTranslation();
@@ -646,14 +648,14 @@ const SerialSheet = ({ onClose, orderId, productId }: { onClose: () => void; ord
                   <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("stockOpt2.searchSerial")} className="h-11 bg-muted/40 rounded-xl ps-9" />
                 </div>
-                <div className="flex flex-wrap gap-2" role="tablist">
+                {SHOW_SERIAL_TABS && <div className="flex flex-wrap gap-2" role="tablist">
                   {tabs.map(([kind, , key]) => (
                     <button key={kind} type="button" role="tab" aria-selected={active === kind} disabled={counts[kind] === 0} onClick={() => setTab(kind)}
                       className={cn("h-9 px-4 rounded-full text-sm font-medium transition disabled:opacity-50", active === kind ? "border-[0.5px] bg-primary/10 border-primary/20 text-primary" : "bg-card border border-border text-muted-foreground")}>
                       {t(key, { count: counts[kind] })}
                     </button>
                   ))}
-                </div>
+                </div>}
                 </div>
                 {active === "ranges" && visRanges.map((r) => (
                   <div key={r.from} className="rounded-2xl bg-muted/50 p-3 space-y-2">

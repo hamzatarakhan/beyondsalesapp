@@ -71,13 +71,13 @@ export const visibleTo = (role: ChainRole, o: ChainOrder) => {
 const fmt = (x: Date) => `${x.getDate()}, ${x.toLocaleString("en-GB", { month: "short" })}, ${x.getFullYear()} - ${x.getHours() % 12 || 12}:${String(x.getMinutes()).padStart(2, "0")} ${x.getHours() < 12 ? "AM" : "PM"}`;
 const d = (day: number, h: number) => new Date(2026, 9, day, h);
 // Demo scans cover the three cases the serial sheet shows: one range (SIMs), two ranges (vouchers),
-// items scanned one by one with no order (routers), and ranges plus loose items together (fingerprint devices).
+// and items scanned one by one with no order (routers). A product is either ranges or loose items, never both.
 const span = (start: number, n: number) => Array.from({ length: n }, (_, i) => start + i);
 const SCAN_NUMBERS: Partial<Record<ProductId, number[]>> = {
   voucher10: [1000, 1001, 1002, 1003, 1004, 1005, 2040, 2041, 2042, 2043],
   router1: [1003, 1017, 1042, 1058, 1061, 1090, 1104, 1127, 1133, 1176],
-  // A big scan: 4 ranges and 15 loose items, to show "Show all" in the serial sheet.
-  fingerprint: [...span(1000, 10), ...span(1050, 10), ...span(1100, 10), ...span(1200, 5), 1071, 1088, 1093, 1124, 1137, 1146, 1158, 1163, 1179, 1185, 1212, 1226, 1238, 1251, 1267],
+  // A big scan: 5 ranges, to show "Show all" in the serial sheet.
+  fingerprint: [...span(1000, 10), ...span(1050, 10), ...span(1100, 10), ...span(1150, 10), ...span(1200, 10)],
 };
 const serials = (p: ProductId, n: number) => ((SCAN_NUMBERS[p]?.length ?? 0) >= n ? SCAN_NUMBERS[p]! : span(1000, n)).slice(0, n).map((x) => `SN-${p.toUpperCase()}-${x}`);
 const lines = (scanned = false): ChainLine[] =>
@@ -134,7 +134,7 @@ const seed = (): ChainOrder[] => [
   mk("3515165610", "chain", "cancelled", "California, USA", d(23, 10), { reason: "Budget constraints" }),
 ].map(withDeliveredSerials).map(withDealerRequest);
 
-const KEY = "stockOpt2.orders.v12";
+const KEY = "stockOpt2.orders.v13";
 const load = (): ChainOrder[] => {
   try {
     const raw = localStorage.getItem(KEY);
