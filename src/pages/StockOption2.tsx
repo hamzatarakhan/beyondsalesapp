@@ -522,23 +522,24 @@ const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string
                     <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center shrink-0"><Icon className="w-5 h-5 text-primary" /></div>
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-foreground">{productName(t, p.id)}</p>
-                      <p className="text-[11px] text-muted-foreground tabular-nums">{money(p.price)} {t("stockOpt2.perPiece")}</p>
-                      {isPush ? (
-                        <>
-                          <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Boxes className="w-3 h-3 text-primary" /> {t("stockOpt2.dealerStock", { count: 25 })}</p>
-                          <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Boxes className="w-3 h-3 text-primary" /> {t("stockOpt2.myStock", { count: p.availableStocks })}</p>
-                        </>
-                      ) : (
-                        <p className="text-[11px] text-primary font-semibold flex items-center gap-1"><Boxes className="w-3 h-3" /> {t("purchaseOrders.availableStocks", { count: p.availableStocks })}</p>
-                      )}
+                      {/* Same icon + value row as ProductLineCard: stock first, then the price of one piece. */}
+                      <div className="text-[11px] text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+                        {(isPush
+                          ? [t("stockOpt2.dealerStock", { count: 25 }), t("stockOpt2.myStock", { count: p.availableStocks })]
+                          : [t("purchaseOrders.availableStocks", { count: p.availableStocks })]
+                        ).map((label) => (
+                          <span key={label} className="flex items-center gap-1 whitespace-nowrap"><Package className="w-3.5 h-3.5 text-primary" />{label}</span>
+                        ))}
+                        <span className="flex items-center gap-1 whitespace-nowrap"><Coins className="w-3.5 h-3.5 text-primary" />{money(p.price)} {t("stockOpt2.perPiece")}</span>
+                      </div>
                     </div>
                   </div>
                   <div className="flex items-center h-11 rounded-full bg-card border border-border overflow-hidden">
-                    <button type="button" disabled={qty <= 0} onClick={() => setQty(p.id, qty - 1, p.availableStocks)} className="flex-1 h-full flex items-center justify-center text-primary bg-primary/10 disabled:opacity-40"><Minus className="w-4 h-4" /></button>
+                    <button type="button" disabled={qty <= 0} onClick={() => setQty(p.id, qty - 1, p.availableStocks)} className="w-16 shrink-0 h-full flex items-center justify-center text-primary bg-primary/10 disabled:opacity-40"><Minus className="w-4 h-4" /></button>
                     <input type="text" inputMode="numeric" value={qty === 0 ? "" : String(qty)} placeholder="0" aria-label={productName(t, p.id)}
                       onChange={(e) => setQty(p.id, parseInt(e.target.value.replace(/\D/g, "") || "0", 10), p.availableStocks)}
-                      className="flex-1 h-full bg-card text-center text-sm font-bold text-foreground outline-none" />
-                    <button type="button" disabled={qty >= p.availableStocks} onClick={() => setQty(p.id, qty + 1, p.availableStocks)} className="flex-1 h-full flex items-center justify-center text-primary bg-primary/10 disabled:opacity-40"><Plus className="w-4 h-4" /></button>
+                      className="flex-1 min-w-0 h-full bg-card text-center text-sm font-bold text-foreground outline-none" />
+                    <button type="button" disabled={qty >= p.availableStocks} onClick={() => setQty(p.id, qty + 1, p.availableStocks)} className="w-16 shrink-0 h-full flex items-center justify-center text-primary bg-primary/10 disabled:opacity-40"><Plus className="w-4 h-4" /></button>
                   </div>
                 </div>
               );
