@@ -2961,7 +2961,7 @@
     "rangesCount_other": "{{count}} ranges",
     "singlesCount_one": "{{count}} individual item",
     "singlesCount_other": "{{count}} individual items",
-    "individualItems": "Individual items",
+    "individualItems": "Individual",
     "noSerialMatch": "No serial number matches your search.",
     "showLess": "Show less",
     "showAllRanges": "Show all {{count}} ranges",

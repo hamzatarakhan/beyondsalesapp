@@ -600,8 +600,8 @@ const toRuns = (serials: string[]) => {
 const SHOW_SERIAL_TABS = false;
 // "Show all / Show less" in the serial sheet. Hidden for now: every serial is always listed; set to true to shorten long lists again.
 const SHOW_SERIAL_TOGGLE = false;
-// Grey section with the "Individual items" title and count around loose serials. Hidden for now: they are a plain list; set to true to show it.
-const SHOW_SINGLES_SECTION = false;
+// Loose serials sit in a section like the range card, titled "Individual" with the count; set to false for a plain list.
+const SHOW_SINGLES_SECTION = true;
 // Scanned serials for one product, shown as From → To ranges instead of one row per serial.
 const SerialSheet = ({ onClose, orderId, productId }: { onClose: () => void; orderId: string; productId: ProductId }) => {
   const { t } = useTranslation();
@@ -678,10 +678,10 @@ const SerialSheet = ({ onClose, orderId, productId }: { onClose: () => void; ord
                   <div className={cn(SHOW_SINGLES_SECTION && "rounded-2xl bg-muted/50 p-3 space-y-2")}>
                     {SHOW_SINGLES_SECTION && <div className="flex items-center justify-between text-[11px]">
                       <span className="font-semibold text-muted-foreground">{t("stockOpt2.individualItems")}</span>
-                      <span className="px-2 py-0.5 rounded-full bg-card text-muted-foreground font-semibold">{t("stockOpt2.pcs", { count: shownSingles.length })}</span>
+                      <span className="px-2 py-0.5 rounded-full border-[0.5px] bg-primary/10 border-primary/20 text-primary font-semibold">{t("stockOpt2.pcs", { count: shownSingles.length })}</span>
                     </div>}
                     <div className="rounded-xl bg-card divide-y divide-border/60">
-                      {visSingles.map((sn) => <p key={sn} className={cn("py-3 text-sm font-semibold text-foreground tabular-nums break-all", SHOW_SINGLES_SECTION ? "px-3" : "px-1")}>{sn}</p>)}
+                      {visSingles.map((sn) => <p key={sn} className={cn("text-sm font-semibold text-foreground tabular-nums break-all", SHOW_SINGLES_SECTION ? "px-3 py-2.5" : "px-1 py-3")}>{sn}</p>)}
                     </div>
                     {more(allSingles, allSingles ? 1 : shownSingles.length > SINGLE_LIMIT ? shownSingles.length : 0, () => setAllSingles((v) => !v), "stockOpt2.showAllItems")}
                   </div>
