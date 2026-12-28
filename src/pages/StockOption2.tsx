@@ -785,8 +785,6 @@ const View = ({ role, id, onChanged }: { role: ChainRole; id: string; onChanged:
         );
       })}
 
-      {!delivery && !footer && <Totals lines={o.lines} />}
-
       {canUpload ? (
         <ProofAndNote proofs={o.proofs} onProofs={(proofs) => { updateChainOrder(id, { proofs }); onChanged(); }} note={note} onNote={setNote} />
       ) : o.proofs.length > 0 && (
@@ -829,6 +827,8 @@ const View = ({ role, id, onChanged }: { role: ChainRole; id: string; onChanged:
         />
       )}
       {s === "issueReported" && o.issue && <IssueDetails issue={o.issue} />}
+      {/* With no action button to pin them above, the totals close the page. */}
+      {!delivery && !footer && <Totals lines={o.lines} />}
 
       {footer && <div className="fixed bottom-0 start-0 end-0 z-40 bg-background border-t border-border px-4 py-3"><div className="mb-3"><Totals lines={o.lines} /></div>{footer}</div>}
       {serialFor && <SerialSheet onClose={() => setSerialFor(null)} orderId={id} productId={serialFor} />}
