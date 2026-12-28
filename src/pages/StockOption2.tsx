@@ -813,7 +813,7 @@ const View = ({ role, id, onChanged }: { role: ChainRole; id: string; onChanged:
         <>
           <p className="text-sm font-semibold text-foreground pt-2 px-1">{t("stockOpt2.trackingId")}</p>
           {o.trackingId
-            ? <div className="rounded-xl bg-muted/60 px-4 py-3 text-sm text-muted-foreground tabular-nums">{o.trackingId}</div>
+            ? <div className="h-12 flex items-center rounded-xl border border-foreground/15 bg-foreground/[0.07] px-4 text-sm font-medium text-foreground/80 tabular-nums">{o.trackingId}</div>
             : <Input value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder={t("stockOpt2.enterTracking")} className="h-12 rounded-xl bg-card" />}
         </>
       )}
