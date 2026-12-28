@@ -510,14 +510,16 @@ const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string
       </div>
       {PRODUCT_CATEGORIES.filter((c) => catTab === "all" || c.id === catTab).map((c) => {
         return (
-          <section key={c.id} className="space-y-3 pt-2">
-            {catTab === "all" && <h2 className="text-sm font-semibold text-foreground px-1">{t(`stockOpt2.category.${c.id}`)}</h2>}
+          // One card per group, like the Home widgets: the title and its products sit together.
+          <section key={c.id} className="bg-card rounded-2xl shadow-sm p-4">
+            {catTab === "all" && <h2 className="text-base font-semibold text-foreground mb-4">{t(`stockOpt2.category.${c.id}`)}</h2>}
+            <div className="divide-y divide-border/60">
               {c.products.map((id) => {
                 const p = PURCHASE_ORDER_PRODUCTS.find((x) => x.id === id)!;
                 const Icon = PRODUCT_ICON[p.id];
                 const qty = qtys[p.id] ?? 0;
               return (
-                <div key={p.id} className="bg-card rounded-2xl p-4 shadow-sm space-y-3">
+                <div key={p.id} className="py-4 first:pt-0 last:pb-0 space-y-3">
                   <div className="flex items-center gap-3">
                     <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center shrink-0"><Icon className="w-5 h-5 text-primary" /></div>
                     <div className="min-w-0">
@@ -543,6 +545,7 @@ const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string
                 </div>
               );
               })}
+            </div>
           </section>
         );
       })}
