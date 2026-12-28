@@ -822,10 +822,10 @@ const View = ({ role, id, onChanged }: { role: ChainRole; id: string; onChanged:
         <DeliveryActions
           onConfirm={() => { updateChainOrder(id, { status: "received" }); onChanged(); }}
           onReportIssue={() => navigate("/tickets/new", { state: { orderId: id } })}
-          // No Reject Order and no signature on receipt (KSA team request); Team Leader also skips the terms.
+          // No Reject Order and no signature on receipt (KSA team request). Terms checkbox hidden for now; was withTerms={role !== "tl"}.
           withSignature={false}
           summary={<Totals lines={o.lines} />}
-          withTerms={role !== "tl"}
+          withTerms={false}
         />
       )}
       {s === "issueReported" && o.issue && <IssueDetails issue={o.issue} />}
