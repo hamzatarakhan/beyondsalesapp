@@ -98,6 +98,11 @@ const withDeliveredSerials = (o: ChainOrder): ChainOrder =>
     : o;
 
 const PROOFS = ["Payment proof.pdf", "Transfer receipt.png"];
+// Orders a Dealer requested come with the payment proof and description added on Payment Summary.
+const withDealerRequest = (o: ChainOrder): ChainOrder =>
+  o.flow === "dealer" && !o.pushed
+    ? { ...o, proofs: PROOFS, notes: [{ role: "dealer", text: "Bank transfer done for the full amount. Please deliver before the weekend." }] }
+    : o;
 const seed = (): ChainOrder[] => [
   // dealer flow — one order per status
   mk("3515165702", "dealer", "awaitingScanning", "Riyadh Main Warehouse", d(28, 11), { pushed: true, member: "Noura Alqahtani" }),
@@ -127,9 +132,9 @@ const seed = (): ChainOrder[] => [
   mk("3515165612", "chain", "delivered", "California, USA", d(25, 10), { proofs: PROOFS, trackingId: "4466466546464" }),
   mk("3515165611", "chain", "rejected", "California, USA", d(24, 10), { rejectedBy: "rm", reason: "Invalid payment proof — please resubmit." }),
   mk("3515165610", "chain", "cancelled", "California, USA", d(23, 10), { reason: "Budget constraints" }),
-].map(withDeliveredSerials);
+].map(withDeliveredSerials).map(withDealerRequest);
 
-const KEY = "stockOpt2.orders.v11";
+const KEY = "stockOpt2.orders.v12";
 const load = (): ChainOrder[] => {
   try {
     const raw = localStorage.getItem(KEY);

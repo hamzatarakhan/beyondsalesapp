@@ -796,7 +796,7 @@ const View = ({ role, id, onChanged }: { role: ChainRole; id: string; onChanged:
       )}
       {notes.length > 0 && (
         <>
-          <p className="text-sm font-semibold text-foreground pt-2 px-1">{t("stockOpt2.descriptions")}</p>
+          <p className="text-sm font-semibold text-foreground pt-2 px-1">{t(canUpload || notes.length > 1 ? "stockOpt2.descriptions" : "stockOpt2.description")}</p>
           <div className="rounded-2xl bg-card shadow-sm p-4 space-y-3">
             {notes.map((n, i) => (
               <div key={i} className="space-y-0.5">
