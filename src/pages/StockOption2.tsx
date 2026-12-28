@@ -342,8 +342,9 @@ const List = ({ role, onOpen, onNew }: { role: ChainRole; onOpen: (id: string) =
 
 // ------------------------------------------------------------------ create / edit (Dealer and Team Leader)
 
-// `step` lives in the page so the header Back can step from the order form to the member step.
-const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string; step: "member" | "order"; onStep: (s: "member" | "order") => void; onDone: () => void }) => {
+// `step` lives in the page so the header Back can step back: payment summary → order form → member step.
+type FormStep = "member" | "order" | "payment";
+const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string; step: FormStep; onStep: (s: FormStep) => void; onDone: () => void }) => {
   const { t } = useTranslation();
   const existing = id ? getChainOrder(id) : undefined;
   const isEdit = !!existing;
@@ -355,7 +356,7 @@ const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string
   const asksRequestFrom = role === "dealer";
   const members = CHANNEL_MEMBERS;
   const [member, setMember] = useState("");
-  const memberDone = step === "order";
+  const memberDone = step !== "member";
   const setMemberDone = (v: boolean) => onStep(v ? "order" : "member");
   const [pick, setPick] = useState<"location" | "destination" | null>(null);
   const [search, setSearch] = useState("");
@@ -415,8 +416,28 @@ const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string
     );
   }
 
+  // Payment Summary page: proof, description and totals, then submit.
+  if (step === "payment") {
+    return (
+      <div className="space-y-3 pb-64">
+        <ProofAndNote proofs={proofs} onProofs={setProofs} note={note} onNote={setNote} />
+        <div className="fixed bottom-0 start-0 end-0 z-40 bg-background border-t border-border px-4 py-3 space-y-3">
+          <Totals lines={Object.entries(qtys).map(([productId, qty]) => ({ productId: productId as ProductId, qty }))} />
+          <Button onClick={() => setConfirm(true)} className="w-full h-12 rounded-full text-base">{t(isEdit ? "purchaseOrders.save" : "stockOpt2.submitOrder")}</Button>
+        </div>
+
+        <ConfirmMessageDrawer open={confirm} onOpenChange={setConfirm} title={t(isEdit ? "purchaseOrders.saveRequestTitle" : "purchaseOrders.submitRequestTitle")}
+          description={t(isEdit ? "purchaseOrders.saveRequestDesc" : "purchaseOrders.submitRequestDesc")} confirmLabel={t(isEdit ? "purchaseOrders.save" : "purchaseOrders.submit")}
+          onConfirm={submit} cancelLabel={t("purchaseOrders.cancel")} />
+
+        <SuccessSheet open={success} onClose={() => { setSuccess(false); onDone(); }}
+          title={t(isEdit ? "purchaseOrders.saveSuccessTitle" : "purchaseOrders.submitSuccessTitle")} desc={t(isEdit ? "purchaseOrders.saveSuccessDesc" : "purchaseOrders.submitSuccessDesc")} />
+      </div>
+    );
+  }
+
   return (
-    <div className={cn("space-y-3", total > 0 ? "pb-64" : "pb-28")}>
+    <div className="space-y-3 pb-28">
       <div className="space-y-1.5">
         <p className="text-sm font-medium text-foreground px-1">{t("stockOpt2.location")}</p>
         <button type="button" onClick={() => openPick("location")} className="w-full h-12 rounded-xl bg-card border border-border px-3.5 flex items-center justify-between text-sm">
@@ -483,10 +504,8 @@ const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string
           </section>
         );
       })}
-      <ProofAndNote proofs={proofs} onProofs={setProofs} note={note} onNote={setNote} />
-      <div className="fixed bottom-0 start-0 end-0 z-40 bg-background border-t border-border px-4 py-3 space-y-3">
-        {total > 0 && <Totals lines={Object.entries(qtys).map(([productId, qty]) => ({ productId: productId as ProductId, qty }))} />}
-        <Button disabled={!location || (asksRequestFrom && !destination) || total === 0 || (isPush && !member)} onClick={() => setConfirm(true)} className="w-full h-12 rounded-full text-base">{t(isEdit ? "purchaseOrders.save" : "stockOpt2.submitOrder")}</Button>
+      <div className="fixed bottom-0 start-0 end-0 z-40 bg-background border-t border-border px-4 py-3">
+        <Button disabled={!location || (asksRequestFrom && !destination) || total === 0 || (isPush && !member)} onClick={() => onStep("payment")} className="w-full h-12 rounded-full text-base">{t("stockOpt2.continue")}</Button>
       </div>
 
       {/* ---------- Location / Destination picker ---------- */}
@@ -514,13 +533,6 @@ const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string
           </div>
         </DrawerContent>
       </Drawer>
-
-      <ConfirmMessageDrawer open={confirm} onOpenChange={setConfirm} title={t(isEdit ? "purchaseOrders.saveRequestTitle" : "purchaseOrders.submitRequestTitle")}
-        description={t(isEdit ? "purchaseOrders.saveRequestDesc" : "purchaseOrders.submitRequestDesc")} confirmLabel={t(isEdit ? "purchaseOrders.save" : "purchaseOrders.submit")}
-        onConfirm={submit} cancelLabel={t("purchaseOrders.cancel")} />
-
-      <SuccessSheet open={success} onClose={() => { setSuccess(false); onDone(); }}
-        title={t(isEdit ? "purchaseOrders.saveSuccessTitle" : "purchaseOrders.submitSuccessTitle")} desc={t(isEdit ? "purchaseOrders.saveSuccessDesc" : "purchaseOrders.submitSuccessDesc")} />
     </div>
   );
 };
@@ -836,12 +848,12 @@ const StockOption2 = () => {
     const id = params.get("order");
     return id && getChainOrder(id) ? { k: "view", id } : null;
   });
-  const [pushStep, setPushStep] = useState<"member" | "order">("member");
+  const [pushStep, setPushStep] = useState<FormStep>("member");
   const [, bump] = useState(0);
   useEffect(() => { window.scrollTo(0, 0); }, [screen, pushStep]);
 
-  const title = screen?.k === "form" ? t(screen.id ? "stockOpt2.editOrder" : "stockOpt2.createOrder") : screen ? t("stockOpt2.viewOrder") : t(REQUESTERS.includes(role) ? "stockOpt2.requestStock" : "stockOpt2.pushStock");
-  const back = () => (screen?.k === "form" && !screen.id && role === "tlPush" && pushStep === "order" ? setPushStep("member") : screen?.k === "form" && screen.id ? setScreen({ k: "view", id: screen.id }) : screen ? setScreen(null) : navigate("/"));
+  const title = screen?.k === "form" && pushStep === "payment" ? t("stockOpt2.paymentSummary") : screen?.k === "form" ? t(screen.id ? "stockOpt2.editOrder" : "stockOpt2.createOrder") : screen ? t("stockOpt2.viewOrder") : t(REQUESTERS.includes(role) ? "stockOpt2.requestStock" : "stockOpt2.pushStock");
+  const back = () => (screen?.k === "form" && pushStep === "payment" ? setPushStep("order") : screen?.k === "form" && !screen.id && role === "tlPush" && pushStep === "order" ? setPushStep("member") : screen?.k === "form" && screen.id ? setScreen({ k: "view", id: screen.id }) : screen ? setScreen(null) : navigate("/"));
 
   return (
     <div className="mobile-container min-h-screen bg-background pb-8">

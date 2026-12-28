@@ -2828,7 +2828,12 @@
     "swipeHint": "اسحب لعرض الأشهر السابقة"
   },
   "stockOpt2": {
-    "category": {"all": "الكل", "sims": "الشرائح", "vouchers": "القسائم", "devices": "الأجهزة"},
+    "category": {
+      "all": "الكل",
+      "sims": "الشرائح",
+      "vouchers": "القسائم",
+      "devices": "الأجهزة"
+    },
     "dealerCode": "رمز الموزع: {{code}}",
     "or": "أو",
     "tapScan": "اضغط لفتح مسح الكاميرا",
@@ -2959,7 +2964,8 @@
     "itemsTotal_two": "إجمالي قطعتين",
     "itemsTotal_few": "إجمالي {{total}} قطع",
     "itemsTotal_many": "إجمالي {{total}} قطعة",
-    "itemsTotal_other": "إجمالي {{total}} قطعة"
+    "itemsTotal_other": "إجمالي {{total}} قطعة",
+    "paymentSummary": "ملخص الدفع"
   },
   "splash": {
     "prototypeNotice": "تصميم تفاعلي فقط — وليس تطبيقًا فعليًا"

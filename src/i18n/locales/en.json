@@ -2901,7 +2901,12 @@
     "swipeHint": "Swipe to see earlier months"
   },
   "stockOpt2": {
-    "category": {"all": "All", "sims": "SIM Cards", "vouchers": "Vouchers", "devices": "Devices"},
+    "category": {
+      "all": "All",
+      "sims": "SIM Cards",
+      "vouchers": "Vouchers",
+      "devices": "Devices"
+    },
     "dealerCode": "Dealer Code: {{code}}",
     "or": "or",
     "tapScan": "Tap to open camera scan",
@@ -3024,7 +3029,8 @@
     "productTypes_one": "{{count}} product type",
     "productTypes_other": "{{count}} product types",
     "itemsTotal_one": "{{total}} item in total",
-    "itemsTotal_other": "{{total}} items in total"
+    "itemsTotal_other": "{{total}} items in total",
+    "paymentSummary": "Payment Summary"
   },
   "splash": {
     "prototypeNotice": "Interactive design only — not a real implementation"
