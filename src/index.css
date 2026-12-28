@@ -70,8 +70,8 @@
     --surface-foreground: 220 20% 20%;
 
     /* Shared mobile frame. Desktop shows a notch-free 390 × 844 device canvas;
-       real phones use the available dynamic viewport with no decorative chrome. */
-    --app-frame-width: 390px;
+       real phones use the full viewport (any width below 640px) with no decorative chrome. */
+    --app-frame-width: 100vw;
     --app-frame-height: 100dvh;
     --app-frame-top: 0px;
     --app-frame-bottom: 0px;
@@ -457,6 +457,7 @@ body {
 
 @media (min-width: 640px) {
   :root {
+    --app-frame-width: 390px;
     /* --app-zoom (set in main.tsx) shrinks the whole device on short laptop screens. Viewport
        units are zoomed too, so divide by it to get the real screen size back. */
     --app-frame-height: min(844px, calc(100dvh / var(--app-zoom, 1) - 48px));
