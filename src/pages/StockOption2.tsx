@@ -603,6 +603,8 @@ const SerialSheet = ({ onClose, orderId, productId }: { onClose: () => void; ord
   // Long scans stay short: a few ranges and items first, the rest behind "Show all" (search always shows every match).
   const [allRanges, setAllRanges] = useState(false);
   const [allSingles, setAllSingles] = useState(false);
+  // One kind at a time: ranges or individual items, never both.
+  const [tab, setTab] = useState<"ranges" | "singles">("ranges");
   const line = getChainOrder(orderId)?.lines.find((l) => l.productId === productId);
   if (!line) return null;
   return (
@@ -627,6 +629,11 @@ const SerialSheet = ({ onClose, orderId, productId }: { onClose: () => void; ord
               || (/\d$/.test(q) && pre(r.from).endsWith(pre(q)) && num(q) >= num(r.from) && num(q) <= num(r.to));
             const shownRanges = ranges.filter(inRange);
             const shownSingles = singles.filter((sn) => !q || sn.includes(q));
+            // Stay on the picked tab, unless it has nothing to show (no such serials, or the match is on the other tab).
+            const counts = { ranges: shownRanges.length, singles: shownSingles.length };
+            const other = tab === "ranges" ? "singles" : "ranges";
+            const active = counts[tab] === 0 && counts[other] > 0 ? other : tab;
+            const tabs = ([["ranges", ranges.length, "stockOpt2.rangesCount"], ["singles", singles.length, "stockOpt2.singlesCount"]] as const).filter(([, n]) => n > 0);
             const RANGE_LIMIT = 3, SINGLE_LIMIT = 5;
             const visRanges = q || allRanges ? shownRanges : shownRanges.slice(0, RANGE_LIMIT);
             const visSingles = q || allSingles ? shownSingles : shownSingles.slice(0, SINGLE_LIMIT);
@@ -639,12 +646,16 @@ const SerialSheet = ({ onClose, orderId, productId }: { onClose: () => void; ord
                   <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("stockOpt2.searchSerial")} className="h-11 bg-muted/40 rounded-xl ps-9" />
                 </div>
-                <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
-                  {ranges.length > 0 && <span className="px-2.5 py-1 rounded-full border-[0.5px] bg-primary/10 border-primary/20 text-primary">{t("stockOpt2.rangesCount", { count: ranges.length })}</span>}
-                  {singles.length > 0 && <span className="px-2.5 py-1 rounded-full bg-muted text-muted-foreground">{t("stockOpt2.singlesCount", { count: singles.length })}</span>}
+                <div className="flex flex-wrap gap-2" role="tablist">
+                  {tabs.map(([kind, , key]) => (
+                    <button key={kind} type="button" role="tab" aria-selected={active === kind} disabled={counts[kind] === 0} onClick={() => setTab(kind)}
+                      className={cn("h-9 px-4 rounded-full text-sm font-medium transition disabled:opacity-50", active === kind ? "border-[0.5px] bg-primary/10 border-primary/20 text-primary" : "bg-card border border-border text-muted-foreground")}>
+                      {t(key, { count: counts[kind] })}
+                    </button>
+                  ))}
                 </div>
                 </div>
-                {visRanges.map((r) => (
+                {active === "ranges" && visRanges.map((r) => (
                   <div key={r.from} className="rounded-2xl bg-muted/50 p-3 space-y-2">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="font-semibold text-muted-foreground">{t("stockOpt2.rangeN", { n: ranges.indexOf(r) + 1 })}</span>
@@ -656,8 +667,8 @@ const SerialSheet = ({ onClose, orderId, productId }: { onClose: () => void; ord
                     </div>
                   </div>
                 ))}
-                {more(allRanges, allRanges ? 1 : shownRanges.length - RANGE_LIMIT > 0 ? shownRanges.length : 0, () => setAllRanges((v) => !v), "stockOpt2.showAllRanges")}
-                {shownSingles.length > 0 && (
+                {active === "ranges" && more(allRanges, allRanges ? 1 : shownRanges.length - RANGE_LIMIT > 0 ? shownRanges.length : 0, () => setAllRanges((v) => !v), "stockOpt2.showAllRanges")}
+                {active === "singles" && shownSingles.length > 0 && (
                   <div className="rounded-2xl bg-muted/50 p-3 space-y-2">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="font-semibold text-muted-foreground">{t("stockOpt2.individualItems")}</span>
