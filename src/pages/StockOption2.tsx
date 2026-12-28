@@ -827,8 +827,13 @@ const View = ({ role, id, onChanged }: { role: ChainRole; id: string; onChanged:
         />
       )}
       {s === "issueReported" && o.issue && <IssueDetails issue={o.issue} />}
-      {/* With no action button to pin them above, the totals close the page. */}
-      {!delivery && !footer && <Totals lines={o.lines} />}
+      {/* With no action button to pin them above, the totals close the page as their own titled section. */}
+      {!delivery && !footer && (
+        <section className="space-y-3 pt-2">
+          <h2 className="text-sm font-semibold text-foreground px-1">{t("stockOpt2.paymentSummary")}</h2>
+          <Totals lines={o.lines} />
+        </section>
+      )}
 
       {footer && <div className="fixed bottom-0 start-0 end-0 z-40 bg-background border-t border-border px-4 py-3"><div className="mb-3"><Totals lines={o.lines} /></div>{footer}</div>}
       {serialFor && <SerialSheet onClose={() => setSerialFor(null)} orderId={id} productId={serialFor} />}
