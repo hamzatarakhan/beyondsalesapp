@@ -522,7 +522,7 @@ const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string
                     <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center shrink-0"><Icon className="w-5 h-5 text-primary" /></div>
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-foreground">{productName(t, p.id)}</p>
-                      {/* Same icon + value row as ProductLineCard: stock first, then the price of one piece. */}
+                      {/* Same icon + value row as ProductLineCard: stock first, then the price of one piece (amount only). */}
                       <div className="text-[11px] text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
                         {(isPush
                           ? [t("stockOpt2.dealerStock", { count: 25 }), t("stockOpt2.myStock", { count: p.availableStocks })]
@@ -530,7 +530,7 @@ const Form = ({ role, id, step, onStep, onDone }: { role: ChainRole; id?: string
                         ).map((label) => (
                           <span key={label} className="flex items-center gap-1 whitespace-nowrap"><Package className="w-3.5 h-3.5 text-primary" />{label}</span>
                         ))}
-                        <span className="flex items-center gap-1 whitespace-nowrap"><Coins className="w-3.5 h-3.5 text-primary" />{money(p.price)} {t("stockOpt2.perPiece")}</span>
+                        <span className="flex items-center gap-1 whitespace-nowrap"><Coins className="w-3.5 h-3.5 text-primary" />{money(p.price)}{/* Hidden for now: {t("stockOpt2.perPiece")} */}</span>
                       </div>
                     </div>
                   </div>
