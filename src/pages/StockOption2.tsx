@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { DateRange } from "react-day-picker";
-import { Boxes, Check, ChevronRight, ClipboardList, Coins, Package, Clock, Eye, FileText, Image as ImageIcon, MapPin, Minus, Plus, ScanLine, Search, SlidersHorizontal, Trash2, UploadCloud, User, X as XIcon } from "lucide-react";
+import { Boxes, Check, ChevronRight, Coins, Package, Clock, Eye, FileText, Image as ImageIcon, MapPin, Minus, Plus, ScanLine, Search, SlidersHorizontal, Trash2, UploadCloud, User, X as XIcon } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import TagChips from "@/components/TagChips";
 import ConfirmMessageDrawer from "@/components/ConfirmMessageDrawer";
@@ -148,30 +148,40 @@ const Totals = ({ lines }: { lines: { productId: ProductId; qty: number }[] }) =
 
 // Total Items row at the end of Order Details. Hidden for now; set to true to show it.
 const SHOW_TOTAL_ITEMS = false;
-// Payment Summary: every ordered item with its count (same card as SIM Activation's Subscription Summary).
+// One ordered product: icon, name, count and price. Shared by View Order and Payment Summary; `children` is the end slot (scan / serials).
+const ProductLineCard = ({ line, children }: { line: { productId: ProductId; qty: number; label?: string }; children?: ReactNode }) => {
+  const { t } = useTranslation();
+  const Icon = PRODUCT_ICON[line.productId];
+  return (
+    <div className="bg-card rounded-2xl p-4 shadow-sm flex items-center gap-3">
+      <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center shrink-0"><Icon className="w-5 h-5 text-primary" /></div>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-bold text-foreground">{line.label ?? productName(t, line.productId)}</p>
+        <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-3">
+          <span className="flex items-center gap-1"><Package className="w-3.5 h-3.5 text-primary" />{t("stockOpt2.pcs", { count: line.qty })}</span>
+          <span className="flex items-center gap-1 tabular-nums"><Coins className="w-3.5 h-3.5 text-primary" />{money(line.qty * unitPrice(line.productId))}</span>
+        </p>
+      </div>
+      {children}
+    </div>
+  );
+};
+
+// Payment Summary: every ordered item, as the same cards View Order uses.
 const OrderDetails = ({ lines }: { lines: { productId: ProductId; qty: number }[] }) => {
   const { t } = useTranslation();
   const ordered = lines.filter((l) => l.qty > 0);
-  const row = "flex items-start justify-between gap-3 py-2 border-b border-border/40 last:border-0 text-xs";
   return (
-    <div className="rounded-2xl bg-card shadow-sm p-4">
-      <div className="flex items-center gap-2 mb-3">
-        <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0"><ClipboardList className="w-3.5 h-3.5 text-primary" /></div>
-        <p className="text-sm font-semibold text-foreground">{t("stockOpt2.orderDetails")}</p>
-      </div>
-      {ordered.map((l) => (
-        <div key={l.productId} className={row}>
-          <span className="text-[11px] text-muted-foreground">{productName(t, l.productId)}</span>
-          <span className="font-semibold text-foreground tabular-nums shrink-0">{t("stockOpt2.pcs", { count: l.qty })}</span>
-        </div>
-      ))}
+    <>
+      <p className="text-sm font-semibold text-foreground pt-2 px-1">{t("stockOpt2.orderDetails")}</p>
+      {ordered.map((l) => <ProductLineCard key={l.productId} line={l} />)}
       {SHOW_TOTAL_ITEMS && (
-        <div className={cn(row, "font-bold text-foreground")}>
+        <div className="rounded-2xl bg-card shadow-sm px-4 py-3 flex justify-between text-sm font-bold text-foreground">
           <span>{t("stockOpt2.totalItems")}</span>
           <span className="tabular-nums shrink-0">{t("stockOpt2.pcs", { count: ordered.reduce((n, l) => n + l.qty, 0) })}</span>
         </div>
       )}
-    </div>
+    </>
   );
 };
 
@@ -756,19 +766,10 @@ const View = ({ role, id, onChanged }: { role: ChainRole; id: string; onChanged:
       </div>
 
       {o.lines.map((l) => {
-        const Icon = PRODUCT_ICON[l.productId];
         const full = l.serials.length >= l.qty;
         const iconBtn = "w-8 h-8 rounded-lg border border-border flex items-center justify-center";
         return (
-          <div key={l.productId} className="bg-card rounded-2xl p-4 shadow-sm flex items-center gap-3">
-            <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center shrink-0"><Icon className="w-5 h-5 text-primary" /></div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-foreground">{l.label ?? productName(t, l.productId)}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-3">
-                <span className="flex items-center gap-1"><Package className="w-3.5 h-3.5 text-primary" />{t("stockOpt2.pcs", { count: l.qty })}</span>
-                <span className="flex items-center gap-1 tabular-nums"><Coins className="w-3.5 h-3.5 text-primary" />{money(l.qty * unitPrice(l.productId))}</span>
-              </p>
-            </div>
+          <ProductLineCard key={l.productId} line={l}>
             {scanning && (
               <div className="flex items-center gap-2 shrink-0">
                 <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold", full ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300")}>
@@ -780,7 +781,7 @@ const View = ({ role, id, onChanged }: { role: ChainRole; id: string; onChanged:
               </div>
             )}
             {!scanning && l.serials.length > 0 && <button type="button" onClick={() => setSerialFor(l.productId)} aria-label={t("purchaseOrders.viewSerialsAria")} className={iconBtn}><Eye className="w-4 h-4 text-primary" /></button>}
-          </div>
+          </ProductLineCard>
         );
       })}
 
