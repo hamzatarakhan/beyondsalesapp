@@ -146,7 +146,9 @@ const Totals = ({ lines }: { lines: { productId: ProductId; qty: number }[] }) =
   );
 };
 
-// Payment Summary: every ordered item with its count, then the total count (same card as SIM Activation's Subscription Summary).
+// Total Items row at the end of Order Details. Hidden for now; set to true to show it.
+const SHOW_TOTAL_ITEMS = false;
+// Payment Summary: every ordered item with its count (same card as SIM Activation's Subscription Summary).
 const OrderDetails = ({ lines }: { lines: { productId: ProductId; qty: number }[] }) => {
   const { t } = useTranslation();
   const ordered = lines.filter((l) => l.qty > 0);
@@ -163,10 +165,12 @@ const OrderDetails = ({ lines }: { lines: { productId: ProductId; qty: number }[
           <span className="font-semibold text-foreground tabular-nums shrink-0">{t("stockOpt2.pcs", { count: l.qty })}</span>
         </div>
       ))}
-      <div className={cn(row, "font-bold text-foreground")}>
-        <span>{t("stockOpt2.totalItems")}</span>
-        <span className="tabular-nums shrink-0">{t("stockOpt2.pcs", { count: ordered.reduce((n, l) => n + l.qty, 0) })}</span>
-      </div>
+      {SHOW_TOTAL_ITEMS && (
+        <div className={cn(row, "font-bold text-foreground")}>
+          <span>{t("stockOpt2.totalItems")}</span>
+          <span className="tabular-nums shrink-0">{t("stockOpt2.pcs", { count: ordered.reduce((n, l) => n + l.qty, 0) })}</span>
+        </div>
+      )}
     </div>
   );
 };
