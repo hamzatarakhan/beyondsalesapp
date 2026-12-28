@@ -79,7 +79,7 @@ const SCAN_NUMBERS: Partial<Record<ProductId, number[]>> = {
   // A big scan: 4 ranges and 15 loose items, to show "Show all" in the serial sheet.
   fingerprint: [...span(1000, 10), ...span(1050, 10), ...span(1100, 10), ...span(1200, 5), 1071, 1088, 1093, 1124, 1137, 1146, 1158, 1163, 1179, 1185, 1212, 1226, 1238, 1251, 1267],
 };
-const serials = (p: ProductId, n: number) => (SCAN_NUMBERS[p] ?? Array.from({ length: n }, (_, i) => 1000 + i)).slice(0, n).map((x) => `SN-${p.toUpperCase()}-${x}`);
+const serials = (p: ProductId, n: number) => ((SCAN_NUMBERS[p]?.length ?? 0) >= n ? SCAN_NUMBERS[p]! : span(1000, n)).slice(0, n).map((x) => `SN-${p.toUpperCase()}-${x}`);
 const lines = (scanned = false): ChainLine[] =>
   ([["vmSim", 10], ["voucher10", 10], ["router1", 10], ["fingerprint", 50]] as [ProductId, number][]).map(([productId, qty]) => ({ productId, qty, serials: scanned ? serials(productId, qty) : [] }));
 
@@ -89,6 +89,13 @@ const LONG = "Prepaid Starter Kit with Extended Validity";
 
 const mk = (id: string, flow: Flow, status: ChainStatus, location: string, when: Date, extra?: Partial<ChainOrder>): ChainOrder =>
   ({ id, flow, status, location, destination: CHANNEL_MEMBERS[0], date: fmt(when), dateObj: when, lines: lines(), proofs: [], ...extra });
+
+// Nobody scans in the chain flow, so its items get their serial numbers once the order is delivered.
+// This is what shows the eye icon (serial sheet) to the Team Leader and the Regional Manager.
+const withDeliveredSerials = (o: ChainOrder): ChainOrder =>
+  o.flow === "chain" && ["delivered", "received", "issueReported"].includes(o.status)
+    ? { ...o, lines: o.lines.map((l) => (l.serials.length ? l : { ...l, serials: serials(l.productId, l.qty) })) }
+    : o;
 
 const PROOFS = ["Payment proof.pdf", "Transfer receipt.png"];
 const seed = (): ChainOrder[] => [
@@ -120,13 +127,13 @@ const seed = (): ChainOrder[] => [
   mk("3515165612", "chain", "delivered", "California, USA", d(25, 10), { proofs: PROOFS, trackingId: "4466466546464" }),
   mk("3515165611", "chain", "rejected", "California, USA", d(24, 10), { rejectedBy: "rm", reason: "Invalid payment proof — please resubmit." }),
   mk("3515165610", "chain", "cancelled", "California, USA", d(23, 10), { reason: "Budget constraints" }),
-];
+].map(withDeliveredSerials);
 
 const KEY = "stockOpt2.orders.v11";
 const load = (): ChainOrder[] => {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return (JSON.parse(raw) as ChainOrder[]).map((o) => ({ ...o, dateObj: new Date(o.dateObj) }));
+    if (raw) return (JSON.parse(raw) as ChainOrder[]).map((o) => withDeliveredSerials({ ...o, dateObj: new Date(o.dateObj) }));
   } catch { /* storage unavailable: fall back to the seed */ }
   return seed();
 };
@@ -140,7 +147,7 @@ export const getChainOrder = (id: string) => chainOrders.find((o) => o.id === id
 
 export const updateChainOrder = (id: string, patch: Partial<ChainOrder>) => {
   const i = chainOrders.findIndex((o) => o.id === id);
-  if (i !== -1) { chainOrders[i] = { ...chainOrders[i], ...patch }; persist(); }
+  if (i !== -1) { chainOrders[i] = withDeliveredSerials({ ...chainOrders[i], ...patch }); persist(); }
 };
 
 // Create a new order, or replace the location, destination and quantities of an existing one (Edit).
