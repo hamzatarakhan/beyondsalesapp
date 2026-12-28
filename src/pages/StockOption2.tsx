@@ -910,7 +910,7 @@ const StockOption2 = () => {
   const [, bump] = useState(0);
   useEffect(() => { window.scrollTo(0, 0); }, [screen, pushStep]);
 
-  const title = screen?.k === "form" && pushStep === "payment" ? t("stockOpt2.paymentSummary") : screen?.k === "form" ? t(screen.id ? "stockOpt2.editOrder" : "stockOpt2.createOrder") : screen ? t("stockOpt2.viewOrder") : t(REQUESTERS.includes(role) ? "stockOpt2.requestStock" : "stockOpt2.pushStock");
+  const title = screen?.k === "form" && pushStep === "payment" ? t("stockOpt2.orderSummary") : screen?.k === "form" ? t(screen.id ? "stockOpt2.editOrder" : "stockOpt2.createOrder") : screen ? t("stockOpt2.viewOrder") : t(REQUESTERS.includes(role) ? "stockOpt2.requestStock" : "stockOpt2.pushStock");
   const back = () => (screen?.k === "form" && pushStep === "payment" ? setPushStep("order") : screen?.k === "form" && !screen.id && role === "tlPush" && pushStep === "order" ? setPushStep("member") : screen?.k === "form" && screen.id ? setScreen({ k: "view", id: screen.id }) : screen ? setScreen(null) : navigate("/"));
 
   return (

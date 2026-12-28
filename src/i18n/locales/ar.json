@@ -2974,6 +2974,7 @@
     "itemsTotal_many": "إجمالي {{total}} قطعة",
     "itemsTotal_other": "إجمالي {{total}} قطعة",
     "paymentSummary": "ملخص الدفع",
+    "orderSummary": "ملخص الطلب",
     "orderDetails": "تفاصيل الطلب",
     "totalItems": "إجمالي القطع"
   },

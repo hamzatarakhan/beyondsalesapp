@@ -3031,6 +3031,7 @@
     "itemsTotal_one": "{{total}} item in total",
     "itemsTotal_other": "{{total}} items in total",
     "paymentSummary": "Payment Summary",
+    "orderSummary": "Order Summary",
     "orderDetails": "Order Details",
     "totalItems": "Total Items"
   },
