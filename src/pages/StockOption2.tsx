@@ -167,13 +167,15 @@ const ProductLineCard = ({ line, children }: { line: { productId: ProductId; qty
   );
 };
 
+// "Order Details" title above the product cards on Payment Summary. Hidden for now; set to true to show it.
+const SHOW_ORDER_DETAILS_TITLE = false;
 // Payment Summary: every ordered item, as the same cards View Order uses.
 const OrderDetails = ({ lines }: { lines: { productId: ProductId; qty: number }[] }) => {
   const { t } = useTranslation();
   const ordered = lines.filter((l) => l.qty > 0);
   return (
     <>
-      <p className="text-sm font-semibold text-foreground pt-2 px-1">{t("stockOpt2.orderDetails")}</p>
+      {SHOW_ORDER_DETAILS_TITLE && <p className="text-sm font-semibold text-foreground pt-2 px-1">{t("stockOpt2.orderDetails")}</p>}
       {ordered.map((l) => <ProductLineCard key={l.productId} line={l} />)}
       {SHOW_TOTAL_ITEMS && (
         <div className="rounded-2xl bg-card shadow-sm px-4 py-3 flex justify-between text-sm font-bold text-foreground">
